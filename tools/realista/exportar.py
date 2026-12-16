@@ -37,6 +37,8 @@ B_Y0 = 16                       # la muestra ve el plano B desde la fila 16
 # líquidos de las vitrinas: (x0, x1, y, tipo) en px de la sala; tipo 1 agua, 2 magma
 LIQUIDOS = {6: [(0, 512, 134, 1)], 7: [(316, 432, 198, 2)]}
 POZOS = {7: (316, 432, 208)}    # columnas sin piso hasta esta y (el pozo de lava)
+# plataformas sólidas de las vitrinas: (y de arriba, x0, x1) en px, múltiplos de 8
+PLATAFORMAS = {4: [(144, 280, 472), (104, 152, 256)]}
 INICIO_N = 10                   # la sala de inicio va después de las 9 vitrinas: fondo_real(10)
 PRES_INICIO = 690               # tiles del plano A de la sala de inicio (800 px de ancho)
 PRES_B_INICIO = 420             # y del atrio detrás (solo se ve por la vitrina, la puerta y el pasillo)
@@ -164,6 +166,8 @@ def sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b=PRES_
     fila = (224 - piso + 7) // 8
     col[fila:, :] = 1
     col[:, 0] = 1; col[:, W - 1] = 1
+    for (y, x0, x1) in PLATAFORMAS.get(n, []):
+        col[y // 8, x0 // 8:x1 // 8] = 1
     if n in POZOS:
         x0, x1, y = POZOS[n]
         col[fila:y // 8, x0 // 8:x1 // 8] = 0

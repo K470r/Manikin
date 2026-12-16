@@ -154,9 +154,15 @@ def sala_a(w=512, h=224):
     x = xx[0]
     piso = 194 + (ruido.fbm(x / 40, np.zeros(w), 3, 401) - 0.5) * 6
     tierra = yy > piso[None]
-    # tronco caído (plataforma) y árbol enorme a la izquierda
-    tronco = (np.abs(yy - 150) < 14 - 0 * xx) & (xx > 280) & (xx < 470)
-    tronco &= (np.hypot((xx - 470) / 8, (yy - 150) / 14) > 1) | (xx < 462)
+    # plataformas delgadas (8 px, la cara de arriba en una fila de tiles): un tronco caído y una rama más arriba;
+    # la colisión de tools/realista/exportar.py (PLATAFORMAS) usa estas mismas medidas
+    tronco = (yy >= 144) & (yy < 152) & (xx > 280) & (xx < 470)
+    tronco &= (np.hypot((xx - 466) / 4, (yy - 148) / 4) < 1) | (xx < 466)
+    tronco |= (yy >= 152) & (yy < 156) & (xx > 290) & (xx < 455) & (ruido.fbm(xx / 7, np.zeros_like(xx), 2, 410)
+                                                                    > 0.45)   # corteza que cuelga
+    curva = ((xx - 204) / 52.0) ** 2 * 2
+    rama = (yy >= 104 + curva) & (yy < 110 + curva) & (xx > 150) & (xx < 258)
+    tronco |= rama
     arbol = xx < 54 + (ruido.fbm(yy / 30, np.zeros_like(yy), 3, 402) - 0.5) * 16 + np.exp((yy - h) / 20) * 40
     raices = np.zeros((h, w), bool)
     rng = np.random.default_rng(403)
@@ -174,7 +180,7 @@ def sala_a(w=512, h=224):
         lianas |= (np.abs(xx - cx) < 1.6) & (yy < L)
     m = tierra | tronco | arbol | raices | lianas
     alto = R.domo(m, 6, 3, 14)
-    alto += R.domo(tronco, 10, 3, 18) + R.domo(arbol, 14, 3, 24) + R.domo(raices, 3, 2, 6)
+    alto += R.domo(tronco, 3, 2, 5) + R.domo(arbol, 14, 3, 24) + R.domo(raices, 3, 2, 6)
     corteza = ruido.fbm(xx / 3, yy / 30, 3, 404)
     alto += (corteza * 4 * (tronco | arbol | raices)) + ruido.fbm(xx / 6, yy / 6, 3, 405) * 3 * tierra
     alb = np.zeros((h, w, 3))
