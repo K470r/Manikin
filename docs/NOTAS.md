@@ -53,3 +53,4 @@
 - La prueba de disparo hacia arriba se hace en x=200: en x=100 la plataforma de la fila 50 apagaba la Chispa.
 - Diseño de la cabeza dron (mejora, vuelo corto al principio, barra verde-amarillo-rojo del cuerpo solo) anotado en
   DISENO.md para más adelante.
+- `tools/art/hoja_poses.py` arma docs/img/sera_poses.png y sera_poses_danada.png (poses ordenadas como los dibujos de Edwin, para comparar).
