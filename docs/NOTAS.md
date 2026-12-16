@@ -73,3 +73,27 @@
 - `tests/escenas.py`: una escena por mecánica, cada una arranca la ROM de cero y usa el menú; arma una hoja de 40
   capturas rotuladas (docs/img/mecanicas.png) y GIF de pared, túneles y cable. En el harness cada botón va como rango
   `a-b:boton` (un cuadro suelto no se entiende).
+
+## 2026-12-16 — Lo que entendí del decomp sobre poses y animación (lectura, sin copiar nada)
+Edwin pidió a SERA más grande que el personaje de Super Metroid y con mejores articulaciones. Leí en el decomp
+(K470r/Megametroid, `src/core/samus_move.c`, `samus_pose.c`) cómo se organiza la animación, para entender la idea y
+hacer la nuestra. No traduje funciones ni copié tablas ni valores.
+
+- Tamaños de referencia: allá la caja de colisión es de 10 px de ancho (radio 5) y unos 42 de alto de pie, en una
+  pantalla de 256. SERA tenía 12x42 en una de 320, o sea que en pantalla se veía más chica.
+- Allá la "pose" junta tres cosas: hacia dónde mira, qué está haciendo (correr, saltar, agacharse…) y hacia dónde
+  apunta. Cada pose trae su propia altura de caja y su tipo de movimiento.
+- Cada pose tiene una lista de esperas, un número por cuadro (cuántos cuadros de pantalla dura ese dibujo). Algunos
+  valores de la lista no son esperas sino órdenes: volver al principio, saltar a otro cuadro, o pasar a otra pose al
+  terminar. Con eso hacen las poses de paso (arrancar un salto, darse vuelta, caer al piso) sin escribir lógica aparte.
+- Al cambiar de pose se reinician el cuadro y el contador. El contador baja uno por cuadro y al llegar a cero avanza.
+- En el agua o con mejoras de velocidad cambia el ritmo: se alarga o se acorta la espera, no se redibuja nada.
+- El dibujo se arma con la mitad de arriba y la de abajo por separado, así el brazo que apunta se combina con
+  cualquier cuadro de las piernas.
+
+Lo que hice con eso, a mi manera (ver la sección siguiente): SERA mantiene sus estados de juego en `jugador.c`; la
+animación es aparte. `tools/art/sera.py` exporta para cada animación sus esperas y qué hacer al terminar (repetir,
+quedarse en el último cuadro o pasar a otra animación). `animar()` decide la animación que corresponde al estado y,
+si viene de otra, intercala una de paso (arrancar, frenar, girar, despegar, aterrizar). Caminar y correr siguen
+atados a la distancia recorrida para que los pies no patinen. No partí el dibujo en mitades: el esqueleto ya genera
+cada combinación de brazo y piernas.
