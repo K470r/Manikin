@@ -9,13 +9,28 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 
 ## Estado
 
-![Título](docs/img/titulo.png) ![Sala de prueba](docs/img/sala_prueba.png)
+![Mecánicas de SERA](docs/img/mecanicas.png)
 
 - Título con el emblema de SERA girando: escena precalculada en el PC con numpy (`tools/precalc/emblema.py`).
-- Sala de prueba de 160x64 tiles con desplazamiento: SERA camina, salta (alto variable) y dispara la Chispa.
-- Arte provisional generado por código (`tools/art/gen_provisional.py`).
+- SERA completo en una sala de prueba plana: todos sus estados y mecánicas (lista abajo), sin niveles todavía.
+- Núcleo portable (`src/core/`, máquina de estados) probado en el PC; la capa de la Genesis está en `src/main.c`.
+- Arte provisional generado por código (`tools/art/sera.py`, `tools/art/gen_provisional.py`).
 
-Controles provisionales: START empieza, cruceta camina (y corre si se sostiene), abajo se agacha, arriba o diagonal apunta, C salta, B dispara, A alterna la paleta normal y la de dañado.
+## Controles (propuesta)
+
+| Botón | En el juego |
+|---|---|
+| Cruceta | camina (corre si se sostiene); arriba o diagonal apunta; abajo se agacha (en el aire apunta abajo) |
+| C | salta (más alto si se sostiene); en la pared, salto de pared; con la cabeza fuera, vuelta en el aire o subir por el cable |
+| B | dispara la Chispa en la dirección apuntada |
+| A | Overclock (una vez por salto) |
+| Abajo + A | Barrida |
+| Abajo dos veces | Esfera (abajo o salto para salir) |
+| Arriba + A | Desacople: la cabeza sale como dron; A la llama de vuelta |
+| START | menú de prueba: mejoras, Guardia del cuerpo, rastreador, paleta, energía, velocidades, aguante del cuerpo, ir a una parte de la sala |
+
+Para el cable de datos hace falta Guardia I o II en el menú (con Guardia 0 la cabeza no llega a la toma del techo) y
+dejar el cuerpo cerca de la toma (menú, IR A: TOMA).
 
 ## Compilar y probar
 
@@ -27,4 +42,5 @@ Controles provisionales: START empieza, cruceta camina (y corre si se sostiene),
     python3 tools/precalc/emblema.py
     make                                          # -> out/rom.bin
     bash tests/run_host_tests.sh                  # física en el PC
-    bash tests/run_headless_emulator_test.sh      # arranca la ROM sin pantalla y revisa las capturas
+    bash tests/run_headless_emulator_test.sh      # arranca la ROM sin pantalla; tests/escenas.py arma
+                                                  # tests/artifacts/escenas/mecanicas.png y los GIF

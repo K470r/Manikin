@@ -54,3 +54,22 @@
 - Diseño de la cabeza dron (mejora, vuelo corto al principio, barra verde-amarillo-rojo del cuerpo solo) anotado en
   DISENO.md para más adelante.
 - `tools/art/hoja_poses.py` arma docs/img/sera_poses.png y sera_poses_danada.png (poses ordenadas como los dibujos de Edwin, para comparar).
+
+## 2026-12-16 — SERA completo en la sala de prueba (tarea "todos sus estados y mecánicas")
+- Núcleo reescrito como máquina de estados (`src/core/jugador.c`): NORMAL, PARED, DASH (Overclock), BARRIDA, BOLA,
+  DESACOPLE, SOLO (cabeza dron), ACOPLE, ASCENSO, COLGADO, GOLPE, APAGADO. Valores ajustables en `aj`
+  (`inc/core/ajustes.h`), que el menú de prueba cambia en vivo. `src/core/mundo.c` tiene la sala, los blancos, el
+  rastreador, el piso eléctrico y Guardia II.
+- Valores de partida (todos propios y tocables desde START): caminar 1.5 px/cuadro, correr 2.5, salto 5.46,
+  gravedad 0.18, Overclock 5.0 durante 14 cuadros, aguante del cuerpo solo 3 s (x2 con Guardia I, x3.5 con Guardia II),
+  alcance de la cabeza 96 / 200 / 300 px, energía 99, golpe del rastreador 12, piso eléctrico 8, barra vacía 20.
+- Arte: corregí el signo de la inclinación del torso (correr y Overclock se iban hacia atrás). 28 animaciones; la cabeza
+  dron es `res/sprite/dron.png` (16x16, 7 cuadros). Objetos de prueba en PAL3 (`pal_objetos`).
+- HUD en el plano WINDOW: energía, barra del cuerpo (verde > 50 %, amarillo > 25 %, rojo), estado, apuntado y avisos.
+  La fuente del HUD (`res/gfx/fuente.png`) es la de SGDK con fondo opaco, para que la ciudad no se vea entre letras.
+- Menú de prueba (START): las letras usan el mismo fondo opaco; se borra el plano B mientras está abierto. Tarda unos
+  cuadros en dibujarse: en los guiones del emulador conviene esperar ~12 cuadros antes del primer botón.
+- La ROM pasó a 512 KB (`src/rom_header.c`, fin de ROM 0x07FFFF).
+- `tests/escenas.py`: una escena por mecánica, cada una arranca la ROM de cero y usa el menú; arma una hoja de 40
+  capturas rotuladas (docs/img/mecanicas.png) y GIF de pared, túneles y cable. En el harness cada botón va como rango
+  `a-b:boton` (un cuadro suelto no se entiende).

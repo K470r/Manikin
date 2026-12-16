@@ -16,5 +16,6 @@ extern const SpriteDefinition spr_rastreador;
 extern const SpriteDefinition spr_toma;
 extern const SpriteDefinition spr_electrico;
 extern const TileSet ts_hud;
+extern const TileSet ts_fuente;
 
 #endif // _RES_RESOURCES_H_

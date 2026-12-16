@@ -12,3 +12,4 @@ SPRITE  spr_rastreador "sprite/rastreador.png" 2 2 NONE 0
 SPRITE  spr_toma       "sprite/toma.png" 2 1 NONE 0
 SPRITE  spr_electrico  "sprite/electrico.png" 2 1 NONE 0
 TILESET ts_hud         "gfx/hud.png" NONE NONE
+TILESET ts_fuente      "gfx/fuente.png" NONE NONE

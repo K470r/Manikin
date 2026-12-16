@@ -67,13 +67,15 @@ static s16 hud_energia = -1, hud_barra = -1, hud_base = -1;
 static const char *hud_estado;
 static u8 hud_apunta = 0xFF, hud_aviso = 0xFF, aviso, aviso_t;
 
+static const char linea[] = "                                        ";   /* 40 espacios opacos */
+
 static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = 0xFF; }
 
 static void hud_marco(void)
 {
     VDP_setTextPlane(WINDOW);
     VDP_setTextPalette(PAL1);
-    VDP_clearTextLine(0); VDP_clearTextLine(1);
+    VDP_drawText(linea, 0, 0); VDP_drawText(linea, 0, 1);
     VDP_drawText("SERA", 1, 0);
     hud_forzar();
 }
@@ -111,7 +113,7 @@ static void hud(void)
         static const char *const dirs[] = { "FRENTE", "DIAG-ARR", "ARRIBA", "DIAG-ABA", "ABAJO" };
         static const char *const avisos[] = { "", "CUERPO EXPUESTO", "LIMITE DE ALCANCE", "TOMA LISTA C:SUBIR",
                                               "CUERPO MUY LEJOS" };
-        VDP_clearTextLine(1);
+        VDP_drawText(linea, 0, 1);
         VDP_drawText(e, 1, 1);
         if (aviso) VDP_drawText(avisos[aviso], 15, 1);
         else if (j->estado == E_NORMAL || j->estado == E_PARED) { VDP_drawText("APUNTA", 15, 1); VDP_drawText(dirs[j->apunta], 22, 1); }
@@ -129,7 +131,7 @@ static const char *const menu_nombres[MI_TOTAL] = {
     "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
     "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)" };
 static const char *const lugares[] = { "INICIO", "COLUMNAS", "TUNELES", "TOMA" };
-static const s16 lugares_x[] = { 64, 330, 520, 940 };
+static const s16 lugares_x[] = { 64, 424, 520, 940 };
 static u8 lugar;
 static const u16 bits[6] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE };
 
@@ -387,6 +389,7 @@ int main(bool hardReset)
 
     titulo();
     PAL_setPalette(PAL3, pal_objetos, DMA);
+    VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco para el HUD y el menú */
 
     /* VRAM: tiles de la sala, de la ciudad y del HUD; comprobar que caben antes de seguir */
     u16 idx = TILE_USER_INDEX;

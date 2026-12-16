@@ -228,3 +228,8 @@ with open(os.path.join(ROOT, "inc/paletas_gen.h"), "w") as f:
                  ("pal_objetos", PAL3)):
         f.write(f"static const u16 {n}[16] = {{" + ", ".join(f"0x{vdp(c):03X}" for c in p) + "};\n")
 print("listo")
+
+# --- fuente del HUD (PAL1): la de SGDK con fondo opaco (color 6), para que la ciudad no se vea detrás de las letras
+_f = np.array(Image.open(os.path.join(ROOT, "third_party/SGDK/res/image/font_default.png")))
+_f = np.where(_f == 0, 6, 15).astype(np.uint8)
+save_png(_f, PAL1, "res/gfx/fuente.png")

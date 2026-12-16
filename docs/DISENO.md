@@ -78,7 +78,7 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
 Sala de prueba (no es un nivel): blancos que se rompen y reaparecen, un rastreador que patrulla y golpea, un piso
 eléctrico, dos columnas para la pared, un hueco de barrida, un hueco de esfera y un entrepiso con toma y riel.
 
-## Diseño de Edwin (cabeza dron y otros movimientos) (anotado, aún sin programar)
+## Diseño de Edwin (cabeza dron y otros movimientos)
 
 **La cabeza se separa (mejora).** Separar la cabeza es una mejora que se consigue en el juego. La
 cabeza sale volando como un dron pequeño (16×16) y puede dar una vuelta completa en el aire; el
