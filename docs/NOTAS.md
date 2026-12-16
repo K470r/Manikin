@@ -153,3 +153,20 @@ cian de las hojas de Edwin.
   disparar o cambiar de estado. Animación SALTO_GIRO: un ovillo que `sera.rotar()` gira 45° por cuadro (8 cuadros,
   3 de espera); el giro rota todos los puntos de la pose alrededor de su centro y lo deja en el medio de la caja.
 - Prueba en `tests/test_core.c` (corriendo gira, caminando no, disparar lo corta) y escena "giro" con su GIF.
+
+## 2026-12-16 — Contorno y rebote en la pared solo girando
+
+- Edwin preguntó si con contorno quedaba mejor. `sera3d.dibujar(p, contorno=...)` pone un contorno de 1 px por fuera
+  de la silueta; `sera3d.CONTORNO` elige el de la ROM: G2, el gris oscuro de las uniones (el negro casi no se ve sobre
+  fondos oscuros; el gris se ve en los dos). La hoja de estilo compara sin contorno, negro y gris sobre fondo claro
+  (el mismo tono de la carcasa, el peor caso) y oscuro.
+- Edwin decidió que el salto de pared solo funcione con el salto giratorio y sea el rebote clásico: dirección contraria
+  a la pared + C a la vez. Implementación propia en `rebote()` (src/core/jugador.c): girando en el aire, con pared a
+  `J_REBOTE_DIST` (6) px o menos, y la contraria y C pulsadas con `J_REBOTE_VENT` (6) cuadros de margen entre una y
+  otra (se guardan en `t_salto`, `t_izq`, `t_der`). Sale a `vcorre` con 7/8 del salto, `J_PARED_BLOQ` cuadros sin
+  control horizontal y sigue girando.
+- Se quitó el estado E_PARED (pegarse y resbalar) y su salto: chocaba con el rebote clásico, que se hace sin
+  pegarse. Los cuadros ANIM_PARED siguen en la hoja por si vuelven. Tocar una pared ya no corta el giro.
+- Pruebas en `tests/test_core.c` (rebote, casi a la vez, demasiado separados, sin girar, sin la mejora) y escenas
+  "rebote" (zigzag entre las columnas; los tiempos se midieron con el núcleo en el PC, 10 cuadros entre paredes) y
+  "sin_giro".

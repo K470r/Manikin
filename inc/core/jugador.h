@@ -24,8 +24,9 @@
 #define J_CORTE     512         /* al soltar el salto subiendo, la velocidad baja a esto */
 #define J_GIRO      6           /* cuadros del derrape al dar la vuelta */
 #define J_POSE_TIRO 30          /* cuadros que mantiene el brazo apuntando después de disparar */
-#define J_PARED_VY  300         /* resbalar por la pared: 1.17 px/cuadro como mucho */
-#define J_PARED_BLOQ 10         /* cuadros sin control horizontal tras saltar de la pared */
+#define J_PARED_BLOQ 10         /* cuadros sin control horizontal tras rebotar en la pared */
+#define J_REBOTE_DIST 6         /* px como mucho entre SERA y la pared para rebotar */
+#define J_REBOTE_VENT 6         /* cuadros de margen entre la dirección contraria y el salto ("al mismo tiempo") */
 #define J_DASH_T    14          /* cuadros del overclock */
 #define J_BARRIDA_T 26          /* cuadros de la barrida a toda velocidad */
 #define J_BARRIDA_V0 1536       /* 6 px/cuadro al empezar */
@@ -58,7 +59,6 @@ enum { DIR_ADELANTE = 0, DIR_DIAG_ARR, DIR_ARRIBA, DIR_DIAG_ABA, DIR_ABAJO };
 
 enum {
     E_NORMAL = 0,   /* de pie, caminando, corriendo, en el aire o agachada */
-    E_PARED,        /* resbalando por una pared */
     E_DASH,         /* overclock */
     E_BARRIDA,
     E_BOLA,
@@ -94,7 +94,8 @@ typedef struct {
     uint8_t corria;             /* 1 si venía corriendo (para frenar con su animación) */
     uint16_t t_anim;            /* cuadro en el que se avanzó la animación por última vez */
     uint8_t gira_aire;          /* salto giratorio: saltó a la carrera; se corta al apuntar, disparar o tocar algo */
-    uint8_t dash_usado, pared_lado, bloqueo, choco;   /* pared_lado / choco: 1 = derecha, 2 = izquierda */
+    uint8_t dash_usado, bloqueo, choco;   /* choco: 1 = derecha, 2 = izquierda */
+    uint16_t t_salto, t_izq, t_der;       /* cuadro en que se pulsó cada botón por última vez (para el rebote) */
     uint8_t energia, invuln;
     uint8_t prev;               /* botones del cuadro anterior */
     uint16_t barra, barra_max;  /* aguante del cuerpo solo */

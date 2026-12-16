@@ -51,15 +51,19 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
   fuera a sentarse, con los brazos cerca del cuerpo (pedido de Edwin, 16 dic). Tras una caída larga aterriza en
   cuclillas un instante.
 - **Salto giratorio** (pedido de Edwin, 16 dic). Si SERA salta yendo más rápido que caminando (corriendo, desde el
-  overclock, desde la barrida o con el salto de pared), se hace un ovillo y da vueltas hacia adelante hasta caer. Mismo
-  alto y alcance que el salto normal; conserva el impulso. Apuntar, disparar o chocar con una pared lo corta y vuelve a
-  la pose de salto normal. [propuesta] Más adelante una mejora podría darle filo al giro (dañar enemigos o romper
+  overclock o desde la barrida), se hace un ovillo y da vueltas hacia adelante hasta caer. Mismo alto y alcance que el
+  salto normal; conserva el impulso. Apuntar o disparar lo corta y vuelve a la pose de salto normal; tocar una pared
+  no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). [propuesta] Más adelante una mejora podría darle filo al giro (dañar enemigos o romper
   bloques blandos al girar); nombre y efecto los decide Edwin.
 - **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
 - **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
   (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.
-- **Adherentes (pared).** En el aire, cayendo y empujando contra una pared, SERA se pega y resbala despacio.
-  C la despega con un salto hacia el otro lado; por un momento no se puede volver hacia la pared.
+- **Adherentes (rebote en la pared).** Decisión de Edwin (16 dic): solo funciona durante el salto giratorio, y es el
+  rebote clásico. Girando junto a una pared (a 6 px o menos), se pulsa la dirección contraria a la pared y C a la
+  vez (con 6 cuadros de margen entre uno y otro): SERA sale hacia el otro lado con un salto casi tan alto como el normal
+  y sigue girando; por un momento no se puede volver hacia la pared. Encadenando rebotes sube por un hueco estrecho
+  entre dos paredes. Desde el salto normal no se rebota, y SERA ya no se pega ni resbala por la pared. Nombre de la
+  mejora provisional (ya no se adhiere): lo decide Edwin.
 - **Overclock (embestida).** A sin arriba ni abajo: una ráfaga horizontal muy rápida, con estela cian, que ignora la
   gravedad mientras dura. Una por salto en el aire; en el suelo sin límite. Al terminar sigue corriendo.
 - **Barrida (slide).** Abajo + A en el suelo: se lanza a ras del piso y frena poco a poco. Pasa por huecos de tres
@@ -82,7 +86,7 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
   invulnerabilidad (parpadeo). Con poca energía se usa la paleta B (dañado). En cero SERA se apaga y reinicia.
 
 Sala de prueba (no es un nivel): blancos que se rompen y reaparecen, un rastreador que patrulla y golpea, un piso
-eléctrico, dos columnas para la pared, un hueco de barrida, un hueco de esfera y un entrepiso con toma y riel.
+eléctrico, dos columnas para rebotar entre ellas, un hueco de barrida, un hueco de esfera y un entrepiso con toma y riel.
 
 ## Diseño de Edwin (cabeza dron y otros movimientos)
 
@@ -98,7 +102,7 @@ cuerpo se queda quieto e inerte donde estaba.
   su cuenta). Eso deja llevar la cabeza más lejos y volver a zonas antiguas, por ejemplo a abrir
   puertas que antes no se podían porque el cuerpo moría sin defensa.
 
-**Otros movimientos de los dibujos:** deslizarse por la pared y saltar desde ella, embestida
+**Otros movimientos de los dibujos:** rebotar en la pared (girando), embestida
 (*dash / overclock*) con estela cian, barrida por el suelo (*slide*), bola rodante (*ball*) y
 cable de datos lanzado desde el brazo (*data tether*). Ya hay cuadros de prueba de la pared y de la
 embestida en la hoja del sprite; la mecánica de cada uno se describe y se programa cuando toque.

@@ -23,7 +23,7 @@ void jugador_init(Jugador *j, int32_t px, int32_t py)
     limpiar(j, sizeof(*j));
     j->x = j->x0 = px * SUB; j->y = j->y0 = py * SUB;
     j->energia = ENERGIA_MAX;
-    j->t_abajo = 0x8000;
+    j->t_abajo = j->t_salto = j->t_izq = j->t_der = 0x8000;
     j->meta = 255;
 }
 
@@ -202,7 +202,7 @@ void jugador_dano(Jugador *j, uint8_t cantidad, int32_t desde_x)
         return;
     }
     /* el cuerpo solo, la esfera, la barrida y SERA colgada no salen despedidos */
-    if (j->estado != E_NORMAL && j->estado != E_PARED && j->estado != E_DASH) return;
+    if (j->estado != E_NORMAL && j->estado != E_DASH) return;
     int16_t lado = desde_x > j->x ? -1 : 1;
     j->vx = lado * 683; j->vy = -683; j->en_suelo = 0;
     j->mira_izq = lado > 0;
@@ -211,10 +211,34 @@ void jugador_dano(Jugador *j, uint8_t cantidad, int32_t desde_x)
 }
 
 /* --- estados --------------------------------------------------------------------------------------------------- */
-static int pegado_a_pared(const Jugador *j, const Sala *s, uint8_t lado)
+/* ¿hay pared a J_REBOTE_DIST px o menos del lado indicado (1 = derecha, 2 = izquierda)? */
+static int pared_cerca(const Jugador *j, const Sala *s, uint8_t lado)
 {
-    int32_t px = a_px(j->x) + (lado == 1 ? 1 : -1), py = a_px(j->y);
-    return choca(s, px, py, J_ALTO);
+    int32_t px = a_px(j->x), py = a_px(j->y);
+    for (int d = 1; d <= J_REBOTE_DIST; d++)
+        if (choca(s, px + (lado == 1 ? d : -d), py, J_ALTO)) return 1;
+    return 0;
+}
+
+/* Rebote en la pared: solo girando en el aire. Como el clásico: junto a la pared se pulsa la dirección contraria
+ * y el salto a la vez (con J_REBOTE_VENT cuadros de margen entre uno y otro). */
+static int rebote(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    if (!j->gira_aire || j->en_suelo || !tiene(M_ADHERENTES)) return 0;
+    if (!(nuevo & (BTN_SALTO | BTN_IZQ | BTN_DER)) || !(b & BTN_SALTO)) return 0;
+    if ((uint16_t)(j->t - j->t_salto) > J_REBOTE_VENT) return 0;
+    for (uint8_t lado = 1; lado <= 2; lado++) {        /* lado de la pared; hay que alejarse hacia el otro */
+        uint8_t lejos = lado == 1 ? BTN_IZQ : BTN_DER;
+        uint16_t t_lejos = lado == 1 ? j->t_izq : j->t_der;
+        if (!(b & lejos) || (uint16_t)(j->t - t_lejos) > J_REBOTE_VENT) continue;
+        if (!pared_cerca(j, s, lado)) continue;
+        j->mira_izq = lado == 1;
+        j->vx = dir(j) * aj.vcorre; j->vy = -aj.salto * 7 / 8;
+        j->bloqueo = J_PARED_BLOQ; j->arranque = J_ARRANQUE; j->giro = 0;
+        j->gira_aire = 1;                               /* sigue girando */
+        return 1;
+    }
+    return 0;
 }
 
 static void empezar_desacople(Jugador *j)
@@ -228,6 +252,7 @@ static void empezar_desacople(Jugador *j)
 
 static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
 {
+    uint8_t b0 = b;                              /* los botones de verdad, aunque haya bloqueo */
     uint8_t horiz = b & (BTN_IZQ | BTN_DER);
     if (j->bloqueo) { j->bloqueo--; horiz = 0; b &= ~(BTN_IZQ | BTN_DER); }
 
@@ -283,39 +308,12 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     }
     if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
 
-    fisica(j, s, 1);
-    if (j->en_suelo || j->apunta != DIR_ADELANTE || j->choco) j->gira_aire = 0;
+    rebote(j, s, b0, nuevo);
 
-    /* pegarse a la pared: en el aire, cayendo y empujando contra ella */
-    if (!j->en_suelo && j->vy > 0 && tiene(M_ADHERENTES)) {
-        uint8_t lado = (b & BTN_DER) ? 1 : (b & BTN_IZQ) ? 2 : 0;
-        if (lado && pegado_a_pared(j, s, lado)) {
-            j->pared_lado = lado; j->mira_izq = lado == 2; j->vx = 0;
-            if (j->vy > J_PARED_VY) j->vy = J_PARED_VY;
-            cambiar(j, E_PARED);
-        }
-    }
+    fisica(j, s, 1);
+    if (j->en_suelo || j->apunta != DIR_ADELANTE) j->gira_aire = 0;
 
     if ((nuevo & BTN_DISPARO) && !j->recarga) disparar(j);
-}
-
-static void paso_pared(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
-{
-    uint8_t hacia = j->pared_lado == 1 ? BTN_DER : BTN_IZQ;
-    if (nuevo & BTN_SALTO) {                   /* salto de pared: hacia el otro lado, sin poder volver un momento */
-        j->mira_izq = j->pared_lado == 1;
-        j->vx = dir(j) * aj.vcorre; j->vy = -aj.salto * 7 / 8;
-        j->bloqueo = J_PARED_BLOQ; j->arranque = J_ARRANQUE;
-        cambiar(j, E_NORMAL); quizas_girar(j);
-        fisica(j, s, 1);
-        return;
-    }
-    j->vy += aj.grav;
-    if (j->vy > J_PARED_VY) j->vy = J_PARED_VY;
-    j->vx = 0;
-    fisica(j, s, 0);
-    /* se suelta al dejar de empujar, al tocar el suelo o cuando se acaba la pared */
-    if (j->en_suelo || !(b & hacia) || !pegado_a_pared(j, s, j->pared_lado)) cambiar(j, E_NORMAL);
 }
 
 static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
@@ -542,7 +540,6 @@ static void animar(Jugador *j)
     uint8_t nuevo = j->t != j->t_anim;          /* animar() puede llamarse más de una vez por cuadro */
     j->t_anim = j->t;
     switch (j->estado) {
-    case E_PARED:     a = ANIM_PARED; por_tiempo = 1; break;
     case E_DASH:      a = ANIM_DASH; por_tiempo = 1; break;
     case E_BARRIDA:   a = ANIM_BARRIDA; por_tiempo = 1; break;
     case E_BOLA:      a = ANIM_BOLA; c = (j->dist >> 11) & 3; break;
@@ -633,13 +630,15 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     uint8_t nuevo = b & ~j->prev;
     j->prev = b;
     j->t++; j->t_estado++;
+    if (nuevo & BTN_SALTO) j->t_salto = j->t;
+    if (nuevo & BTN_IZQ) j->t_izq = j->t;
+    if (nuevo & BTN_DER) j->t_der = j->t;
     if (j->invuln) j->invuln--;
     if (j->recarga) j->recarga--;
     if (j->pose_tiro) j->pose_tiro--;
 
     switch (j->estado) {
     case E_NORMAL:   paso_normal(j, s, b, nuevo); break;
-    case E_PARED:    paso_pared(j, s, b, nuevo); break;
     case E_DASH:     paso_dash(j, s, b, nuevo); break;
     case E_BARRIDA:  paso_barrida(j, s, b, nuevo); break;
     case E_BOLA:     paso_bola(j, s, b, nuevo); break;
@@ -672,7 +671,6 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
 const char *jugador_nombre_estado(const Jugador *j)
 {
     switch (j->estado) {
-    case E_PARED: return "PARED";
     case E_DASH: return "OVERCLOCK";
     case E_BARRIDA: return "BARRIDA";
     case E_BOLA: return "ESFERA";

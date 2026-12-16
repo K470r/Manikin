@@ -10,6 +10,8 @@ static Sala sala;
 static Mundo mundo;
 
 static void pasos(Jugador *j, int n, uint8_t b) { for (int i = 0; i < n; i++) jugador_paso(j, &sala, b); }
+/* empuja hacia la derecha en el aire hasta tocar la pared (o 30 cuadros) */
+static void hasta_pared(Jugador *j) { for (int i = 0; i < 30 && !j->choco; i++) jugador_paso(j, &sala, BTN_DER); }
 
 int main(void)
 {
@@ -152,24 +154,61 @@ int main(void)
     { int k = -1; for (int i = 0; i < CHISPA_MAX; i++) if (j.chispa[i].vida) k = i;
       CHECK(k >= 0 && j.chispa[k].vx == 0 && j.chispa[k].vy > 0, "chispa abajo mal"); }
 
-    /* pared: entre las columnas (x = 400..447), saltar y empujar contra la de la derecha la pega; C salta al otro lado */
-    jugador_init(&j, 420, 380);
-    pasos(&j, 3, 0);
-    { int pego = 0; for (int i = 0; i < 40 && !pego; i++) { jugador_paso(&j, &sala, BTN_DER); pego = j.estado == E_PARED; }
-      CHECK(pego, "no se pegó a la pared (estado %d)", j.estado); }
-    pasos(&j, 10, BTN_DER);
-    CHECK(j.estado == E_PARED && j.vy <= J_PARED_VY, "no resbala despacio: vy=%d", j.vy);
-    CHECK(j.anim == ANIM_PARED && !j.mira_izq, "pose de pared mal");
-    int32_t yp = j.y;
-    jugador_paso(&j, &sala, BTN_DER | BTN_SALTO);
-    CHECK(j.estado == E_NORMAL && j.vx < 0 && j.vy < 0 && j.mira_izq, "salto de pared mal: vx=%d vy=%d", j.vx, j.vy);
-    pasos(&j, 8, BTN_DER);                       /* bloqueo: sigue hacia la izquierda aunque se empuje a la derecha */
-    CHECK(j.vx < 0 && j.y < yp, "el bloqueo no funcionó: vx=%d", j.vx);
-    aj.mejoras &= ~M_ADHERENTES;
-    jugador_init(&j, 420, 380);
-    pasos(&j, 40, BTN_DER);
-    CHECK(j.estado != E_PARED, "se pegó sin la mejora");
-    aj.mejoras = M_TODAS;
+    /* rebote en la pared: entre las columnas (x = 400..447). Solo girando: junto a la pared de la derecha se pulsa
+     * izquierda y salto a la vez. El giro se simula (en este hueco no da para echar a correr). */
+    {
+        /* llega girando a la pared de la derecha: el giro no se corta al tocarla */
+        jugador_init(&j, 420, 340);
+        pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, 0);   /* sale del suelo (o ya estaba en el aire) */
+        j.gira_aire = 1;
+        hasta_pared(&j);
+        CHECK(j.choco == 1 && j.gira_aire && j.anim == ANIM_SALTO_GIRO, "tocar la pared cortó el giro (choco %d)", j.choco);
+        jugador_paso(&j, &sala, BTN_IZQ | BTN_SALTO);
+        CHECK(j.vx < 0 && j.vy < 0 && j.mira_izq && j.gira_aire, "rebote mal: vx=%d vy=%d", j.vx, j.vy);
+        int32_t yp = j.y;
+        pasos(&j, 8, BTN_DER | BTN_SALTO);          /* bloqueo: sigue hacia la izquierda aunque se empuje a la derecha */
+        CHECK(j.vx < 0 && j.y < yp, "el bloqueo no funcionó: vx=%d", j.vx);
+        CHECK(j.anim == ANIM_SALTO_GIRO, "dejó de girar tras el rebote (anim %d)", j.anim);
+    }
+    {
+        /* casi a la vez: primero el salto y a los 3 cuadros la dirección contraria también vale */
+        jugador_init(&j, 420, 340); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, 0);
+        j.gira_aire = 1; hasta_pared(&j);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(j.vy > 0, "rebotó solo con el salto: vy=%d", j.vy);
+        jugador_paso(&j, &sala, BTN_SALTO | BTN_IZQ);
+        CHECK(j.vx < 0 && j.vy < 0, "no rebotó con la dirección justo después del salto: vx=%d vy=%d", j.vx, j.vy);
+    }
+    {
+        /* demasiado separados (más de J_REBOTE_VENT cuadros) no vale */
+        jugador_init(&j, 420, 340); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, 0);
+        j.gira_aire = 1; hasta_pared(&j);
+        for (int i = 0; i < J_REBOTE_VENT + 3; i++) jugador_paso(&j, &sala, BTN_SALTO);
+        jugador_paso(&j, &sala, BTN_SALTO | BTN_IZQ);
+        CHECK(!(j.vx < 0 && j.vy < 0), "rebotó con el salto pulsado hace mucho");
+    }
+    {
+        /* sin girar (salto normal) no rebota, y ya no se pega a la pared */
+        jugador_init(&j, 420, 340); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, 0);
+        j.gira_aire = 0; hasta_pared(&j);
+        CHECK(j.vy > 0, "se quedó pegada: vy=%d", j.vy);
+        jugador_paso(&j, &sala, BTN_IZQ | BTN_SALTO);
+        CHECK(!(j.vy < 0), "rebotó sin girar: vy=%d", j.vy);
+    }
+    {
+        /* sin la mejora no rebota */
+        aj.mejoras &= ~M_ADHERENTES;
+        jugador_init(&j, 420, 340); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO); jugador_paso(&j, &sala, 0);
+        j.gira_aire = 1; hasta_pared(&j);
+        jugador_paso(&j, &sala, BTN_IZQ | BTN_SALTO);
+        CHECK(!(j.vy < 0), "rebotó sin la mejora");
+        aj.mejoras = M_TODAS;
+    }
 
     /* overclock: A avanza muy rápido unos cuadros y en el aire no cae */
     jugador_init(&j, 100, 464);

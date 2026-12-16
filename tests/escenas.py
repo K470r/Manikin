@@ -107,17 +107,23 @@ def escenas():
     e.junto(["c"], 14).junto(["c", "down", "right", "b"], 2).junto(["c", "down", "right"], 4).foto("DIAGONAL ABAJO EN EL AIRE")
     e.nada(40).junto(["c"], 14).junto(["c", "down", "b"], 2).junto(["c", "down"], 4).foto("ABAJO EN EL AIRE")
     yield e
-    # 3. Adherentes: entre las dos columnas, de pared a pared hacia arriba; luego la caída larga y el aterrizaje pesado
-    e = Escena("pared").menu(ir=LUGAR["columnas"])
-    e.junto(["right", "c"], 18).junto(["right"], 14).foto("PARED")
+    # 3. Adherentes: rebote en la pared, solo durante el salto giratorio. Desde debajo de las columnas se toma
+    #    carrera, se salta girando hacia el hueco y en cada pared se pulsa la dirección contraria y C a la vez.
+    #    Tiempos medidos con el núcleo en el PC (el mismo código): entre pared y pared van 10 cuadros.
+    e = Escena("rebote").menu(ir=LUGAR["columnas"]).nada(10).junto(["left"], 100).junto(["right"], 101)
+    e.junto(["right", "c"], 8).foto("SALTO GIRATORIO AL HUECO").junto(["right"], 7).foto("GIRANDO CONTRA LA PARED")
     lado = "left"
-    for i in range(5):
-        e.junto([lado, "c"], 3)
+    for i in range(7):
+        e.junto([lado, "c"], 8)
         if i == 0:
-            e.foto("SALTO DE PARED")
-        e.junto([lado, "c"], 13).junto([lado], 14)
+            e.foto("REBOTE (CONTRARIA + C)", dt=-5)
+        e.junto([lado], 2)
         lado = "right" if lado == "left" else "left"
-    e.foto("ZIGZAG ARRIBA").nada(60).foto("ATERRIZAJE PESADO")
+    e.foto("ZIGZAG ARRIBA").nada(70).foto("ATERRIZAJE PESADO")
+    yield e
+    # 3b. Sin girar no rebota: salto normal (caminando) contra la pared, contraria + C no hace nada
+    e = Escena("sin_giro").menu(ir=LUGAR["columnas"]).nada(10).junto(["right", "c"], 10).junto(["right"], 6)
+    e.junto(["left", "c"], 4).foto("SALTO NORMAL: NO REBOTA").nada(40)
     yield e
     # 4. Overclock en el piso y en el aire
     e = Escena("overclock").nada(10).junto(["right"], 10).junto(["right", "a"], 2).nada(3).foto("OVERCLOCK")
@@ -174,7 +180,7 @@ def main():
     hoja(todas, os.path.join(OUT, "mecanicas.png"))
     if not solo or "gif" in solo:
         for e in escenas():
-            if e.nombre in ("pared", "cable", "tuneles", "pasos", "giro"):
+            if e.nombre in ("rebote", "cable", "tuneles", "pasos", "giro"):
                 e.gif(os.path.join(OUT, f"sera_{e.nombre}.gif"))
     print(f"{len(todas)} capturas en {OUT}/mecanicas.png")
 

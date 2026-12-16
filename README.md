@@ -22,7 +22,7 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 | Botón | En el juego |
 |---|---|
 | Cruceta | camina (corre si se sostiene); arriba o diagonal apunta; abajo se agacha (en el aire apunta abajo) |
-| C | salta (más alto si se sostiene); en la pared, salto de pared; con la cabeza fuera, vuelta en el aire o subir por el cable |
+| C | salta (más alto si se sostiene); girando junto a una pared, con la dirección contraria a la vez, rebota; con la cabeza fuera, vuelta en el aire o subir por el cable |
 | B | dispara la Chispa en la dirección apuntada |
 | A | Overclock (una vez por salto) |
 | Abajo + A | Barrida |

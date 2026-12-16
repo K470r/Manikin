@@ -5,7 +5,7 @@
 
 /* Mejoras (bits de Ajustes.mejoras). Nombres provisionales, propios del juego. */
 enum {
-    M_ADHERENTES = 1,   /* pegarse a la pared y saltar desde ella */
+    M_ADHERENTES = 1,   /* rebotar en la pared durante el salto giratorio */
     M_OVERCLOCK  = 2,   /* embestida horizontal */
     M_BARRIDA    = 4,   /* slide a ras del suelo */
     M_ESFERA     = 8,   /* bola */

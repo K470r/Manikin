@@ -116,7 +116,7 @@ static void hud(void)
         VDP_drawText(linea, 0, 1);
         VDP_drawText(e, 1, 1);
         if (aviso) VDP_drawText(avisos[aviso], 15, 1);
-        else if (j->estado == E_NORMAL || j->estado == E_PARED) { VDP_drawText("APUNTA", 15, 1); VDP_drawText(dirs[j->apunta], 22, 1); }
+        else if (j->estado == E_NORMAL) { VDP_drawText("APUNTA", 15, 1); VDP_drawText(dirs[j->apunta], 22, 1); }
         VDP_drawText("START", 35, 1);
         hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso;
     }
@@ -126,7 +126,7 @@ static void hud(void)
 enum { MI_PARED, MI_OVERCLOCK, MI_BARRIDA, MI_ESFERA, MI_DESACOPLE, MI_CABLE, MI_GUARDIA, MI_RASTREADOR, MI_PALETA,
        MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_TOTAL };
 static const char *const menu_nombres[MI_TOTAL] = {
-    "ADHERENTES  (PARED)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
+    "ADHERENTES  (REBOTE)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
     "DESACOPLE   (ARRIBA+A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
     "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
     "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)" };
