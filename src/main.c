@@ -153,9 +153,9 @@ int main(bool hardReset)
         VDP_setHorizontalScroll(BG_B, -(cam_x >> 2));
         VDP_setVerticalScroll(BG_B, (cam_y >> 3) - 16);
 
-        s16 sx = (a_px(jug.x)) - cam_x - 16, sy = (a_px(jug.y)) - (cam_y < 0 ? 0 : cam_y) - 48;
+        s16 sx = (a_px(jug.x)) - cam_x - SERA_OX, sy = (a_px(jug.y)) - (cam_y < 0 ? 0 : cam_y) - SERA_OY;
         SPR_setPosition(spr_j, sx, sy);
-        SPR_setAnim(spr_j, jug.anim);
+        SPR_setAnimAndFrame(spr_j, jug.anim, jug.cuadro);
         SPR_setHFlip(spr_j, jug.mira_izq);
         for (int i = 0; i < CHISPA_MAX; i++) {
             Chispa *c = &jug.chispa[i];

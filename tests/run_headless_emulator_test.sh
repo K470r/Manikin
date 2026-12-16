@@ -37,12 +37,12 @@ test -f "$ROOT/out/rom.bin" || { echo "FAIL: out/rom.bin not produced"; exit 1; 
 python3 "$ROOT/tests/rom_sanity.py" "$ROOT/out/rom.bin"
 
 # 4. Recorrido: C salta, B dispara (Chispa), START entra desde el título.
-SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:c,270-272:b,shot@275,shot@370,ram@370}"
+SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:c,270-272:b,shot@275,shot@370,ram@370,380-405:down,395-396:b,shot@399,420-450:up,430-431:b,shot@434,460-490:right,460-490:up,470-471:b,shot@474,495-500:left,shot@496,shot@520}"
 # 4. Smoke playthrough: snapshot the title, press START, hold RIGHT, snapshot.
 #    Tune the frame ranges/buttons to your game's real states. Also dumps work
 #    RAM at the end (inspect with tests/ramsym.py) and prints audio energy at
 #    two checkpoints; add HARNESS_WAV=file.wav to keep what was played.
-"$TMP/harness" "$CORE" "$ROOT/out/rom.bin" 400 \
+"$TMP/harness" "$CORE" "$ROOT/out/rom.bin" 530 \
   "$SCRIPT" \
   "$ART/frame_" | tee "$TMP/harness.out"
 
@@ -51,6 +51,9 @@ SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:c,270-272:
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_40.ppm" "$ART/frame_60.ppm"    # título: el emblema gira
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_60.ppm" "$ART/frame_275.ppm"   # sala: camina, salta, dispara
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_275.ppm" "$ART/frame_370.ppm"
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_370.ppm" "$ART/frame_399.ppm"   # agachado y disparo
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_399.ppm" "$ART/frame_434.ppm"   # apunta arriba
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_434.ppm" "$ART/frame_474.ppm"   # corre en diagonal
 python3 "$ROOT/tests/check_emblema.py" "$ART/frame_"                             # el título muestra cuadros enteros
 
 # 5b. (Optional) prove sound actually plays, not just links: assert the energy
