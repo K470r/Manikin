@@ -224,3 +224,8 @@ cian de las hojas de Edwin.
   primer nivel de brillo (1/7), así que las sombras con textura deben quedar arriba de ese nivel; dos paletas sin
   colores en común dejan costuras de tile en las zonas lisas (por eso el núcleo común); copiar el tile más parecido
   deja escalones, mejor redibujar el promedio del grupo con trama.
+
+### Paralaje por bandas (pedido de Edwin, Dec 16 22:40)
+- Ciudad: tres franjas de nubes (filas 0–58) con velocidad y deriva propias, bruma lisa entre las nubes y los edificios (esconde que cambia la velocidad), edificios a 0,5 y piso con gradiente por línea. El humo son 8 cuadros en rectángulos alineados a tiles que se reescriben por DMA; solo vive debajo de la fila 58 para no cruzar bandas.
+- Cuevas: techo (filas 0–72) a 0,5, galería del fondo sola en 72–176 a 0,22, piso 176–256 de 0,5 a 0,8. Las estalactitas y estalagmitas cercanas se recortan para no entrar en la banda del medio.
+- Regla: nada puede cruzar el borde de una banda, o se corta al moverse. Todo el plano B debe empatar cada 512 px (periodica() / distancia que da la vuelta).
