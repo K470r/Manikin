@@ -221,7 +221,7 @@ def png(rgb):
     return (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6):
+def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, oscuro_gris=True):
     """Paletas compartidas por varios planos: cada tile de 8x8 usa la que mejor le queda (así la escena tiene
     n x 15 colores). planos: lista de (img, alfa o None). Devuelve la lista de paletas."""
     tiles, pes = [], []
@@ -250,10 +250,12 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6):
     todos = T[A > 0.5]
     nucleo = [tuple(x) for x in paleta(todos, comun - 1, seed=seed + 9)] if comun else []
     # los oscuros del núcleo casi grises: un negro teñido (rojo de humo, por ejemplo) mancha todas las sombras
-    nucleo = [tuple(np.full(3, max(np.mean(c), 0.08))) if np.mean(c) < 0.18 else c for c in nucleo]
+    if oscuro_gris:
+        nucleo = [tuple(np.full(3, max(np.mean(c), 0.08))) if np.mean(c) < 0.18 else c for c in nucleo]
     if comun:   # y el tono más oscuro de la escena, para que ningún hueco negro quede teñido por una paleta
         lum = todos.mean(1)
-        nucleo.append(tuple(np.full(3, todos[lum <= np.percentile(lum, 0.5)].mean())))   # gris, no teñido
+        osc = todos[lum <= np.percentile(lum, 0.5)].mean(0)
+        nucleo.append(tuple(np.full(3, osc.mean()) if oscuro_gris else osc))   # gris, no teñido
     pals = None
     for it in range(iters):
         pals = []

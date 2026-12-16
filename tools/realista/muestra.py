@@ -15,7 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
          ("militar", "3. Base militar destruida", 3, 24), ("selva", "4. Selva", 4, 30),
          ("cuevas", "5. Cuevas", 5, 38),
-         ("inundadas", "6. Cuevas inundadas", 6, 38)]   # (módulo, nombre, n, piso)
+         ("inundadas", "6. Cuevas inundadas", 6, 38), ("magma", "7. Cavernas de magma", 7, 40)]   # (módulo, nombre, n, piso)
 PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
@@ -108,7 +108,8 @@ def con_lluvia(scr, gotas, pos):
     H, W = out.shape[:2]
     for (x, y, k) in pos:
         rgb, m = gotas[k]
-        x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + 32, W), min(y + 32, H)
+        sh, sw = m.shape
+        x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + sw, W), min(y + sh, H)
         if x0 >= x1 or y0 >= y1: continue
         mm = m[y0 - y:y1 - y, x0 - x:x1 - x]
         out[y0:y1, x0:x1] = np.where(mm[..., None], rgb[y0 - y:y1 - y, x0 - x:x1 - x], out[y0:y1, x0:x1])
@@ -153,7 +154,8 @@ def main():
         destellos = set()
         for (t0, dur) in (capas or {}).get("destellos", []):
             destellos |= set(range(t0, t0 + dur))
-        pals = conv.paletas_conjuntas([(b, None), (a, al)], 2, comun=getattr(zm, "COMUN", 6))
+        pals = conv.paletas_conjuntas([(b, None), (a, al)], 2, comun=getattr(zm, "COMUN", 6),
+                                       oscuro_gris=getattr(zm, "OSCURO_GRIS", True))
         ib, nb = conv.plano_multi(b, pals, PRES_B, 0.06)
         ia, na = conv.plano_multi(a, pals, PRES_A, 0.06, alfa=al)
         ibs, n_anim = animar_b(ib, capas, pals)
