@@ -36,3 +36,6 @@
   arriba, arriba + lado en diagonal arriba, abajo + lado (o abajo en el aire) en diagonal abajo. Al cambiar de lado en
   el suelo se ve el giro de frente (6 cuadros). La Chispa sale de la mano en la dirección apuntada.
 - El script del emulador sin pantalla ahora también se agacha, dispara arriba, corre en diagonal y gira (530 cuadros).
+- 15:44: a Edwin no le gustó el aspecto de este maniquí; pasará una referencia. El sprite actual queda como provisional
+  hasta entonces (no rehacer el dibujo antes). Regla de mecánicas anotada en DISENO.md: descripción propia primero,
+  código y valores propios después; nada traducido ni copiado del decomp.

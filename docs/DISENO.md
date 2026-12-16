@@ -16,15 +16,23 @@ tienda, una cara lisa sin rasgos. Para sobrevivir y llegar al origen de la invas
 lo que encuentra: tecnología humana abandonada y piezas arrancadas a los invasores.
 
 - **Nombre de la IA [propuesta]:** SERA (Sistema Experimental de Razonamiento Autónomo).
-- **El cuerpo (decidido por Edwin, 16 dic):** un maniquí robótico articulado, del estilo de los
-  humanoides comerciales modernos y con aire de *Yo, robot*: cuerpo plateado y gris oscuro,
-  cabeza ovalada lisa y oscura sin rostro, articulaciones a la vista (hombros, codos, rodillas
-  negras), una luz cian en el pecho. El diseño es propio: la foto y la película son solo
-  inspiración, sin copiar un modelo, logos ni diseños existentes.
+- **El cuerpo (pendiente, 16 dic):** un maniquí robótico articulado, del estilo de los humanoides
+  modernos. El aspecto final está **pendiente de una referencia que pasará Edwin**: el primer modelo
+  (plateado y gris, cabeza ovalada lisa) no le gustó. Mientras tanto el juego usa ese modelo como
+  provisional, generado por `tools/art/sera.py`; el esqueleto, las animaciones y las anclas se
+  conservan y solo cambia el dibujo.
 - **Nombre del cuerpo [propuesta]:** "Lumen M-2", modelo de exhibición de la tienda *Atelier
   Lumen* que posaba y giraba en la vitrina.
 - **Tono [propuesta]:** soledad y humor seco. Ciudad vacía, luces de neón que siguen encendidas,
   anuncios que repiten ofertas a nadie. SERA comenta poco, en textos cortos de terminal.
+
+## Regla para las mecánicas
+
+Del género se toman ideas (correr, saltar, apuntar en ocho direcciones, agacharse, mejoras que
+abren caminos). Cada mecánica se describe primero aquí, en palabras propias: qué hace y cómo se
+siente al jugarla. Después se programa desde esa descripción, con funciones, valores y tablas
+propios, afinados probando. No se traducen funciones del decomp de Super Metroid ni se copian sus
+constantes, tablas o estructuras.
 
 ## Pilares
 
@@ -162,6 +170,7 @@ línea cuando haya enemigos.
 ## Preguntas abiertas para Edwin
 
 - ~~¿Tienda de moda o de asistentes del hogar?~~ Resuelta: maniquí robótico articulado (ver Premisa).
+- Aspecto del cuerpo: Edwin pasará una referencia de inspiración.
 - ¿Nombre de la IA y del cuerpo?
 - ¿Textos del juego en español, en inglés o en ambos?
 - ¿Cartucho estándar (hasta 4 MB) o mapeador grande como en MegaMetroid?
