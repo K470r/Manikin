@@ -6,7 +6,7 @@ Genesis (2 paletas de 15 colores compartidas por los planos A y B, cada tile eli
 desde esos tiles, con SERA encima. También un GIF corto con el paralaje (el plano B a media velocidad).
 
 Uso: python3 tools/realista/muestra.py [--cache]   (--cache reusa los renders de /tmp/zN*.npy)"""
-import os, sys, numpy as np
+import os, sys, pickle, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__))
 import conv
@@ -23,13 +23,22 @@ def fuente(t):
 
 
 def render(mod, n, cache):
-    fb, fa, fl = f"/tmp/z{n}b.npy", f"/tmp/z{n}a.npy", f"/tmp/z{n}al.npy"
-    if cache and all(os.path.exists(f) for f in (fb, fa, fl)):
-        return np.load(fb), np.load(fa), np.load(fl)
+    """Devuelve (b, a, alfa_a, capas). capas: None, o dict con marcos (animación del plano B), bandas (scroll por
+    filas) y regiones (rectángulos que cambian entre marcos)."""
+    fb, fa, fl, fc = f"/tmp/z{n}b.npy", f"/tmp/z{n}a.npy", f"/tmp/z{n}al.npy", f"/tmp/z{n}capas.pkl"
     m = __import__("zona_" + mod)
-    a, al = m.sala_a(); b = m.fondo_b()
-    np.save(fb, b); np.save(fa, a); np.save(fl, al)
-    return b, a, al
+    con_capas = hasattr(m, "fondo_b_capas")
+    if cache and all(os.path.exists(f) for f in (fa, fl)) and os.path.exists(fc if con_capas else fb):
+        a, al = np.load(fa), np.load(fl)
+    else:
+        a, al = m.sala_a()
+        np.save(fa, a); np.save(fl, al)
+        if con_capas: pickle.dump(m.fondo_b_capas(), open(fc, "wb"))
+        else: np.save(fb, m.fondo_b())
+    if con_capas:
+        capas = pickle.load(open(fc, "rb"))
+        return capas["marcos"][0], a, al, capas
+    return np.load(fb), a, al, None
 
 
 def sera():
@@ -39,10 +48,26 @@ def sera():
     return conv.ajustar(pal)[idx], idx > 0
 
 
-def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0):
+def desplazar_b(rb, x, xb, bandas=None, t=0):
+    """Plano B tal como lo deja la tabla de scroll por línea: cada fila con su velocidad y su deriva."""
+    if not bandas:
+        return np.roll(rb, -xb, axis=1)
+    out = np.empty_like(rb)
+    h = rb.shape[0]
+    vel = np.full(h, 0.5); der = np.zeros(h)
+    for (y0, y1, f0, f1, d) in bandas:
+        r = np.arange(y0, y1)
+        vel[y0:y1] = f0 + (f1 - f0) * (r - y0) / max(1, y1 - y0 - 1)
+        der[y0:y1] = d
+    for y in range(h):
+        out[y] = np.roll(rb[y], -int(x * vel[y] + der[y] * t), axis=0)
+    return out
+
+
+def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0, bandas=None, t=0):
     rb = conv.a_rgb(ib, pals); ra = conv.a_rgb(ia, pals)
     w = 320
-    b = np.roll(rb, -xb, axis=1)[16:240, :w]
+    b = desplazar_b(rb, x, xb, bandas, t)[16:240, :w]
     a = ra[:, x:x + w]
     scr = np.where((ia[:, x:x + w] % 16 == 0)[..., None], b, a)
     if spr is not None:
@@ -53,6 +78,23 @@ def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0):
     return scr
 
 
+def animar_b(ib, capas, pals):
+    """Convierte cada marco de la animación solo en sus regiones (tiles que el motor reescribe por DMA). Todos los
+    marcos, el primero incluido, se convierten igual para que el borde de la región no se note."""
+    if not capas:
+        return [ib], 0
+    marcos, extra = [], 0
+    for img in capas["marcos"]:
+        nuevo = ib.copy()
+        for (y0, y1, x0, x1) in capas["regiones"]:
+            n = (y1 - y0) * (x1 - x0) // 64
+            q, nt = conv.plano_multi(img[y0:y1, x0:x1], pals, n, 0.06)
+            nuevo[y0:y1, x0:x1] = q
+            extra += nt
+        marcos.append(nuevo)
+    return marcos, extra
+
+
 def main():
     cache = "--cache" in sys.argv
     f12, f14, f20 = fuente(12), fuente(14), fuente(20)
@@ -61,15 +103,22 @@ def main():
     gifs = []
     spr = sera()
     for mod, nombre, n in ZONAS:
-        b, a, al = render(mod, n, cache)
+        b, a, al, capas = render(mod, n, cache)
         pals = conv.paletas_conjuntas([(b, None), (a, al)], 2)
         ib, nb = conv.plano_multi(b, pals, PRES_B, 0.06)
         ia, na = conv.plano_multi(a, pals, PRES_A, 0.06, alfa=al)
+        ibs, n_anim = animar_b(ib, capas, pals)
+        bandas = capas["bandas"] if capas else None
         piso = {1: 32, 2: 24, 5: 38}[n]
-        scr = pantalla(ib, ia, pals, 96, 48, spr, 150, 224 - piso - 72 + 3)
+        scr = pantalla(ib, ia, pals, 96, 48, spr, 150, 224 - piso - 72 + 3, bandas)
         filas.append((nombre, scr, a, b, al, pals, nb, na))
-        cuadros = [conv.png(pantalla(ib, ia, pals, x, x // 2)) for x in range(0, 192, 4)]
-        cuadros += cuadros[::-1]
+        xs = list(range(0, 192, 4)); xs += xs[::-1]
+        cuadros = []
+        for i, x in enumerate(xs):                  # un cuadro del GIF = 3 de la consola
+            t = i * 3
+            cuadros.append(conv.png(pantalla(ibs[(t // 5) % len(ibs)], ia, pals, x, x // 2, bandas=bandas, t=t)))
+        if capas:
+            print(f"{mod}: {len(ibs)} marcos de animación, {n_anim} tiles extra en ROM")
         gifs.append((mod, cuadros))
         Image.fromarray(conv.png(scr)).resize((640, 448), Image.NEAREST).save(
             os.path.join(ROOT, f"docs/img/realista_{mod}.png"))

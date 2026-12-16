@@ -110,22 +110,106 @@ def escena_b():
     return T.Escena(objs, luces, ambiente=AMB, cielo=cielo, niebla=((0.22, 0.11, 0.08), 0.0003), ao=(0, 0))
 
 
-def humo(img, fuentes, seed=31):
-    """Columnas de humo: ruido estirado hacia arriba, oscuro, con la base encendida por el fuego."""
+def humo(img, fuentes, seed=31, t=0.0, T=16, tope=None):
+    """Columnas de humo: ruido estirado hacia arriba, oscuro, con la base encendida por el fuego.
+    t: cuadro de la animación (0..T); el ruido sube y vuelve a empezar sin salto (mezcla de dos fases).
+    tope: fila arriba de la cual el humo se desvanece (ahí empiezan las bandas de nubes con otro scroll)."""
     h, w = img.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
     out = img.copy()
+    fase = t / T
     for (x0, y0, ancho) in fuentes:
         sube = (y0 - yy).clip(0)
-        deriva = sube * 0.45 + ruido.fbm(yy / 40, np.full_like(yy, x0), 3, seed) * 30
+        mece = np.sin(2 * np.pi * fase) * 2.5 * (sube / 60)
+        deriva = sube * 0.45 + ruido.fbm(yy / 40, np.full_like(yy, x0), 3, seed) * 30 + mece
         dx = (xx - x0 - deriva) / (ancho + sube * 0.35)
         forma = np.exp(-dx * dx * 2) * (yy < y0 + 6)
-        n = ruido.fbm((xx - deriva) / 18, (yy + sube * 0.2) / 14, 5, seed + int(x0))
+        def capa(tt):
+            return ruido.fbm((xx - deriva) / 18, (yy + sube * 0.2 + tt * 1.6) / 14, 5, seed + int(x0))
+        n = capa(t) * (1 - fase) + capa(t - T) * fase       # bucle sin costura
         dens = (forma * (0.45 + n) - 0.35).clip(0, 1) * 1.6
+        if tope is not None:
+            s_ = ((yy - tope) / 14).clip(0, 1)
+            dens = dens * s_ * s_ * (3 - 2 * s_)
         col = np.array([0.08, 0.07, 0.07]) + np.array([0.9, 0.35, 0.1])[None, None] * \
             np.exp(-sube / 25)[..., None] * 1.2
         out = out * (1 - dens[..., None]) + col * dens[..., None]
     return out
+
+
+def nubes_bandas(w, h, cielo_filas, bandas, seed=41):
+    """Cielo para scroll por bandas: degradado por fila (no cambia al mover la fila) y una franja de nubes por
+    banda, que se apaga en los bordes para que el corte entre bandas caiga en cielo limpio. Repite cada w px."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    out = np.repeat(cielo_filas[:, None], w, 1).copy()
+    for k, (y0, y1) in enumerate(bandas):
+        alto = y1 - y0
+        v = ((yy - y0) / alto).clip(0, 1)
+        env = (np.sin(np.pi * v) ** 0.8) * ((yy >= y0) & (yy < y1))
+        esc = 1.0 + k * 0.5                                       # las de abajo (más lejos) más chicas
+        n = ruido.fbm(xx / (70 / esc), yy / (14 / esc), 6, seed + k)
+        n = _periodica(n)
+        dens = ((n - 0.40) * 2.6).clip(0, 1) * env
+        # la nube se ve más clara abajo (encendida por los incendios) y oscura arriba
+        arriba = _periodica(ruido.fbm(xx / (70 / esc), (yy - 3) / (14 / esc), 6, seed + k))
+        panza = ((n - arriba) * 6).clip(0, 1) * dens
+        sombra = np.array([0.08, 0.055, 0.065]) * (1.3 - 0.25 * k)
+        luz = np.array([0.95, 0.38, 0.13]) * (0.35 + 0.25 * k)
+        out = out * (1 - dens[..., None] * 0.9) + dens[..., None] * 0.9 * sombra + panza[..., None] * luz
+    return out
+
+
+def _periodica(img):
+    """Hace que una imagen empate su borde derecho con el izquierdo (para que el plano de 512 px dé la vuelta)."""
+    w = img.shape[1]
+    x = np.arange(w)
+    a = np.minimum(x, w - 1 - x) / (w / 2)
+    a = a * a * (3 - 2 * a)
+    sh = (img.shape[0], w) + (1,) * (img.ndim - 2)
+    a = np.broadcast_to(a[None, :].reshape((1, w) + (1,) * (img.ndim - 2)), sh)
+    return img * a + np.roll(img, w // 2, 1) * (1 - a)
+
+
+def fondo_b_capas(w=512, h=256, ss=2, cuadros=8):
+    """Plano B de la ciudad para el motor: imagen por cuadro de animación del humo y la tabla de bandas
+    (filas, velocidad respecto de la cámara al principio y al final de la banda, deriva propia en px/cuadro)."""
+    esc = escena_b()
+    o, d = T.camara(w, h, (0, 20, 300), (0, 330, -900), fov=70, ss=ss)
+    raw, cub = T.render(esc, o, d, w, h, ss, alfa=True)
+    vacio = T.Escena([], [], cielo=cielo)
+    c0 = T.render(vacio, o, d, w, h, ss)
+    filas_tapadas = np.where(cub.max(1) > 0.02)[0]
+    tope = int(filas_tapadas.min()) // 8 * 8                      # primera fila con edificios
+    cortes = [0, 24, 42, 58]                                       # tres franjas de nubes; debajo, bruma lisa
+    nubes = [(cortes[i], cortes[i + 1]) for i in range(3)]
+    cima = cortes[-1]
+    cielo_bajo = cielo_periodico(c0, 128)
+    cielo_alto = nubes_bandas(w, h, c0.mean(1), nubes)
+    bruma = np.clip((np.arange(h) - cima) / 30.0, 0, 1)[:, None, None]   # sin rasgos: su velocidad no se nota
+    cielo_bajo = cielo_bajo * bruma + np.repeat(c0.mean(1)[:, None], w, 1) * (1 - bruma)
+    mezcla = ((np.arange(h) < cima).astype(float))[:, None, None]
+    sky = cielo_alto * mezcla + cielo_bajo * (1 - mezcla)
+    raw = raw + (1 - cub)[..., None] * (sky - c0)
+    img = T.tono(raw, 1.5, contraste=0.6, sat=1.1)
+    fuentes = [(130, 150, 9), (343, 124, 12), (494, 162, 7)]
+    marcos = [np.clip(humo(img, fuentes, t=k * 16 / cuadros, T=16, tope=cima), 0, 1) for k in range(cuadros)]
+    # regiones del humo (alineadas a tiles) para animarlas por DMA
+    dif = np.zeros((h, w), bool)
+    for m in marcos: dif |= np.abs(m - img).max(-1) > 0.01
+    regiones = []
+    for (x0, y0, an) in fuentes:
+        xs = slice(max(0, x0 - 70), min(w, x0 + 70))
+        ys, xs_ = np.where(dif[:, xs])
+        if not len(ys): continue
+        r = (ys.min() // 8 * 8, (ys.max() + 8) // 8 * 8, (xs.start + xs_.min()) // 8 * 8,
+             (xs.start + xs_.max() + 8) // 8 * 8)
+        regiones.append(r)
+    bandas = [(nubes[0][0], nubes[0][1], 0.42, 0.42, 0.30),     # nubes de arriba: las más cercanas
+              (nubes[1][0], nubes[1][1], 0.30, 0.30, 0.16),
+              (nubes[2][0], nubes[2][1], 0.20, 0.20, 0.07),     # cerca del horizonte, lejos y lentas
+              (cima, 208, 0.5, 0.5, 0.0),                       # bruma, humo y ciudad
+              (208, h, 0.55, 0.9, 0.0)]                         # suelo: cada línea un poco más rápida
+    return dict(marcos=marcos, bandas=bandas, regiones=regiones)
 
 
 def fondo_b(w=512, h=256, ss=2):
