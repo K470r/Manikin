@@ -53,8 +53,9 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
 - **Salto giratorio** (pedido de Edwin, 16 dic). Si SERA salta yendo más rápido que caminando (corriendo, desde el
   overclock o desde la barrida), se hace un ovillo y da vueltas hacia adelante hasta caer. Mismo alto y alcance que el
   salto normal; conserva el impulso. Apuntar o disparar lo corta y vuelve a la pose de salto normal; tocar una pared
-  no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). [propuesta] Más adelante una mejora podría darle filo al giro (dañar enemigos o romper
-  bloques blandos al girar); nombre y efecto los decide Edwin.
+  no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). Mejora **Salto sierra** (nombre de Edwin, 16 dic;
+  en inglés *saw spin*): le da filo al giro. [propuesta] Efecto: girando, SERA daña a los enemigos que toca y rompe
+  bloques blandos; Edwin confirma el efecto.
 - **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
 - **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
   (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.
