@@ -22,6 +22,8 @@ CALIDA = (1.25, 0.95, 0.7)
 W, H = 800, 224
 PISO = 24          # y de la cara de arriba del piso: la fila 200
 INCL = 0.15
+COMUN = 4          # colores comunes a las dos paletas
+PESO_B = 0.3       # el atrio pesa menos al elegir las paletas: casi toda la sala es plano A
 
 
 def escena():
@@ -34,7 +36,7 @@ def escena():
     # ---- muro del fondo de la tienda (z = -60) con la vitrina recortada: filas 48..175 -> y 41..168 ----
     zf = -60
     ya, yb = H - 9 - 175, H - 9 - 48          # 40, 167
-    pared = M.yeso((0.42, 0.36, 0.31), 0.35, seed=103)
+    pared = M.yeso((0.42, 0.36, 0.31), 0.12, seed=103)
     objs.append(T.Caja((0, PISO, zf - 6), (196, 224, zf), pared))
     objs.append(T.Caja((384, PISO, zf - 6), (440, 224, zf), pared))
     objs.append(T.Caja((196, PISO, zf - 6), (384, ya, zf), pared))
@@ -132,11 +134,14 @@ def escena():
     objs.append(T.Caja((576, PISO, -24), (648, 54, 8), jard))
     objs.append(T.Caja((576, 54, -24), (648, 56, 8), M.concreto((0.55, 0.53, 0.5), seed=120, grietas=False)))
     hoja = [M.liso((0.12, 0.32, 0.12), brillo=0.3), M.liso((0.2, 0.42, 0.16), brillo=0.3)]
-    for k in range(9):
-        x = 582 + k * 7
-        alto = 70 + (k * 13) % 26
-        objs.append(T.Caja((x, 56, -16 + (k % 3) * 6), (x + 3, alto, -13 + (k % 3) * 6), hoja[k % 2]))
-        objs.append(T.Caja((x - 3, alto - 6, -16 + (k % 3) * 6), (x + 6, alto - 3, -13 + (k % 3) * 6), hoja[1 - k % 2]))
+    for k in range(14):                        # arbusto: matas de hojas en capas
+        x = 580 + (k * 37) % 62
+        y = 58 + (k * 11) % 30
+        z = -20 + (k * 7) % 24
+        w = 8 + (k * 5) % 9
+        objs.append(T.Caja((x, y, z), (x + w, y + 5 + k % 4, z + 4), hoja[k % 2]))
+    for x in (590, 612, 634):
+        objs.append(T.Caja((x, 56, -10), (x + 2, 84, -8), M.liso((0.18, 0.12, 0.06))))
     for i in range(10):
         x = 460 + rng.integers(0, 100); w = rng.integers(5, 16); hh = rng.integers(2, 6)
         objs.append(T.Caja((x, PISO, -40 + rng.integers(0, 30)), (x + w, PISO + hh, -14 + rng.integers(0, 30)),
@@ -153,6 +158,7 @@ def escena():
     luces.append(T.Luz(np.array(CIAN) * 0.8, pos=(cx, 60, 30), radio=70))            # la estación
     luces.append(T.Luz((1.0, 0.45, 0.75), pos=(420, 180, 30), radio=60, sombra=False))  # neón del frente
     luces.append(T.Luz((0.6, 0.68, 0.85), pos=(600, 200, 30), radio=220))            # pasillo (luz fría)
+    luces.append(T.Luz((0.7, 0.75, 0.85), pos=(760, 170, 60), radio=120))            # el local cerrado
     luces.append(T.Luz(np.array(ROJO) * 0.5, pos=(470, 150, 20), radio=60, sombra=False))  # emergencia
     luces.append(T.Luz((0.16, 0.15, 0.15), pos=(400, 30, 200), radio=600, sombra=False))  # relleno del frente
     return T.Escena(objs, luces, ambiente=AMB, ao=(3, 24))
@@ -162,7 +168,7 @@ def sala_a(w=W, h=H, ss=2):
     esc = escena()
     o, d = T.frontal(w, h, 0, 0, ss, inclina=INCL)
     img, a = T.render(esc, o, d, w, h, ss, alfa=True)
-    return T.tono(img, 1.6, contraste=0.6, sat=1.1), a
+    return T.tono(img, 1.35, contraste=0.6, sat=1.2), a
 
 
 if __name__ == "__main__":

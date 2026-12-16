@@ -27,6 +27,8 @@ extern const u8 r8_anim[61952];
 extern const u8 r9_b_tiles[14688];
 extern const u8 r9_b_mapa[4096];
 extern const u8 r9_anim[49152];
+extern const u8 r10_b_tiles[12288];
+extern const u8 r10_b_mapa[4096];
 extern const TileSet ts_real_z1;
 extern const MapDefinition map_real_z1;
 extern const TileSet ts_real_z2;
@@ -45,5 +47,7 @@ extern const TileSet ts_real_z8;
 extern const MapDefinition map_real_z8;
 extern const TileSet ts_real_z9;
 extern const MapDefinition map_real_z9;
+extern const TileSet ts_real_z10;
+extern const MapDefinition map_real_z10;
 
 #endif // _RES_REAL_H_

@@ -36,7 +36,7 @@ typedef struct {
 } SalaGfx;
 #define VITRINA_GFX(n) { &ts_real_z##n, &map_real_z##n, NULL, 0, NULL, NULL, n }
 static const SalaGfx sala_gfx[SALAS_N] = {
-    [SALA_RECARGA]  = { &ts_recarga, &map_recarga, pal_recarga, 1, NULL, NULL },
+    [SALA_RECARGA]  = { &ts_real_z10, &map_real_z10, NULL, 0, NULL, NULL, 10 },   /* tienda realista */
     [SALA_PRUEBA]   = { &ts_sala, &map_sala, pal_sala, 0, NULL, NULL },
     [SALA_LIQUIDOS] = { &ts_liquidos, &map_liquidos, pal_liquidos, 5, pal_liquidos_agua, pal_cuevas_agua },
     [SALA_Z1] = VITRINA_GFX(1), [SALA_Z2] = VITRINA_GFX(2), [SALA_Z3] = VITRINA_GFX(3), [SALA_Z4] = VITRINA_GFX(4),
@@ -477,11 +477,7 @@ static void entrar_sala(u8 sala)
 /* ciclos de color de la sala (PAL0): pulso del cable de la estación, el magma */
 static void ciclos_sala(void)
 {
-    if (m.sala_id == SALA_RECARGA) {
-        u16 r = intro ? 2 : 4;                  /* durante la entrada el pulso va más rápido */
-        u16 f = (m.t >> r) % 3;
-        for (u16 i = 0; i < 3; i++) pal0[13 + i] = recarga_cable[(f + 3 - i) % 3];
-    } else if (m.sala_id == SALA_LIQUIDOS) {
+    if (m.sala_id == SALA_LIQUIDOS) {
         u16 f = (m.t >> 3) % 3;
         for (u16 i = 0; i < 3; i++) pal0[13 + i] = liquidos_magma[f][i];
     } else return;

@@ -3,7 +3,7 @@
 #include "fondo.h"
 #include "real.h"
 
-#define REALES_N 9
+#define REALES_N 10
 
 static const u16 r1_pal0[16] = {0x000, 0x444, 0xA8A, 0x222, 0x868, 0xCCC, 0x646, 0xEEE, 0x44C, 0xA66, 0x88A, 0x422, 0xCCE, 0x428, 0xAAC, 0x000};
 static const u16 r1_pal1[16] = {0x000, 0x444, 0xA8A, 0x222, 0x868, 0xCCC, 0xA86, 0xEEC, 0x22C, 0x666, 0x888, 0xAAA, 0x66E, 0x646, 0xCC6, 0x000};
@@ -70,6 +70,13 @@ static const FondoAnim r9_anims[] = {{0, 0, 192, 8, 5, 0}};
 static const FondoOnda r9_ondas[] = {{0, 0, 0, 0, 0, 0}};
 static const FondoCiclo r9_ciclos[] = {{0, 0, 0, 0, NULL}};
 
+static const u16 r10_pal0[16] = {0x000, 0x222, 0xAAA, 0x666, 0x000, 0xEE8, 0x8AC, 0xCA4, 0x886, 0x464, 0x444, 0x44A, 0xCCE, 0x664, 0x8C6, 0x888};
+static const u16 r10_pal1[16] = {0x000, 0x222, 0xAAA, 0x666, 0x000, 0x446, 0xCCC, 0x88A, 0x888, 0x444, 0xCAC, 0x468, 0x868, 0xCC4, 0x668, 0xEEE};
+static const FondoBanda r10_bandas[] = {{0, 256, 128, 0}};
+static const FondoAnim r10_anims[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoOnda r10_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r10_ciclos[] = {{0, 0, 0, 0, NULL}};
+
 static const Fondo reales[REALES_N] = {
     {"COMERCIAL", r1_b_tiles, 519, r1_b_mapa, NULL, 0, NULL, r1_pal1, r1_pal0, r1_bandas, 1, r1_anims, 0, NULL, r1_ciclos, 0, r1_ondas, 0, 0, NULL, NULL, 0, 0, 16},
     {"CIUDAD", r2_b_tiles, 524, r2_b_mapa, NULL, 0, NULL, r2_pal1, r2_pal0, r2_bandas, 5, r2_anims, 3, r2_anim, r2_ciclos, 0, r2_ondas, 0, 0, NULL, NULL, 0, 0, 16},
@@ -80,4 +87,5 @@ static const Fondo reales[REALES_N] = {
     {"MAGMA", r7_b_tiles, 478, r7_b_mapa, NULL, 0, NULL, r7_pal1, r7_pal0, r7_bandas, 3, r7_anims, 2, r7_anim, r7_ciclos, 0, r7_ondas, 1, 0, NULL, NULL, 0, 0, 16},
     {"NUCLEO", r8_b_tiles, 471, r8_b_mapa, NULL, 0, NULL, r8_pal1, r8_pal0, r8_bandas, 3, r8_anims, 1, r8_anim, r8_ciclos, 0, r8_ondas, 0, 0, NULL, NULL, 0, 0, 16},
     {"NAVE", r9_b_tiles, 459, r9_b_mapa, NULL, 0, NULL, r9_pal1, r9_pal0, r9_bandas, 3, r9_anims, 1, r9_anim, r9_ciclos, 0, r9_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"INICIO", r10_b_tiles, 384, r10_b_mapa, NULL, 0, NULL, r10_pal1, r10_pal0, r10_bandas, 1, r10_anims, 0, NULL, r10_ciclos, 0, r10_ondas, 0, 0, NULL, NULL, 0, 0, 16},
 };

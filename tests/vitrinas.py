@@ -2,7 +2,7 @@
 """Entra a cada vitrina de las zonas realistas (SALA_Z1..Z9) por el menú de prueba y captura dos cuadros por zona.
 
 Uso: python3 tests/vitrinas.py ROM CORE HARNESS SALIDA
-Deja en SALIDA: vitrinas.png (hoja: zona quieta y tras caminar) y los .ppm sueltos.
+Deja en SALIDA: vitrinas.png (hoja: zona quieta y tras caminar), inicio.png (la sala de inicio) y los .ppm.
 """
 import os
 import sys
@@ -26,6 +26,13 @@ def main():
         v = Vitrina(n).foto(f"Z{n} QUIETA").junto(["right"], 70).foto(f"Z{n} CAMINA").nada(25).foto(f"Z{n} +25")
         todas += v.correr(0)
     E.hoja(todas, os.path.join(E.OUT, "vitrinas.png"), cols=3)
+    # sala de inicio (la tienda realista): la entrada, despierta, salta el mostrador y sale al pasillo
+    e = E.Escena.__new__(E.Escena)
+    e.nombre, e.t, e.ord, e.fotos = "inicio", E.G, [], []
+    e.foto("ENTRADA", 20).nada(170).foto("DESPIERTA").junto(["right"], 40).foto("TIENDA")
+    e.junto(["right", "c"], 14).junto(["right"], 30).foto("SOBRE EL MOSTRADOR").junto(["right"], 50).foto("PUERTA")
+    e.junto(["right"], 50).foto("PASILLO").junto(["right", "c"], 14).junto(["right"], 60).foto("FINAL")
+    E.hoja(e.correr(0), os.path.join(E.OUT, "inicio.png"), cols=3)
     print(f"{len(todas)} capturas en {E.OUT}/vitrinas.png")
 
 
