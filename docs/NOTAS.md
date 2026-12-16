@@ -250,3 +250,19 @@ cian de las hojas de Edwin.
   banda.
 - `materiales.ladrillo`: el relieve restaba booleanos (numpy no lo permite); arreglado.
 
+
+## 2026-12-16 — Las salas realistas dentro del motor
+
+- `tools/realista/exportar.py` convierte cada zona (plano B en BIN, plano A en PNG de 8 bpp, dos paletas PAL0/PAL1
+  compartidas) y genera `inc/real_gen.h` y `src/core/vitrinas_col.c`. Las 9 zonas entran como "vitrinas" (salas de
+  muestra planas, SALA_Z1..Z9) y la sala de inicio (`sala_inicio.py`, 800x224) es la primera sala jugable.
+- VRAM: `SPR_initEx(240)` deja unos 1200 tiles de usuario; con el HUD (≈53) el plano A + el plano B de una sala
+  deben quedar en ≤ ~1147. Sprites: 144 base + lluvia 56 + brasas 8.
+- Recursos SIN compresión (`TILESET … NONE ALL`, `MAP … NONE 0`): con BEST la sala tardaba en cargar y la escena de
+  prueba perdía pulsaciones del menú. Cada vez que la ROM crece hay que mover el fin de ROM en `src/rom_header.c`
+  (rom_sanity lo revisa).
+- `peso_b` baja el peso del plano B al escoger las paletas; en la sala de inicio el B dominaba (0,3).
+- `PLATAFORMAS = {zona: [(fila_px, x0, x1)]}` agrega filas sólidas a la colisión de una vitrina (selva: tronco y rama).
+- Partículas (`src/particulas.c`): lluvia en Z3, brasas en Z2 y Z7, pulsos cian por los cables en la sala de
+  recarga (más rápidos durante la intro). Arte en `tools/art/particulas.py`.
+- Prueba: `tests/vitrinas.py` entra a cada vitrina y juega la sala de inicio; deja `vitrinas.png` e `inicio.png`.
