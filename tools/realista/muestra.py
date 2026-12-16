@@ -16,7 +16,7 @@ ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad dest
          ("militar", "3. Base militar destruida", 3, 24), ("selva", "4. Selva", 4, 30),
          ("cuevas", "5. Cuevas", 5, 38),
          ("inundadas", "6. Cuevas inundadas", 6, 38), ("magma", "7. Cavernas de magma", 7, 40),
-         ("nucleo", "8. Núcleo abisal", 8, 34)]   # (módulo, nombre, n, piso)
+         ("nucleo", "8. Núcleo abisal", 8, 34), ("nave", "9. Nave nodriza", 9, 32)]   # (módulo, nombre, n, piso)
 PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
