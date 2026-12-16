@@ -155,11 +155,6 @@ def escena_a():
     jard = M.concreto((0.42, 0.4, 0.37), seed=75)
     objs.append(T.Caja((196, 32, -50), (290, 64, -6), jard))
     objs.append(T.Caja((200, 64, -46), (286, 65, -10), M.liso((0.1, 0.07, 0.05))))
-    tronco = M.concreto((0.28, 0.2, 0.13), seed=77, grietas=False)
-    for (a, b) in [((240, 64, -30), (247, 150, -23)), ((212, 120, -30), (244, 124, -26)),
-                   ((244, 132, -30), (278, 135, -26)), ((215, 120, -30), (218, 146, -27)),
-                   ((272, 135, -30), (275, 158, -27))]:
-        objs.append(T.Caja(a, b, tronco))
     banca = M.metal((0.22, 0.23, 0.25), panel=6, seed=76, brillo=0.8)
     objs.append(T.Caja((310, 44, -30), (370, 48, 0), banca))
     objs.append(T.Caja((314, 32, -28), (318, 44, -2), banca))

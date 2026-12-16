@@ -24,6 +24,18 @@ def cielo(d):
     return c
 
 
+def cielo_periodico(c, p):
+    """Hace la imagen del cielo repetible cada p columnas: toma un tramo y lo funde con su mitad corrida para
+    que el borde derecho empate con el izquierdo."""
+    w = c.shape[1]
+    per = c[:, :p]
+    x = np.arange(p)
+    a = (np.minimum(x, p - 1 - x) / (p / 2))[None, :, None]
+    a = a * a * (3 - 2 * a)
+    per = per * a + np.roll(per, p // 2, 1) * (1 - a)
+    return np.tile(per, (1, w // p + 1, 1))[:, :w]
+
+
 def fachada(seed, base=(0.45, 0.42, 0.4), vent=(10, 14), luz=0.12, fuego=0.0):
     """Concreto con ventanas: algunas encendidas, otras rotas y oscuras, otras con fuego."""
     base = np.array(base)
@@ -47,7 +59,8 @@ def fachada(seed, base=(0.45, 0.42, 0.4), vent=(10, 14), luz=0.12, fuego=0.0):
         enc = hueco & (r < luz)
         e[enc] = np.array([1.0, 0.75, 0.4]) * 0.9
         if fuego:
-            f = hueco & (r > 1 - fuego)
+            zona = ruido.fbm(u / 60, v / 45, 3, seed + 7) > 0.6
+            f = hueco & zona & (r > 0.35)
             parp = ruido.fbm(u / 6, v / 4, 3, seed + 3)
             e[f] = (np.array([2.2, 0.8, 0.2]) * (0.6 + parp[f, None]))
         return e
@@ -56,8 +69,8 @@ def fachada(seed, base=(0.45, 0.42, 0.4), vent=(10, 14), luz=0.12, fuego=0.0):
 
 def edificio(objs, luces, x, z, w, d, h, rng, destruido=False):
     seed = int(rng.integers(1000))
-    fuego = 0.25 if rng.random() < 0.4 else 0.0
-    mat = fachada(seed, base=tuple(rng.uniform(0.2, 0.34, 3) * np.array([1, 0.97, 0.95])), luz=0.035, fuego=fuego,
+    fuego = 1.0 if rng.random() < 0.35 else 0.0
+    mat = fachada(seed, base=tuple(rng.uniform(0.16, 0.3) * np.array([(1, .95, .9), (.8, .85, .95), (1, .9, .75), (.9, .9, .9)][int(rng.integers(4))]) * rng.uniform(0.85, 1.15, 3)), luz=0.035, fuego=fuego,
                   vent=(int(rng.integers(8, 14)), int(rng.integers(12, 18))))
     if not destruido:
         objs.append(T.Caja((x, 0, z - d), (x + w, h, z), mat))
@@ -78,7 +91,7 @@ def edificio(objs, luces, x, z, w, d, h, rng, destruido=False):
             top = muro + rng.uniform(0.4, 1.0) * (h - muro)
             objs.append(T.Caja((cx, muro, z - 6), (cx + 5, top, z - 1), con))
     if fuego:
-        luces.append(T.Luz((2.0, 0.75, 0.25), pos=(x + w / 2, h * 0.6, z + 30), radio=w * 0.9, sombra=False))
+        luces.append(T.Luz((1.1, 0.4, 0.12), pos=(x + w / 2, h * 0.5, z + 40), radio=w * 0.7, sombra=False))
 
 
 def escena_b():
@@ -87,14 +100,14 @@ def escena_b():
     suelo = M.concreto((0.2, 0.19, 0.19), seed=2)
     objs.append(T.Caja((-4000, -10, -4000), (4000, 0, 400), suelo))
     for fila, (z, hmin, hmax, paso) in enumerate([(-1800, 300, 700, 220), (-1000, 200, 480, 150),
-                                                  (-520, 120, 300, 110)]):
+                                                  (-520, 120, 300, 110), (-260, 25, 90, 90)]):
         x = -1800 + rng.uniform(0, paso)
         while x < 1800:
             w = rng.uniform(0.6, 1.0) * paso; h = rng.uniform(hmin, hmax)
-            edificio(objs, luces, x, z, w, rng.uniform(60, 140), h, rng, destruido=rng.random() < 0.35)
+            edificio(objs, luces, x, z, w, rng.uniform(60, 140), h, rng, destruido=fila == 3 or rng.random() < 0.35)
             x += w + rng.uniform(4, 30)
     luces.append(T.Luz((0.7, 0.32, 0.18), dir=SOL))
-    return T.Escena(objs, luces, ambiente=AMB, cielo=cielo, niebla=((0.3, 0.12, 0.07), 0.00032), ao=(0, 0))
+    return T.Escena(objs, luces, ambiente=AMB, cielo=cielo, niebla=((0.22, 0.11, 0.08), 0.0003), ao=(0, 0))
 
 
 def humo(img, fuentes, seed=31):
@@ -117,9 +130,14 @@ def humo(img, fuentes, seed=31):
 
 def fondo_b(w=512, h=256, ss=2):
     esc = escena_b()
-    o, d = T.camara(w, h, (0, 25, 300), (0, 190, -900), fov=70, ss=ss)
-    img = T.tono(T.render(esc, o, d, w, h, ss), 1.5, contraste=0.6, sat=1.1)
-    img = humo(img, [(120, 118, 9), (318, 92, 12), (470, 132, 7)])
+    o, d = T.camara(w, h, (0, 20, 300), (0, 330, -900), fov=70, ss=ss)
+    raw, cub = T.render(esc, o, d, w, h, ss, alfa=True)
+    # cielo que se repite cada 128 px: en la Genesis cada fila de cielo usa pocos tiles distintos
+    vacio = T.Escena([], [], cielo=cielo)
+    c0 = T.render(vacio, o, d, w, h, ss)
+    raw = raw + (1 - cub)[..., None] * (cielo_periodico(c0, 128) - c0)
+    img = T.tono(raw, 1.5, contraste=0.6, sat=1.1)
+    img = humo(img, [(130, 150, 9), (343, 124, 12), (494, 162, 7)])
     return np.clip(img, 0, 1)
 
 

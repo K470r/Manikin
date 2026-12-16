@@ -13,7 +13,7 @@ import conv
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONAS = [("comercial", "1. Centro comercial", 1), ("ciudad", "2. Ciudad destruida", 2), ("cuevas", "5. Cuevas", 5)]
-PRES_B, PRES_A = 480, 700        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
+PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
 def fuente(t):
@@ -93,7 +93,7 @@ def main():
             for i, c in enumerate(pal):
                 cc = tuple(int(v * 255) for v in c)
                 d.rectangle([x0 + i * 15, y + 42 + p * 18, x0 + i * 15 + 13, y + 42 + p * 18 + 15], fill=cc)
-        d.text((x0, y + 90), f"plano B: {nb} tiles\nplano A: {na} tiles\n(512 px de ancho cada uno)",
+        d.text((x0, y + 90), f"plano B: {nb} tiles\nplano A: {na} tiles\ntope 640 + 640\nde 2048 en VRAM",
                fill=(200, 200, 200), font=f12)
         y += 448 + 50
     hoja.save(os.path.join(ROOT, "docs/img/estilo_realista.png"))

@@ -146,6 +146,45 @@ def reducir(idx, pals, presupuesto, quietos=None, iters=8, seed=3):
     return _de_tiles(nuevo, h, w), len(set(destino[inv]))
 
 
+def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10):
+    """Como reducir(), pero agrupa los tiles por su imagen original y dibuja cada grupo de nuevo: promedio
+    del grupo en RGB, tramado con la paleta que mejor le queda. Evita los escalones de copiar un tile vecino."""
+    h, w = idx.shape
+    T = _tiles(idx)
+    R = rgb.reshape(h // 8, 8, w // 8, 8, 3).swapaxes(1, 2).reshape(-1, 8, 8, 3)
+    n = len(T)
+    fijo = (T == 0).all((1, 2))
+    if quietos is not None: fijo |= quietos.reshape(-1)
+    nfijo = len({_canon(t) for t in T[fijo]})
+    k = presupuesto - nfijo
+    libres = np.where(~fijo)[0]
+    if len({_canon(t) for t in T[libres]}) <= k: return idx, nfijo + len({_canon(t) for t in T[libres]})
+    X = _reducido(R[libres])
+    c = X[np.linspace(0, len(libres) - 1, k).astype(int)].copy()
+    for _ in range(iters):
+        d = (X * X).sum(1)[:, None] + (c * c).sum(1)[None] - 2 * X @ c.T
+        a = d.argmin(1)
+        for j in range(k):
+            m = a == j
+            if m.any(): c[j] = X[m].mean(0)
+    nuevo = T.copy()
+    for j in range(k):
+        m = libres[a == j]
+        if not len(m): continue
+        media = R[m].mean(0)
+        mejor, me = None, 1e9
+        for pi, pal in enumerate(pals):
+            q = tramar(media, pal, fuerza)
+            lut = np.zeros((16, 3)); lut[1:1 + len(pal)] = pal
+            e = ((oklab(lut[q]) - oklab(media)) ** 2).sum()
+            if e < me: mejor, me = q + 16 * pi, e
+        # conserva los huecos (índice 0) del tile más usado del grupo
+        nuevo[m] = mejor
+        nuevo[m] = np.where(T[m] == 0, 0, nuevo[m])
+    out = _de_tiles(nuevo, h, w)
+    return out, len({_canon(t) for t in _tiles(out)})
+
+
 def plano(img, pal, presupuesto, fuerza=0.09, alfa=None, pal_extra=None, quietos=None):
     """img (h,w,3) -> (idx con paleta*16+color, tiles únicos). alfa: máscara de píxeles visibles (el resto queda
     en 0, transparente). pal_extra: segunda paleta que pueden usar los tiles (la del fondo, en el plano A)."""
@@ -182,7 +221,7 @@ def png(rgb):
     return (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2):
+def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6):
     """Paletas compartidas por varios planos: cada tile de 8x8 usa la que mejor le queda (así la escena tiene
     n x 15 colores). planos: lista de (img, alfa o None). Devuelve la lista de paletas."""
     tiles, pes = [], []
@@ -206,6 +245,10 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2):
         g = ((med[:, None] - c[None]) ** 2).sum(-1).argmin(1)
         for j in range(n):
             if (g == j).any(): c[j] = med[g == j].mean(0)
+    # núcleo común: los tonos que más ocupan la escena están en todas las paletas, así dos tiles vecinos con
+    # paletas distintas no dejan costura en las zonas lisas
+    todos = T[A > 0.5]
+    nucleo = [tuple(x) for x in paleta(todos, comun, seed=seed + 9)] if comun else []
     pals = None
     for it in range(iters):
         pals = []
@@ -213,7 +256,7 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2):
             pix = T[g == j][A[g == j] > 0.5]
             if len(pix) < k: pix = T.reshape(-1, 3)
             # los píxeles de bordes y brillos pesan más: se repiten en la muestra
-            pals.append(paleta(pix, k, seed=seed + j))
+            pals.append(paleta(pix, k, fijos=nucleo, seed=seed + j))
         err = []
         for p in pals:
             q = _d2(T.reshape(-1, 3), p).min(1).reshape(T.shape[:2])
@@ -232,8 +275,14 @@ def plano_multi(img, pals, presupuesto, fuerza=0.08, alfa=None, quietos=None):
         e = ((oklab(lut[q]) - oklab(img)) ** 2).sum(-1)
         if alfa is not None: e = e * alfa
         cand.append(q + 16 * i); err.append(e.reshape(h // 8, 8, w // 8, 8).sum((1, 3)))
-    sel = np.kron(np.argmin(err, 0), np.ones((8, 8), int))
+    # cada tile elige paleta mirando también a sus vecinos: así no salen parches de un color junto a otro
+    errs = np.array(err)
+    pad = np.pad(errs, ((0, 0), (1, 1), (1, 1)), mode="edge")
+    veci = sum(pad[:, 1 + dy:pad.shape[1] - 1 + dy, 1 + dx:pad.shape[2] - 1 + dx]
+               for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    sel = np.kron(np.argmin(errs + 0.6 * veci / 9, 0), np.ones((8, 8), int))
     idx = np.choose(sel, cand)
     if alfa is not None: idx = np.where(alfa > 0.5, idx, 0)
-    idx, nt = reducir(idx, pals, presupuesto, quietos=quietos)
+    idx, nt = reducir_rgb(idx, img, pals, presupuesto, quietos=quietos, fuerza=fuerza)
+    if nt > presupuesto: idx, nt = reducir(idx, pals, presupuesto, quietos=quietos)
     return idx.astype(np.uint8), nt

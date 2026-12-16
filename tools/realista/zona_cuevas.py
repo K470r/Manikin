@@ -48,9 +48,31 @@ def roca(h, w, seed, base=(0.26, 0.24, 0.23), estratos=True):
 def alto_roca(m, seed, r=7, amp=14, detalle=4):
     yy, xx = _yx(*m.shape)
     h = R.domo(m, int(r * 1.8), 3, amp * 1.4)
-    h += (ruido.fbm(xx / 22, yy / 22, 4, seed) * detalle * 1.6 + ruido.fbm(xx / 4, yy / 4, 2, seed + 1)
-          * detalle * 0.18) * m
+    # roca fracturada: caras planas inclinadas al azar (Voronoi estirado como estratos) y grietas entre ellas
+    fac, grieta = facetas(xx / 34, yy / 13, seed + 2)
+    fac2, gr2 = facetas(xx / 11, yy / 7, seed + 7)
+    h += (ruido.fbm(xx / 22, yy / 22, 4, seed) * detalle * 1.0 + fac * detalle * 1.1 + fac2 * detalle * 0.35
+          - (grieta * 1.0 + gr2 * 0.4) * detalle + ruido.fbm(xx / 4, yy / 4, 2, seed + 1) * detalle * 0.2) * m
     return ruido.suave(h, 1, 1)
+
+
+def facetas(x, y, seed):
+    """Voronoi con una pendiente propia por celda: devuelve (alto de la cara, grieta en los bordes)."""
+    ix, iy = np.floor(x), np.floor(y)
+    f1 = np.full(x.shape, 9.0); f2 = np.full(x.shape, 9.0); hh = np.zeros(x.shape)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cx, cy = ix + dx, iy + dy
+            px = cx + ruido._hash(cx, cy, seed); py = cy + ruido._hash(cx, cy, seed + 1)
+            d = np.hypot(x - px, y - py)
+            sx = ruido._hash(cx, cy, seed + 2) * 2 - 1; sy = ruido._hash(cx, cy, seed + 3) * 2 - 1
+            base = ruido._hash(cx, cy, seed + 4)
+            hc = base * 0.6 + sx * (x - px) * 0.8 + sy * (y - py) * 0.8
+            m = d < f1
+            f2 = np.where(m, f1, np.minimum(f2, d))
+            hh = np.where(m, hc, hh)
+            f1 = np.where(m, d, f1)
+    return hh, np.exp(-(f2 - f1) * 14)
 
 
 def cristales(h, w, sitios, seed):
@@ -93,16 +115,21 @@ def tono(x, exp=1.0, contraste=0.5):
 
 def fondo_b(w=512, h=256):
     yy, xx = _yx(h, w)
-    niebla = (0.05, 0.1, 0.14)
+    niebla = (0.018, 0.04, 0.055)
     fondo = np.array(niebla)[None, None] * np.ones((h, w, 1)) * (1.4 - 0.6 * np.abs(yy / h - 0.55))[..., None]
-    fondo = R.halo(fondo, (np.abs(xx - 300) < 40) & (np.abs(yy - 130) < 30), (0.08, 0.14, 0.16), 30, 1.0)
+    fondo = R.halo(fondo, (np.abs(xx - 290) < 18) & (np.abs(yy - 125) < 12), (0.06, 0.12, 0.13), 22, 0.8)
     capas = []
     cian = (0.3, 1.3, 1.5); morado = (0.9, 0.4, 1.4); calido = (1.6, 1.1, 0.5)
-    for k, (prof, n, esc) in enumerate([(0.85, 22, 0.5), (0.6, 14, 0.75), (0.25, 8, 1.0)]):
+    for k, (prof, n, esc) in enumerate([(0.8, 26, 0.35), (0.62, 22, 0.5), (0.38, 14, 0.75), (0.08, 8, 1.0)]):
         seed = 100 + k * 10
-        techo = borde(w, 14 + k * 4, 10 * esc, 60, seed)
-        piso = borde(w, h - 30 - (2 - k) * 26, 16 * esc, 70, seed + 1)
+        k -= 1                       # k = -1: lo más hondo, visto por la boca del muro
+        techo = borde(w, 14 + k * 4, 10 * esc, 60, seed) + (60 if k < 0 else 0)
+        piso = borde(w, h - 30 - (2 - k) * 26, 16 * esc, 70, seed + 1) - (12 if k < 0 else 0)
         m = (yy < techo[None, :]) | (yy > piso[None, :])
+        if k == 0:   # muro del fondo: roca entera salvo una boca hacia lo más hondo
+            dx, dy = (xx - 290) / 150, (yy - 120) / 75
+            boca = dx * dx + dy * dy + (ruido.fbm(xx / 25, yy / 25, 4, seed + 8) - 0.5) * 0.9
+            m |= boca > 1
         m |= formaciones(h, w, n, seed + 2, (30 * esc, 110 * esc), (8 * esc, 26 * esc), True, techo)
         m |= formaciones(h, w, n // 2, seed + 3, (20 * esc, 70 * esc), (10 * esc, 30 * esc), False)
         if k == 2:   # columnas que unen techo y piso
@@ -111,9 +138,11 @@ def fondo_b(w=512, h=256):
                 cxx = cx + (ruido.fbm(yy / 40, np.full_like(yy, cx), 3, cx + 1) - 0.5) * 30
                 m |= np.abs(xx - cxx) < ww / 2 * (0.45 + 1.6 * (yy / h - 0.5) ** 2)
         alb = roca(h, w, seed + 4, (0.34, 0.33, 0.33))
-        al = alto_roca(m, seed + 5, 6 + k * 2, 10 + 6 * k, 3 + k)
+        al = alto_roca(m, seed + 5, 6 + max(k, 0) * 2, 10 + 6 * max(k, 0), 3 + max(k, 0))
         luces = [((140, 190, 40), cian, 120), ((380, 140, 40), morado, 90), ((470, 196, 30), calido, 80)]
-        c, mm = capa(h, w, m, al, alb, luces, prof, niebla, brillo=0.25 * (k + 1))
+        fz = (0.15, 0.3, 0.55, 1.0)[k + 1]       # lo lejano recibe poca luz de los cristales cercanos
+        luces = [(p, tuple(np.array(c) * fz), r) for p, c, r in luces]
+        c, mm = capa(h, w, m, al, alb, luces, prof, niebla, brillo=0.25 * (max(k, 0) + 1))
         capas.append((c, mm))
     out = componer(capas, fondo)
     # cristales y lámpara (en la capa cercana)
@@ -126,7 +155,7 @@ def fondo_b(w=512, h=256):
     out = R.halo(out, lamp, (1.0, 0.7, 0.3), 14, 3.0)
     out[lamp] = (1.5, 1.3, 0.9)
     # gotas de humedad: brillos sueltos
-    return tono(out, 1.4)
+    return tono(out, 2.4, 0.15)
 
 
 def sala_a(w=512, h=224):
