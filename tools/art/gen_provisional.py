@@ -206,17 +206,19 @@ save_png(hoja(toma, 2), PAL3, "res/sprite/toma.png")
 save_png(hoja(cable, 2), PAL3, "res/sprite/cable.png")
 save_png(hoja(electrico, 2), PAL3, "res/sprite/electrico.png")
 
-# --- HUD (PAL1): tile 0 fondo opaco del menú; luego barras de 0 a 8 px para energía, verde, amarillo y rojo ---------
+# --- HUD (PAL3, la de los objetos, así PAL1 queda entera para el fondo de cada zona): tile 0 fondo opaco del menú;
+# luego barras de 0 a 8 px para energía, verde, amarillo y rojo. Índices de PAL3: 1 negro, 2 borde, 3 gris,
+# 5 blanco, 11 verde, 9 amarillo, 7 rojo.
 hud = []
-fondo = np.full((8, 8), 6, np.uint8); fondo[7, :] = 7
+fondo = np.full((8, 8), 1, np.uint8); fondo[7, :] = 2
 hud.append(fondo)
-for col in (15, 10, 9, 4):
+for col in (5, 11, 9, 7):
     for n in range(9):
-        t = np.full((8, 8), 6, np.uint8)
-        t[1, :] = 13; t[6, :] = 13
+        t = np.full((8, 8), 1, np.uint8)
+        t[1, :] = 3; t[6, :] = 3
         t[2:6, :n] = col
         hud.append(t)
-save_png(np.concatenate(hud, axis=1), PAL1, "res/gfx/hud.png")
+save_png(np.concatenate(hud, axis=1), PAL3, "res/gfx/hud.png")
 
 # --- paletas para C ----------------------------------------------------------------------------------------------
 def vdp(c):   # 0000 BBB0 GGG0 RRR0
@@ -229,7 +231,7 @@ with open(os.path.join(ROOT, "inc/paletas_gen.h"), "w") as f:
         f.write(f"static const u16 {n}[16] = {{" + ", ".join(f"0x{vdp(c):03X}" for c in p) + "};\n")
 print("listo")
 
-# --- fuente del HUD (PAL1): la de SGDK con fondo opaco (color 6), para que la ciudad no se vea detrás de las letras
+# --- fuente del HUD (PAL3): la de SGDK con fondo opaco (negro, 1), para que el fondo no se vea detrás de las letras
 _f = np.array(Image.open(os.path.join(ROOT, "third_party/SGDK/res/image/font_default.png")))
-_f = np.where(_f == 0, 6, 15).astype(np.uint8)
-save_png(_f, PAL1, "res/gfx/fuente.png")
+_f = np.where(_f == 0, 1, 5).astype(np.uint8)
+save_png(_f, PAL3, "res/gfx/fuente.png")

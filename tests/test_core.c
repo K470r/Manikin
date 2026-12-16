@@ -17,7 +17,7 @@ int main(void)
 {
     Jugador j;
     ajustes_defecto(&aj);
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     sala = mundo.sala;
     /* cae y se posa en el piso de abajo (fila 58 -> y = 464) */
     jugador_init(&j, 40, 400);
@@ -300,13 +300,13 @@ int main(void)
 
     /* daño: el rastreador golpea, empuja y deja invulnerable; Guardia II dispara sola */
     aj.guardia = 0;
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     mundo.j.x = 470 * SUB; mundo.j.y = 464 * SUB + 0xFF; mundo.j.en_suelo = 1;
     { int golpe = 0; for (int i = 0; i < 120 && !golpe; i++) { mundo_paso(&mundo, 0); golpe = mundo.j.estado == E_GOLPE; }
       CHECK(golpe && mundo.j.energia == ENERGIA_MAX - 12 && mundo.j.invuln, "el rastreador no golpeó (energía %d)", mundo.j.energia); }
     for (int i = 0; i < 120; i++) mundo_paso(&mundo, 0);
     aj.guardia = 2;
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     mundo.j.x = 400 * SUB; mundo.j.y = 464 * SUB + 0xFF;
     for (int i = 0; i < 5; i++) mundo_paso(&mundo, 0);
     mundo_paso(&mundo, BTN_ARRIBA | BTN_ESP);
@@ -315,14 +315,14 @@ int main(void)
     aj.guardia = 0;
 
     /* piso eléctrico: quema */
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     mundo.con_rastreador = 0;
     mundo.j.x = 1000 * SUB; mundo.j.y = 440 * SUB;
     for (int i = 0; i < 30; i++) mundo_paso(&mundo, 0);
     CHECK(mundo.j.energia < ENERGIA_MAX, "el piso eléctrico no quema");
 
     /* sin energía se apaga y reinicia en el punto de partida */
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     mundo.j.energia = 5; mundo.j.x = 1000 * SUB; mundo.j.y = 440 * SUB;
     for (int i = 0; i < 30; i++) mundo_paso(&mundo, 0);
     CHECK(mundo.j.estado == E_APAGADO, "no se apagó (estado %d, energía %d)", mundo.j.estado, mundo.j.energia);
@@ -330,7 +330,7 @@ int main(void)
     CHECK(mundo.j.estado == E_NORMAL && mundo.j.energia == ENERGIA_MAX && (mundo.j.x >> 8) == 64, "no reinició");
 
     /* blancos: tres chispas rompen el del piso y reaparece */
-    mundo_init(&mundo);
+    mundo_init(&mundo, SALA_PRUEBA);
     mundo.con_rastreador = 0;
     mundo.j.x = 120 * SUB; mundo.j.y = 464 * SUB + 0xFF;
     for (int i = 0; i < 5; i++) mundo_paso(&mundo, 0);
@@ -338,6 +338,60 @@ int main(void)
     CHECK(!mundo.blanco[0].vida, "el blanco no se rompió (vida %d)", mundo.blanco[0].vida);
     for (int i = 0; i < 130; i++) mundo_paso(&mundo, 0);
     CHECK(mundo.blanco[0].vida == 3, "el blanco no reapareció");
+
+    /* agua sin Lastre: camina más lento y salta más bajo; con Lastre se mueve normal */
+    {
+        static Mundo w;
+        ajustes_defecto(&aj);
+        mundo_init(&w, SALA_LIQUIDOS);
+        Jugador *q = &w.j;
+        q->x = 360 * SUB; q->y = 300 * SUB;
+        for (int i = 0; i < 90; i++) mundo_paso(&w, 0);
+        CHECK(q->en_suelo && (q->y >> 8) == 432, "no llegó al fondo de la pileta (y %ld)", (long)(q->y >> 8));
+        CHECK(q->medio == LIQ_AGUA && q->lento, "no está en el agua (medio %d)", q->medio);
+        for (int i = 0; i < 12; i++) mundo_paso(&w, BTN_DER);
+        CHECK(q->vx > 0 && q->vx < aj.vcamina * 6 / 10, "en el agua camina a %d", q->vx);
+        for (int i = 0; i < 20; i++) mundo_paso(&w, 0);
+        int32_t y0 = q->y, alto = q->y;
+        int caida = 0;
+        mundo_paso(&w, BTN_SALTO);
+        for (int i = 0; i < 120; i++) {
+            mundo_paso(&w, BTN_SALTO);
+            if (q->y < alto) alto = q->y;
+            if (q->vy > caida) caida = q->vy;
+        }
+        int32_t h = (y0 - alto) >> 8;
+        CHECK(h >= 60 && h <= 90, "salto en el agua de %ld px (afuera ~107)", (long)h);
+        CHECK(caida <= AGUA_CAIDA, "cae a %d en el agua", caida);
+        aj.mejoras |= M_LASTRE;
+        for (int i = 0; i < 12; i++) mundo_paso(&w, BTN_IZQ);
+        CHECK(!q->lento && q->vx == -aj.vcamina, "con Lastre camina a %d", q->vx);
+        aj.mejoras &= ~M_LASTRE;
+        /* sale de la pileta por la escalera de la derecha (escalones de 32 px) */
+        q->x = 430 * SUB; q->y = 432 * SUB; q->vx = 0;
+        for (int i = 0; i < 300; i++) mundo_paso(&w, (i % 40) < 2 ? BTN_DER | BTN_SALTO : (i % 40) < 30 ? BTN_DER | BTN_SALTO : BTN_DER);
+        CHECK((q->y >> 8) <= 240, "no salió de la pileta (x %ld, y %ld)", (long)(q->x >> 8), (long)(q->y >> 8));
+    }
+
+    /* magma sin Refrigerante: frena y quema; se puede salir de la fosa saltando */
+    {
+        static Mundo w;
+        ajustes_defecto(&aj);
+        mundo_init(&w, SALA_LIQUIDOS);
+        Jugador *q = &w.j;
+        q->x = 790 * SUB; q->y = 264 * SUB;
+        for (int i = 0; i < 100; i++) mundo_paso(&w, 0);
+        CHECK(q->medio == LIQ_MAGMA && q->lento, "no está en el magma (medio %d)", q->medio);
+        CHECK(q->energia < ENERGIA_MAX - 15 && q->energia > ENERGIA_MAX - 25, "energía en el magma: %d", q->energia);
+        q->x = 845 * SUB; q->energia = ENERGIA_MAX;
+        for (int i = 0; i < 90; i++) mundo_paso(&w, BTN_DER | BTN_SALTO);
+        CHECK((q->y >> 8) == 224 && (q->x >> 8) > 864, "no salió de la fosa (x %ld, y %ld)", (long)(q->x >> 8), (long)(q->y >> 8));
+        aj.mejoras |= M_REFRIG;
+        q->x = 790 * SUB; q->y = 264 * SUB; q->energia = ENERGIA_MAX;
+        for (int i = 0; i < 100; i++) mundo_paso(&w, 0);
+        CHECK(q->energia == ENERGIA_MAX && !q->lento, "con Refrigerante el magma dañó o frenó");
+        aj.mejoras &= ~M_REFRIG;
+    }
 
     if (fallos) { printf("%d fallas\n", fallos); return 1; }
     printf("todo bien\n");

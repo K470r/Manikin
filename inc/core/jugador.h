@@ -43,6 +43,21 @@
 #define J_CABLE_DX  128         /* el cuerpo tiene que estar a esta distancia horizontal de la toma para subir */
 #define ENERGIA_MAX 99
 
+/* Líquidos sin el traje (Lastre en el agua, Refrigerante en el magma): valores en 1/256 de los normales */
+#define J_MEDIO_ALTO 16         /* SERA está en el líquido si este punto sobre los pies está bajo la superficie */
+#define AGUA_CAMINA 140         /* 55 % */
+#define AGUA_CORRE  128
+#define AGUA_SALTO  154         /* con la gravedad a la mitad: ~72 % de la altura, y más lento */
+#define AGUA_GRAV   128
+#define AGUA_CAIDA  768         /* cae a 3 px/cuadro como mucho */
+#define MAGMA_CAMINA 100        /* 39 % */
+#define MAGMA_CORRE  90
+#define MAGMA_SALTO  160        /* sale de una fosa de 40 px, no de mucho más */
+#define MAGMA_GRAV   154
+#define MAGMA_CAIDA  640
+#define J_QUEMA_T   10          /* cada cuántos cuadros quema el magma */
+#define J_QUEMA     2           /* energía que quita cada vez */
+
 #define DRON_V      512         /* 2 px/cuadro */
 #define DRON_ACEL   48
 #define DRON_VUELTA 18          /* cuadros de la vuelta completa */
@@ -101,6 +116,9 @@ typedef struct {
     uint16_t barra, barra_max;  /* aguante del cuerpo solo */
     int16_t alcance;            /* píxeles que la cabeza puede alejarse del cuello */
     uint8_t aviso;              /* último aviso para el texto de estado (AVISO_*) */
+    uint8_t medio;              /* LIQ_* donde está SERA */
+    uint8_t lento;              /* 1 si el líquido la frena (no tiene el traje) */
+    uint8_t t_quema;
     Dron dron;
     Chispa chispa[CHISPA_MAX];
 } Jugador;

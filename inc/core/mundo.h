@@ -22,8 +22,9 @@ typedef struct {
     Blanco blanco[BLANCOS];
     Rastreador ras;
     uint16_t t;
+    uint8_t sala_id;
     uint8_t con_rastreador;     /* el menú lo puede apagar */
 } Mundo;
 
-void mundo_init(Mundo *m);
+void mundo_init(Mundo *m, uint8_t sala);   /* SALA_* (core/sala.h) */
 void mundo_paso(Mundo *m, uint8_t botones);

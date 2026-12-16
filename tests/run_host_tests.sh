@@ -13,6 +13,8 @@ CORE_SRCS=(
   "$ROOT/src/core/jugador.c"
   "$ROOT/src/core/sala_prueba_col.c"
   "$ROOT/src/core/mundo.c"
+  "$ROOT/src/core/salas.c"
+  "$ROOT/src/core/salas_col.c"
 )
 
 "$CC_BIN" -std=c99 -Wall -Wextra -Werror -DHOST_BUILD \

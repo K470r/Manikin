@@ -204,11 +204,16 @@ def gif(z, n, ruta):
     cuadros[0].save(ruta, save_all=True, append_images=cuadros[1:], duration=33, loop=0, optimize=False)
 
 
+# Zonas cuyo plano B va en la ROM (las que usan las salas de ahora). El resto queda con punteros NULL hasta que
+# tengan salas: los 9 fondos completos pesan 244 KB sin comprimir.
+EN_ROM = (1, 5)
+
+
 def exportar(zs):
     os.makedirs(os.path.join(ROOT, "res/fondos"), exist_ok=True)
-    res = ["# Fondos de las 9 zonas (visor). Generado por tools/fondos/fondos.py: no editar a mano."]
-    h = ["/* Generado por tools/fondos/fondos.py: no editar a mano. */", "#pragma once", "#include <genesis.h>",
-         '#include "resources.h"', "", "#define FONDOS_N %d" % len(zs), ""]
+    res = ["# Planos B de las zonas que usan las salas. Generado por tools/fondos/fondos.py: no editar a mano."]
+    h = ["/* Generado por tools/fondos/fondos.py: no editar a mano. Solo lo incluye src/fondo.c. */", "#pragma once",
+         '#include "fondo.h"', '#include "fondos.h"', "", "#define FONDOS_N %d" % len(zs), ""]
     for i, z in enumerate(zs):
         n = i + 1
         for p in ("b", "a"):
@@ -216,8 +221,9 @@ def exportar(zs):
             open(os.path.join(ROOT, f"res/fondos/z{n}_{p}_tiles.bin"), "wb").write(ts.bytes())
             open(os.path.join(ROOT, f"res/fondos/z{n}_{p}_mapa.bin"), "wb").write(
                 b"".join(struct.pack(">H", int(v)) for v in mapa.flatten()))
-            res.append(f'BIN z{n}_{p}_tiles "fondos/z{n}_{p}_tiles.bin" 2 2 0 NONE FALSE')
-            res.append(f'BIN z{n}_{p}_mapa "fondos/z{n}_{p}_mapa.bin" 2 2 0 NONE FALSE')
+            if n in EN_ROM and p == "b":
+                res.append(f'BIN z{n}_{p}_tiles "fondos/z{n}_{p}_tiles.bin" 2 2 0 NONE FALSE')
+                res.append(f'BIN z{n}_{p}_mapa "fondos/z{n}_{p}_mapa.bin" 2 2 0 NONE FALSE')
         # animaciones: un bloque por grupo, todos los cuadros seguidos
         anims = []
         blob = bytearray()
@@ -231,7 +237,7 @@ def exportar(zs):
                 anims.append((p, gr["base"], n_t, len(gr["cuadros"]), gr["cada"], off))
         if blob:
             open(os.path.join(ROOT, f"res/fondos/z{n}_anim.bin"), "wb").write(bytes(blob))
-            res.append(f'BIN z{n}_anim "fondos/z{n}_anim.bin" 2 2 0 NONE FALSE')
+            if n in EN_ROM: res.append(f'BIN z{n}_anim "fondos/z{n}_anim.bin" 2 2 0 NONE FALSE')
         nombre = z["nombre"].upper().replace("Ú", "U").replace("Í", "I").replace("Ó", "O").replace("Á", "A")
         pre = f"z{n}"
         h.append(f"static const u16 {pre}_pal_b[16] = {{" + ", ".join(f"0x{vdp(c):03X}" for c in z["pal_b"]) + "};")
@@ -261,18 +267,19 @@ def exportar(zs):
             if z["ondas"] else "{0, 0, 0, 0, 0, 0}") + "};")
         h.append("")
         z["_c"] = dict(nombre=nombre, pre=pre, anims=len(anims), ciclos=len(cic), ondas=len(z["ondas"]),
-                       anim=bool(blob))
+                       anim=bool(blob) and n in EN_ROM, rom=n in EN_ROM)
     h.append("static const Fondo fondos[FONDOS_N] = {")
     for i, z in enumerate(zs):
         c = z["_c"]; p = c["pre"]
         agua = f"{z['agua']['y']}, {p}_agua_b, {p}_agua_a" if z["agua"] else "0, NULL, NULL"
         rel = f"{z['relampago']['cada']}, {z['relampago']['dur']}" if z["relampago"] else "0, 0"
-        h.append(f'    {{"{c["nombre"]}", {p}_b_tiles, {z["_tsb"].tiles.__len__()}, {p}_b_mapa, {p}_a_tiles, '
-                 f'{len(z["_tsa"].tiles)}, {p}_a_mapa, {p}_pal_b, {p}_pal_a, {p}_bandas, {len(z["bandas"])}, '
+        bt, bm = (f"{p}_b_tiles", f"{p}_b_mapa") if c["rom"] else ("NULL", "NULL")
+        h.append(f'    {{"{c["nombre"]}", {bt}, {z["_tsb"].tiles.__len__()}, {bm}, NULL, '
+                 f'{len(z["_tsa"].tiles)}, NULL, {p}_pal_b, {p}_pal_a, {p}_bandas, {len(z["bandas"])}, '
                  f'{p}_anims, {c["anims"]}, {p + "_anim" if c["anim"] else "NULL"}, {p}_ciclos, {c["ciclos"]}, '
                  f'{p}_ondas, {c["ondas"]}, {agua}, {rel}}},')
     h.append("};")
-    open(os.path.join(ROOT, "res/fondos/fondos.res.pendiente"), "w").write("\n".join(res) + "\n")
+    open(os.path.join(ROOT, "res/fondos.res"), "w").write("\n".join(res) + "\n")
     open(os.path.join(ROOT, "inc/fondos_gen.h"), "w").write("\n".join(h) + "\n")
 
 

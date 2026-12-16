@@ -4,15 +4,14 @@
 
 static const int16_t blancos_pos[BLANCOS][2] = { {176, 433}, {240, 352}, {208, 290}, {336, 433} };
 
-void mundo_init(Mundo *m)
+void mundo_init(Mundo *m, uint8_t sala)
 {
     uint8_t *p = (uint8_t *)m;
     for (unsigned i = 0; i < sizeof(*m); i++) p[i] = 0;
-    m->sala.col = &sala_prueba_col[0][0];
-    m->sala.w = SALA_PRUEBA_W; m->sala.h = SALA_PRUEBA_H;
-    m->sala.toma_x = 1024; m->sala.toma_y = 256;          /* bajo el entrepiso (filas 30-31) */
-    m->sala.riel_x0 = 904; m->sala.riel_x1 = 1160;
-    jugador_init(&m->j, 64, PISO_Y);
+    m->sala_id = sala;
+    m->sala = salas[sala];
+    jugador_init(&m->j, m->sala.inicio_x, m->sala.inicio_y);
+    if (sala != SALA_PRUEBA) return;        /* los blancos, el rastreador y el piso eléctrico son de la sala de prueba */
     for (int i = 0; i < BLANCOS; i++) {
         m->blanco[i].x = blancos_pos[i][0]; m->blanco[i].y = blancos_pos[i][1]; m->blanco[i].vida = 3;
     }
@@ -39,6 +38,7 @@ void mundo_paso(Mundo *m, uint8_t b)
     Rastreador *r = &m->ras;
     m->t++;
     jugador_paso(j, &m->sala, b);
+    if (m->sala_id != SALA_PRUEBA) return;
 
     /* blancos */
     for (int i = 0; i < BLANCOS; i++) {

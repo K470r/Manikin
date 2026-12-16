@@ -11,7 +11,9 @@ enum {
     M_ESFERA     = 8,   /* bola */
     M_DESACOPLE  = 16,  /* la cabeza se separa como dron */
     M_CABLE      = 32,  /* la cabeza se engancha a tomas del techo y el cuerpo sube por el cable */
-    M_TODAS      = 63
+    M_LASTRE     = 64,  /* moverse normal en el agua */
+    M_REFRIG     = 128, /* el magma no daña ni frena */
+    M_TODAS      = 255
 };
 
 typedef struct {

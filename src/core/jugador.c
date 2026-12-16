@@ -6,7 +6,7 @@ Ajustes aj;
 
 void ajustes_defecto(Ajustes *a)
 {
-    a->mejoras = M_TODAS;
+    a->mejoras = M_TODAS & ~(M_LASTRE | M_REFRIG);   /* los trajes se prueban en la sala de líquidos */
     a->guardia = 0;
     a->vcamina = 512;       /* 2 px/cuadro (todo creció 4/3 con SERA) */
     a->vcorre = 853;        /* 3.33 */
@@ -28,6 +28,8 @@ void jugador_init(Jugador *j, int32_t px, int32_t py)
 }
 
 static int tiene(uint16_t m) { return (aj.mejoras & m) != 0; }
+
+static int16_t caida_max = J_CAIDA;
 
 /* ¿Choca una caja de alto h con los pies en (x, y) (en píxeles)? */
 static int choca(const Sala *s, int32_t x, int32_t y, int32_t h)
@@ -87,7 +89,13 @@ static void mover_y(Jugador *j, const Sala *s)
 /* gravedad, movimiento y aterrizaje */
 static void fisica(Jugador *j, const Sala *s, int gravedad)
 {
-    if (gravedad) { j->vy += aj.grav; if (j->vy > J_CAIDA) j->vy = J_CAIDA; }
+    if (gravedad) {
+        j->vy += aj.grav;
+        if (j->vy > caida_max) {            /* al entrar a un líquido cayendo rápido, frena de a poco */
+            j->vy -= aj.grav * 3;
+            if (j->vy < caida_max) j->vy = caida_max;
+        }
+    }
     int32_t x0 = j->x;
     uint8_t estaba = j->en_suelo;
     int16_t vy0 = j->vy;
@@ -637,6 +645,27 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (j->recarga) j->recarga--;
     if (j->pose_tiro) j->pose_tiro--;
 
+    /* líquidos: sin el traje, el agua y el magma frenan; el magma además quema */
+    j->medio = sala_liquido(s, a_px(j->x), a_px(j->y) - J_MEDIO_ALTO);
+    j->lento = (j->medio == LIQ_AGUA && !tiene(M_LASTRE)) || (j->medio == LIQ_MAGMA && !tiene(M_REFRIG));
+    Ajustes normal = aj;
+    if (j->lento) {
+        int agua = j->medio == LIQ_AGUA;
+        aj.vcamina = (int16_t)((int32_t)aj.vcamina * (agua ? AGUA_CAMINA : MAGMA_CAMINA) >> 8);
+        aj.vcorre = (int16_t)((int32_t)aj.vcorre * (agua ? AGUA_CORRE : MAGMA_CORRE) >> 8);
+        aj.vdash = (int16_t)((int32_t)aj.vdash * (agua ? AGUA_CORRE : MAGMA_CORRE) >> 8);
+        aj.salto = (int16_t)((int32_t)aj.salto * (agua ? AGUA_SALTO : MAGMA_SALTO) >> 8);
+        aj.grav = (int16_t)((int32_t)aj.grav * (agua ? AGUA_GRAV : MAGMA_GRAV) >> 8);
+        caida_max = agua ? AGUA_CAIDA : MAGMA_CAIDA;
+    }
+    if (j->medio == LIQ_MAGMA && !tiene(M_REFRIG) && j->estado != E_APAGADO) {
+        if (++j->t_quema >= J_QUEMA_T) {
+            j->t_quema = 0;
+            j->energia = j->energia > J_QUEMA ? j->energia - J_QUEMA : 0;
+            if (!j->energia) { j->dron.activo = 0; cambiar(j, E_APAGADO); j->vx = 0; j->agachado = 0; }
+        }
+    } else j->t_quema = 0;
+
     switch (j->estado) {
     case E_NORMAL:   paso_normal(j, s, b, nuevo); break;
     case E_DASH:     paso_dash(j, s, b, nuevo); break;
@@ -666,6 +695,8 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (j->estado != E_SOLO && j->estado != E_ASCENSO && j->estado != E_DESACOPLE) j->barra = 0;
     chispas_paso(j, s);
     animar(j);
+    aj = normal;
+    caida_max = J_CAIDA;
 }
 
 const char *jugador_nombre_estado(const Jugador *j)

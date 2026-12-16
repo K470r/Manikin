@@ -1,8 +1,11 @@
 /* Manikin — entrada y bucle principal (capa de la Genesis). La lógica está en src/core/ (sin SGDK). */
 #include <genesis.h>
 #include "resources.h"
+#include "salas.h"
 #include "paletas_gen.h"
 #include "emblema_gen.h"
+#include "salas_gen.h"
+#include "fondo.h"
 #include "core/mundo.h"
 
 #define PANTALLA_W 320
@@ -16,7 +19,24 @@ static Map *mapa;
 static Sprite *spr_j, *spr_d, *spr_c[CHISPA_MAX], *spr_cab[CABLE_MAX], *spr_bl[BLANCOS], *spr_ras, *spr_tom,
               *spr_el[ELEC_N];
 static s32 cam_x, cam_y;
-static u16 idx_hud, idx_ciudad;
+static u16 idx_hud;
+static u16 intro;               /* cuadros que quedan de la entrada de la IA al cuerpo (sala de recarga) */
+static u16 pal0[16];            /* paleta de la sala con sus ciclos de color */
+
+#define INTRO_T     150
+#define INTRO_DESPIERTA 34      /* cuadros finales: se incorpora */
+
+/* --- gráficos de cada sala: tiles y mapa del plano A, paleta y fondo (zona de tools/fondos, 0 = la ciudad) ------ */
+typedef struct {
+    const TileSet *ts; const MapDefinition *map; const u16 *pal; u8 zona;
+    const u16 *pal_agua, *fondo_agua;
+} SalaGfx;
+static const SalaGfx sala_gfx[SALAS_N] = {
+    [SALA_RECARGA]  = { &ts_recarga, &map_recarga, pal_recarga, 1, NULL, NULL },
+    [SALA_PRUEBA]   = { &ts_sala, &map_sala, pal_sala, 0, NULL, NULL },
+    [SALA_LIQUIDOS] = { &ts_liquidos, &map_liquidos, pal_liquidos, 5, pal_liquidos_agua, pal_cuevas_agua },
+};
+static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDOS" };
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -59,7 +79,7 @@ static void barra(u16 x, u16 y, u16 base, s16 px)   /* 8 tiles = 64 px */
         s16 f = px - i * 8;
         if (f < 0) f = 0;
         if (f > 8) f = 8;
-        VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, idx_hud + base + f), x + i, y);
+        VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, idx_hud + base + f), x + i, y);
     }
 }
 
@@ -74,7 +94,7 @@ static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_esta
 static void hud_marco(void)
 {
     VDP_setTextPlane(WINDOW);
-    VDP_setTextPalette(PAL1);
+    VDP_setTextPalette(PAL3);
     VDP_drawText(linea, 0, 0); VDP_drawText(linea, 0, 1);
     VDP_drawText("SERA", 1, 0);
     hud_forzar();
@@ -124,16 +144,25 @@ static void hud(void)
 
 /* --- menú de prueba (START): mejoras y valores ------------------------------------------------------------------- */
 enum { MI_PARED, MI_OVERCLOCK, MI_BARRIDA, MI_ESFERA, MI_DESACOPLE, MI_CABLE, MI_GUARDIA, MI_RASTREADOR, MI_PALETA,
-       MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_TOTAL };
+       MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_SALA,
+       MI_LASTRE, MI_REFRIG, MI_TOTAL };
 static const char *const menu_nombres[MI_TOTAL] = {
     "ADHERENTES  (REBOTE)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
     "DESACOPLE   (ARRIBA+A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
     "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
-    "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)" };
-static const char *const lugares[] = { "INICIO", "COLUMNAS", "TUNELES", "TOMA" };
-static const s16 lugares_x[] = { 64, 424, 520, 940 };
+    "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)", "SALA", "LASTRE      (AGUA)",
+    "REFRIGERANTE (MAGMA)" };
+/* lugares de cada sala para "IR A": nombre y pies (x, y) */
+typedef struct { const char *nombre; s16 x, y; } Lugar;
+static const Lugar lugares[SALAS_N][4] = {
+    [SALA_RECARGA]  = { { "INICIO", 84, 200 }, { "TIENDA", 300, 176 }, { "PASILLO", 520, 200 }, { "FINAL", 700, 200 } },
+    [SALA_PRUEBA]   = { { "INICIO", 64, 464 }, { "COLUMNAS", 424, 464 }, { "TUNELES", 520, 464 }, { "TOMA", 940, 464 } },
+    [SALA_LIQUIDOS] = { { "INICIO", 64, 224 }, { "AGUA", 360, 432 }, { "ESCALERA", 560, 304 }, { "MAGMA", 680, 224 } },
+};
 static u8 lugar;
-static const u16 bits[6] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE };
+static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,
+                                    [MI_LASTRE] = M_LASTRE, [MI_REFRIG] = M_REFRIG };
+static void entrar_sala(u8 sala);
 
 static void px_texto(char *t, s16 v)   /* 1/256 px -> "1.50" */
 {
@@ -155,7 +184,8 @@ static void menu_valor(u16 i, char *t)
     case MI_VDASH: px_texto(t, aj.vdash); break;
     case MI_AUTONOMIA: { u16 d = aj.autonomia * 10 / 60; sprintf(t, "%u.%u", d / 10, d % 10); } break;
     case MI_DEFECTO: t[0] = 0; break;
-    case MI_INICIO: strcpy(t, lugares[lugar]); break;
+    case MI_INICIO: strcpy(t, lugares[m.sala_id][lugar].nombre); break;
+    case MI_SALA: strcpy(t, salas_nombre[m.sala_id]); break;
     default: strcpy(t, (aj.mejoras & bits[i]) ? "SI" : "NO");
     }
 }
@@ -173,14 +203,18 @@ static void menu_cambiar(u16 i, s16 d)
     case MI_GRAV: aj.grav += d * 4; if (aj.grav < 8) aj.grav = 8; break;
     case MI_VDASH: aj.vdash += d * 64; if (aj.vdash < 256) aj.vdash = 256; break;
     case MI_AUTONOMIA: { s16 a = aj.autonomia + d * 30; if (a < 30) a = 30; if (a > 1800) a = 1800; aj.autonomia = a; } break;
-    case MI_DEFECTO: ajustes_defecto(&aj); paleta_modo = 0; m.con_rastreador = 1; break;
+    case MI_DEFECTO: ajustes_defecto(&aj); paleta_modo = 0; m.con_rastreador = m.sala_id == SALA_PRUEBA; break;
     case MI_INICIO: {           /* lleva a SERA (y su punto de reinicio) a una parte de la sala */
         u16 e = m.j.energia;
         lugar = (lugar + 4 + d) % 4;
-        jugador_init(&m.j, lugares_x[lugar], PISO_Y);
+        const Lugar *l = &lugares[m.sala_id][lugar];
+        jugador_init(&m.j, l->x, l->y);
         m.j.energia = e;
-        cam_x = lugares_x[lugar] - PANTALLA_W / 2;
+        cam_x = l->x - PANTALLA_W / 2;
+        cam_y = l->y - 24 - PANTALLA_H / 2;
+        intro = 0;
     } break;
+    case MI_SALA: entrar_sala((m.sala_id + SALAS_N + d) % SALAS_N); lugar = 0; break;
     default: aj.mejoras ^= bits[i];
     }
 }
@@ -197,20 +231,24 @@ static void menu_fila(u16 i, u16 sel)
 
 static void ocultar_sprites(void);
 
+static void cargar_graficos(void);
+
 static void menu(void)
 {
+    fondo_parar();
+    PAL_setColors(0, pal0, 16, DMA);
     VDP_setWindowVPos(FALSE, 28);
-    VDP_fillTileMapRect(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, idx_hud + HUD_FONDO), 0, 0, 40, 28);
+    VDP_fillTileMapRect(WINDOW, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, idx_hud + HUD_FONDO), 0, 0, 40, 28);
     VDP_clearPlane(BG_B, TRUE);           /* las letras tienen fondo transparente: que no se vea la ciudad */
     ocultar_sprites();
     SPR_update();
     VDP_setTextPlane(WINDOW);
     VDP_drawText("MENU DE PRUEBA - SERA", 3, 1);
     for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, 0);
-    VDP_drawText("ARRIBA/ABAJO ELIGE  IZQ/DER/A/B/C CAMBIA", 0, 22);
-    VDP_drawText("JUEGO: C SALTA  B DISPARA  A OVERCLOCK", 1, 24);
-    VDP_drawText("ABAJO+A BARRIDA  ABAJO X2 ESFERA", 1, 25);
-    VDP_drawText("ARRIBA+A CABEZA: A VUELVE C VUELTA/SUBE", 1, 26);
+    VDP_drawText("ARRIBA/ABAJO ELIGE  IZQ/DER/A/B/C CAMBIA", 0, 24);
+    VDP_drawText("JUEGO: C SALTA  B DISPARA  A OVERCLOCK", 1, 25);
+    VDP_drawText("ABAJO+A BARRIDA  ABAJO X2 ESFERA", 1, 26);
+    VDP_drawText("ARRIBA+A CABEZA: A VUELVE C VUELTA/SUBE", 1, 27);
     VDP_drawText("START SALE", 28, 1);
     u16 sel = 0, prev = 0xFFFF;
     SYS_doVBlankProcess();
@@ -224,7 +262,7 @@ static void menu(void)
         s16 d = (n & BUTTON_LEFT) ? -1 : (n & (BUTTON_RIGHT | BUTTON_A | BUTTON_B | BUTTON_C)) ? 1 : 0;
         if (d) {
             menu_cambiar(sel, d);
-            if (sel == MI_DEFECTO) for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, sel);
+            if (sel == MI_DEFECTO || sel == MI_SALA) for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, sel);
         }
         if (antes != sel) menu_fila(antes, sel);
         menu_fila(sel, sel);
@@ -232,7 +270,7 @@ static void menu(void)
     }
     VDP_clearPlane(WINDOW, TRUE);
     VDP_setWindowVPos(FALSE, HUD_FILAS);
-    VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx_ciudad), 0, 0, FALSE, TRUE);
+    cargar_graficos();
     hud_marco();
 }
 
@@ -316,7 +354,8 @@ static void dibujar(void)
     bool parpadeo = j->invuln && (j->invuln & 4) && j->estado != E_APAGADO;
     ver(spr_j, !parpadeo);
     poner(spr_j, a_px(j->x) - SERA_OX, a_px(j->y) - SERA_OY);
-    SPR_setAnimAndFrame(spr_j, j->anim, j->cuadro);
+    if (intro) SPR_setAnimAndFrame(spr_j, ANIM_APAGADO, intro > INTRO_DESPIERTA ? 1 : 0);
+    else SPR_setAnimAndFrame(spr_j, j->anim, j->cuadro);
     SPR_setHFlip(spr_j, j->mira_izq);
 
     /* cabeza dron: vuela (dos cuadros del propulsor), gira (2..5), quieta al volver (5), enganchada (6) */
@@ -354,26 +393,84 @@ static void dibujar(void)
         ver(spr_c[i], c->vida);
         if (c->vida) poner(spr_c[i], a_px(c->x) - 4, a_px(c->y) - 4);
     }
+    bool prueba = m.sala_id == SALA_PRUEBA;
     for (int i = 0; i < BLANCOS; i++) {
         const Blanco *b = &m.blanco[i];
-        objeto(spr_bl[i], b->vida || b->reaparece > 90, b->x - 8, b->y - 8);
+        objeto(spr_bl[i], prueba && (b->vida || b->reaparece > 90), b->x - 8, b->y - 8);
         SPR_setFrame(spr_bl[i], !b->vida ? 2 : b->golpe ? 1 : 0);
     }
     const Rastreador *r = &m.ras;
-    objeto(spr_ras, r->activo && (r->vida || r->reaparece > 220) && !(r->golpe & 2), a_px(r->x) - 8,
+    objeto(spr_ras, prueba && r->activo && (r->vida || r->reaparece > 220) && !(r->golpe & 2), a_px(r->x) - 8,
            r->y + ((m.t >> 3) & 1) - 8);
     SPR_setFrame(spr_ras, (m.t >> 1) & 1);
     SPR_setHFlip(spr_ras, r->dir < 0);
-    objeto(spr_tom, TRUE, m.sala.toma_x - 8, m.sala.toma_y);
+    objeto(spr_tom, m.sala.toma_y >= 0, m.sala.toma_x - 8, m.sala.toma_y);
     SPR_setFrame(spr_tom, d->activo && d->conectado ? 1 : (m.t >> 5) & 1);
     for (int i = 0; i < ELEC_N; i++) {
-        objeto(spr_el[i], TRUE, ELECTRICO_X0 + i * 16, PISO_Y - 8);
+        objeto(spr_el[i], prueba, ELECTRICO_X0 + i * 16, PISO_Y - 8);
         SPR_setFrame(spr_el[i], ((m.t >> 2) + i) & 1);
     }
 
     /* paleta de SERA: B (dañado) con poca energía, o la que se eligió en el menú */
-    u8 pal = paleta_modo ? paleta_modo - 1 : (j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);
+    u8 pal = paleta_modo ? paleta_modo - 1 : (intro || j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);
     if (pal != paleta_actual) { paleta_actual = pal; PAL_setPalette(PAL2, pal ? pal_sera_danada : pal_sera, DMA_QUEUE); }
+}
+
+/* VRAM: HUD (fijo, al principio), luego los tiles de la sala (plano A) y los del fondo (plano B) */
+static void cargar_graficos(void)
+{
+    const SalaGfx *g = &sala_gfx[m.sala_id];
+    u16 idx = idx_hud + ts_hud.numTile;
+    if (mapa) MAP_release(mapa);
+    VDP_loadTileSet(g->ts, idx, DMA);
+    mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
+    idx += g->ts->numTile;
+    memcpy(pal0, g->pal, sizeof(pal0));
+    PAL_setColors(0, pal0, 16, DMA);
+    VDP_clearPlane(BG_B, TRUE);
+    const Fondo *f = fondo_zona(g->zona);
+    u16 nb;
+    if (f) nb = fondo_cargar(f, idx);
+    else {
+        nb = img_ciudad.tileset->numTile;
+        PAL_setPalette(PAL1, pal_ciudad, DMA);
+        VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx), 0, 0, FALSE, TRUE);
+        fondo_simple(64);
+    }
+    if (idx + nb > TILE_USER_MAX_INDEX) {
+        char t[40];
+        sprintf(t, "VRAM SALA %u: %u > %u", m.sala_id, idx + nb, TILE_USER_MAX_INDEX);
+        SYS_die(t);
+    }
+    s16 agua = -1;
+    for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
+    fondo_agua(g->pal_agua ? agua : -1, g->pal_agua, g->fondo_agua, pal0, f ? f->pal_b : pal_ciudad);
+    MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
+}
+
+static void entrar_sala(u8 sala)
+{
+    mundo_init(&m, sala);
+    m.con_rastreador = sala == SALA_PRUEBA;
+    cam_x = a_px(m.j.x) - PANTALLA_W / 2;
+    cam_y = m.sala.h * 8 - PANTALLA_H;
+    if (cam_x < 0) cam_x = 0;
+    if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
+    intro = sala == SALA_RECARGA ? INTRO_T : 0;
+}
+
+/* ciclos de color de la sala (PAL0): pulso del cable de la estación, el magma */
+static void ciclos_sala(void)
+{
+    if (m.sala_id == SALA_RECARGA) {
+        u16 r = intro ? 2 : 4;                  /* durante la entrada el pulso va más rápido */
+        u16 f = (m.t >> r) % 3;
+        for (u16 i = 0; i < 3; i++) pal0[13 + i] = recarga_cable[(f + 3 - i) % 3];
+    } else if (m.sala_id == SALA_LIQUIDOS) {
+        u16 f = (m.t >> 3) % 3;
+        for (u16 i = 0; i < 3; i++) pal0[13 + i] = liquidos_magma[f][i];
+    } else return;
+    PAL_setColors(0, pal0, 16, DMA_QUEUE);
 }
 
 int main(bool hardReset)
@@ -391,30 +488,16 @@ int main(bool hardReset)
     PAL_setPalette(PAL3, pal_objetos, DMA);
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco para el HUD y el menú */
 
-    /* VRAM: tiles de la sala, de la ciudad y del HUD; comprobar que caben antes de seguir */
-    u16 idx = TILE_USER_INDEX;
-    u16 t_sala = ts_sala.numTile, t_ciudad = img_ciudad.tileset->numTile, t_hud = ts_hud.numTile;
-    if (idx + t_sala + t_ciudad + t_hud > TILE_USER_MAX_INDEX) {
-        char t[40];
-        sprintf(t, "VRAM: %u+%u+%u > %u", t_sala, t_ciudad, t_hud, TILE_USER_MAX_INDEX - idx);
-        SYS_die(t);
-    }
-    VDP_loadTileSet(&ts_sala, idx, DMA);
-    mapa = MAP_create(&map_sala, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
-    idx += t_sala;
-    idx_ciudad = idx;
-    VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx), 0, 0, FALSE, TRUE);
-    idx += t_ciudad;
-    VDP_loadTileSet(&ts_hud, idx, DMA);
-    idx_hud = idx;
-    idx += t_hud;
+    VDP_setScrollingMode(HSCROLL_LINE, VSCROLL_PLANE);
+    idx_hud = TILE_USER_INDEX;
+    VDP_loadTileSet(&ts_hud, idx_hud, DMA);
+
+    ajustes_defecto(&aj);
+    entrar_sala(SALA_RECARGA);       /* el juego empieza donde la IA entra al cuerpo */
+    cargar_graficos();
 
     VDP_setWindowVPos(FALSE, HUD_FILAS);
     hud_marco();
-
-    ajustes_defecto(&aj);
-    mundo_init(&m);
-    cam_x = 0; cam_y = m.sala.h * 8 - PANTALLA_H;
 
     /* orden = prioridad entre sprites: el primero se dibuja encima */
     for (int i = 0; i < CHISPA_MAX; i++) spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
@@ -432,15 +515,18 @@ int main(bool hardReset)
         u16 p = JOY_readJoypad(JOY_1);
         if ((p & ~prev) & BUTTON_START) { menu(); prev = 0xFFFF; continue; }
         prev = p;
-        mundo_paso(&m, leer_botones(p));
+        if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
+        else mundo_paso(&m, leer_botones(p));
         camara();
 
         MAP_scrollTo(mapa, cam_x, cam_y0());
-        VDP_setHorizontalScroll(BG_B, -(cam_x >> 2));
-        VDP_setVerticalScroll(BG_B, (cam_y >> 3) - 16);
+        fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
+        ciclos_sala();
 
         dibujar();
+        SYS_disableInts();              /* el HUD escribe en la VRAM por la CPU: que no lo corte la línea del agua */
         hud();
+        SYS_enableInts();
         SPR_update();
         SYS_doVBlankProcess();
     }
