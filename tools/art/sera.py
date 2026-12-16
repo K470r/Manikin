@@ -27,12 +27,12 @@ def g(r, gg, b): return (L[r], L[gg], L[b])
 
 # PAL2: colores fijos de SERA. 14 y 15 quedan para las mejoras.
 OUT, G1, G2, G3, CR_D, CR, CR_L, CY_D, CY, CY_L, GD_D, GD, CORE = range(1, 14)
-PAL_A = [g(0,0,0), g(0,0,1), g(1,1,1), g(2,2,2), g(3,3,4), g(5,4,3), g(6,6,5), g(7,7,6),
-         g(0,3,5), g(1,6,7), g(5,7,7), g(5,3,1), g(7,6,2), g(1,6,7), g(7,4,0), g(4,1,6)]
+PAL_A = [g(0,0,0), g(0,0,1), g(1,1,1), g(2,2,2), g(3,3,4), g(5,5,4), g(6,6,5), g(7,7,6),
+         g(0,3,5), g(1,6,7), g(5,7,7), g(5,3,1), g(7,6,2), g(1,6,7), g(3,3,3), g(4,1,6)]
 # B (dañado): crema sucio, gris más cálido, núcleo rojo
 PAL_B = list(PAL_A)
 PAL_B[G3] = g(3,2,2); PAL_B[CR_D] = g(4,3,2); PAL_B[CR] = g(5,5,4); PAL_B[CR_L] = g(6,6,5)
-PAL_B[CY] = g(1,5,6); PAL_B[CORE] = g(7,1,0)
+PAL_B[CY] = g(1,5,6); PAL_B[CORE] = g(7,1,0); PAL_B[14] = g(3,2,2)
 
 FRONT = (CR_D, CR, CR_L)       # piezas de adelante
 BACK = (G3, CR_D, CR)          # las de atrás, más apagadas
@@ -564,6 +564,8 @@ def _png(sheet, pal, path):
     return im
 
 def build():
+    import sera3d                               # el cuerpo se arma en 3D (tools/art/sera3d.py) desde el 16 dic
+    dibujo = sera3d.dibujar
     rows = len(ANIMS)
     sheet = np.zeros((rows * FH, MAXC * FW), np.uint8)
     bocas = []
@@ -579,7 +581,7 @@ def build():
                 sheet[r*FH:(r+1)*FH, k*FW:(k+1)*FW] = img
                 fila.append(boca)
                 continue
-            sheet[r*FH:(r+1)*FH, k*FW:(k+1)*FW] = dibujar(p)
+            sheet[r*FH:(r+1)*FH, k*FW:(k+1)*FW] = dibujo(p)
             bx, by = p["boca"]
             fila.append((int(round(bx - OX)), int(round(by - OY))))
         bocas.append(fila)

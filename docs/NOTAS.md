@@ -122,3 +122,24 @@ articulaciones y movimientos.
 - Comparación: `tools/art/comparar_tamano.py` hace `docs/img/sera_tamano.png` (pantalla antes y ahora, y cuadros a
   escala x3 con las cajas) y `docs/img/sera_ciclos.gif`. La caja de referencia va como rectángulo gris, sin arte.
 - La cabeza dron sigue de 16x16.
+
+## 2026-12-16 — SERA como maniquí articulado en 3D (estilo para aprobar)
+
+A Edwin no le gustó el sprite y mandó como inspiración fotos de maniquíes articulados genéricos. Rasgos tomados
+(sin copiar ninguna figura ni sus marcas): cabeza facetada sin rostro, tronco en placas (pecho, abdomen, pelvis),
+miembros en segmentos rectos de color, uniones negras a la vista (cuello, hombros, codos, muñecas, cintura, caderas,
+rodillas, tobillos), manos negras grandes, pies tipo bota, proporciones esbeltas. Se mantienen el visor y el núcleo
+cian de las hojas de Edwin.
+
+- `tools/art/sera3d.py` arma el maniquí con piezas convexas (cajas con aristas biseladas, recortadas por planos) y
+  lo dibuja con un rayo por píxel hacia la cámara y z-buffer, a 3x de resolución; cada píxel final toma el color
+  que más se repite en su bloque. Luz fija; cada material tiene 4 tonos. Contorno por fuera, línea donde una pieza
+  tapa a otra más atrás y costura de un píxel entre placas vecinas.
+- La pose sigue saliendo de `sera.pose()` (las mismas 33 animaciones y transiciones): solo cambia el dibujo.
+  El cuerpo gira 28° hacia la cámara para que se vean dos caras de cada pieza; `frente` y `giro` lo llevan a 90°.
+- Carcasa en los índices 14, 5, 6, 7 de PAL2 (CAR0, CR_D, CR, CR_L): una mejora puede cambiar el color de la
+  carcasa cambiando solo esos cuatro colores (ver la fila de colores en `docs/img/sera_estilo.png`).
+- Hoja de aprobación: `tools/art/hoja_estilo.py` hace `docs/img/sera_estilo.png` (quieta, camina, corre, apunta,
+  agachada, salto, x3, con el SERA anterior al lado) y `docs/img/sera_estilo.gif`.
+- Pendiente tras la aprobación: afinar las poses una por una (barrida, pared, riel, cable, golpe, apagado), la
+  esfera (sigue en 2D) y la cabeza dron 16x16 con la cabeza facetada nueva.
