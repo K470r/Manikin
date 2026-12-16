@@ -17,5 +17,7 @@ extern const SpriteDefinition spr_toma;
 extern const SpriteDefinition spr_electrico;
 extern const TileSet ts_hud;
 extern const TileSet ts_fuente;
+extern const SpriteDefinition spr_lluvia;
+extern const SpriteDefinition spr_brasa;
 
 #endif // _RES_RESOURCES_H_

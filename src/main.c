@@ -3,6 +3,7 @@
 #include "resources.h"
 #include "salas.h"
 #include "real.h"
+#include "particulas.h"
 #include "core/vitrinas_col.h"
 #include "paletas_gen.h"
 #include "emblema_gen.h"
@@ -349,6 +350,7 @@ static void ocultar_sprites(void)
     for (int i = 0; i < CABLE_MAX; i++) SPR_setVisibility(spr_cab[i], HIDDEN);
     for (int i = 0; i < BLANCOS; i++) SPR_setVisibility(spr_bl[i], HIDDEN);
     for (int i = 0; i < ELEC_N; i++) SPR_setVisibility(spr_el[i], HIDDEN);
+    particulas_ocultar();
 }
 
 static void poner(Sprite *s, s32 x, s32 y) { SPR_setPosition(s, x - cam_x, y - cam_y0()); }
@@ -472,6 +474,7 @@ static void entrar_sala(u8 sala)
     if (cam_x < 0) cam_x = 0;
     if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
     intro = sala == SALA_RECARGA ? INTRO_T : 0;
+    particulas_sala(sala);
 }
 
 /* ciclos de color de la sala (PAL0): pulso del cable de la estación, el magma */
@@ -521,6 +524,8 @@ int main(bool hardReset)
     for (int i = 0; i < BLANCOS; i++) spr_bl[i] = SPR_addSprite(&spr_blanco, 0, 0, TILE_ATTR(PAL3, FALSE, FALSE, FALSE));
     spr_tom = SPR_addSprite(&spr_toma, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
     for (int i = 0; i < ELEC_N; i++) spr_el[i] = SPR_addSprite(&spr_electrico, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    particulas_init();
+    particulas_sala(m.sala_id);
     ocultar_sprites();
 
     u16 prev = 0xFFFF;     /* el START del título no abre el menú */
@@ -535,6 +540,7 @@ int main(bool hardReset)
         MAP_scrollTo(mapa, cam_x, cam_y0());
         fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
         ciclos_sala();
+        particulas_paso(cam_x, cam_y0(), m.t, intro != 0);
 
         dibujar();
         SYS_disableInts();              /* el HUD escribe en la VRAM por la CPU: que no lo corte la línea del agua */
