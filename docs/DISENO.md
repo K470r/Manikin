@@ -155,20 +155,96 @@ embestida en la hoja del sprite; la mecánica de cada uno se describe y se progr
 Las mecánicas son las habituales del género (doble salto, rayo cargado, gancho, resistencias);
 los nombres, el aspecto y la historia de cada pieza son propios.
 
-## Zonas [propuesta]
+## Mundo y zonas [propuesta para Edwin, Dec 16]
 
-1. **Centro comercial Atelier** (inicio): tiendas, escaleras eléctricas detenidas, vitrinas.
-   Tutorial: Chispa, primera toma de red, primer viaje por el cable a una aspiradora.
-2. **Laboratorio Vértice** (ruinas del lugar donde nació SERA): primeros enemigos alienígenas,
-   Brazo de obra en la zona de reconstrucción.
-3. **Centro de datos** (calor): servidores en llamas, Refrigerante. Mucha red, muchas tomas.
-4. **Planta de agua y alcantarillas** (agua): Lastre.
-5. **Puerto logístico** (contenedores, grúas, imanes): Botas de carga, Hélices de reparto.
-6. **Colmena** (la nave enterrada de los invasores, gravedad alterada): Lanza, Ancla, Fase.
-7. **Torre de comunicaciones** (final): los invasores usan la antena para coordinar la
-   invasión; SERA tiene que entrar a su red.
+![Mapa del mundo](img/mapa_mundo.png)
 
-Mapa interconectado en una sola pieza, con atajos que se abren con las mejoras.
+Los invasores llegan al planeta, mandan hordas a destruir la superficie y su nave nodriza se
+asienta en el centro del planeta. SERA baja desde la superficie hasta la nave. El orden de las
+zonas es el de Edwin:
+
+| # | Zona | Pantallas | Qué se gana | Cómo se pasa a la siguiente |
+|---|---|---|---|---|
+| 1 | Centro comercial (inicio en la estación de recarga de la tienda) | 32 | Chispa, Barrida | El jefe abre el estacionamiento |
+| 2 | Ciudad destruida | 46 | Overclock, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
+| 3 | Base militar destruida (lluvia y humo) | 42 | Granizo, Adherentes, Guardia I | Los cohetes del Granizo rompen el muro sellado |
+| 4 | Selva | 46 | Esfera, Cable de datos, Salto sierra | La Esfera entra al sumidero entre las raíces |
+| 5 | Cuevas | 40 | Lanza, Guardia II | Bajar al agua (sin traje SERA va lenta) |
+| 6 | Cuevas inundadas | 42 | Lastre, Celda | Con Lastre se cruza la corriente del fondo |
+| 7 | Cavernas de magma | 40 | Refrigerante, Ancla | Con Refrigerante el lago de magma deja de dañar |
+| 8 | Núcleo abisal | 51 | Fase, Celda | Fase atraviesa la membrana de la nave |
+| 9 | Nave nodriza (final) | 32 | Corona de enlace | — |
+
+Total: **371 pantallas** (una pantalla = 320×224, 20×14 metatiles de 16×16).
+
+**Atajos de vuelta** (se abren desde abajo): desagüe de las cuevas inundadas a la ciudad (Lastre),
+montacargas de servicio del magma al centro comercial (Cable de datos), pozo del ascensor
+militar del núcleo a la base (Ancla).
+
+**Vueltas con la cabeza dron** (piden más alcance de vuelo, es decir más Guardia en el cuerpo):
+sala de seguridad con cámaras que revela el mapa (Guardia I), subestación que enciende el
+desagüe (Guardia II), armería con una Celda (Guardia II), torre de radio que da viaje rápido
+(Guardia I).
+
+Los nombres de las mejoras siguen siendo provisionales; la forma de cada sala en el mapa es
+un esquema y se dibuja al construirla.
+
+## Tamaño de los niveles [propuesta]
+
+- **Mapa en ROM:** cada pantalla son 20×14 metatiles = 280 bytes, más ~64 bytes de objetos
+  (puertas, enemigos, mejoras). 371 pantallas ≈ **125 KB**. El mapa no es el límite.
+- **Arte por zona:** un tileset de sala (plano A, ≤ 640 tiles = 20 KB) y uno o dos fondos
+  (plano B, ≤ 480 tiles = 15 KB) por zona, más tiles animados: ≈ 40–60 KB por zona,
+  ≈ 0,5 MB para las 9.
+- **Total estimado:** 2 a 3 MB con música, sprites de enemigos y escenas precalculadas, así que
+  el **cartucho estándar de 4 MB** alcanza sin mapeador. Una zona podría crecer a 60–80
+  pantallas sin problema de ROM; el límite real es el tiempo de diseñar cada sala.
+- **Una sala** puede medir hasta 16 pantallas de ancho o de alto (el plano de 64×32 tiles se
+  redibuja por columnas y filas al avanzar la cámara).
+
+## Fondos por zona [propuesta, ejemplos para aprobar]
+
+![Fondos de las 9 zonas](img/fondos_zonas.png)
+
+Animaciones: `docs/img/fondo_1.gif` … `fondo_9.gif` (cámara avanzando, SERA caminando).
+
+Cada fondo usa todas las capas:
+- **Plano B por bandas:** la tabla de scroll por línea mueve cada franja horizontal a su
+  propia velocidad (cielo, nubes lejanas, nubes cercanas, humo, ciudad, montes) y algunas
+  franjas además derivan solas (nubes y humo que avanzan con el viento).
+- **Plano A:** la sala y su primer plano, con prioridad alta para lo que pasa delante de SERA.
+- **Sprites:** SERA, enemigos, chispas y gotas grandes.
+- **Tiles animados por DMA:** fuego, lluvia, cascadas, lava, hojas.
+- **Ciclos de color:** letreros, lava, luces de la nave, relámpagos (flash de paleta).
+- **Interrupción por línea (H-int):** línea del agua con cambio de paleta y ondas.
+
+| Zona | Capas del plano B | Efectos |
+|---|---|---|
+| Centro comercial | techo, luces, tiendas del fondo, pasillo | letrero que parpadea |
+| Ciudad destruida | 6 bandas: cielo rojo, 3 capas de nubes, edificios, escombros | incendios en 3 capas, nubes que derivan |
+| Base militar | 6 bandas: nubes de tormenta en 4 capas, hangares, alambrado | lluvia animada en el plano A, humo que deriva, relámpago |
+| Selva | 5 bandas: cielo, copas, troncos, raíces | hojas, flores con ciclo de color |
+| Cuevas | 3 bandas de roca | cristales con brillo |
+| Cuevas inundadas | roca + agua | línea del agua con paleta propia y ondas |
+| Cavernas de magma | roca + lago de lava | lava animada, ondas de calor |
+| Núcleo abisal | tejido orgánico | venas que laten (ciclo) |
+| Nave nodriza | paneles y luces | luces en ciclo |
+
+Presupuesto medido de los ejemplos (tiles únicos tras quitar repetidos y fusionar parecidos):
+todos caben en ≤ 480 tiles del plano B y ≤ 640 del plano A.
+
+**Paletas con fondos completos:** el HUD pasa de PAL1 a PAL3 para que el plano B tenga sus 16
+colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y HUD).
+
+## Agua y magma [propuesta]
+
+- **Agua sin Lastre:** SERA camina y salta más lento y pesado, cae despacio y el salto alcanza
+  menos altura. Con Lastre se mueve normal.
+- **Magma sin Refrigerante:** movimiento lento como en el agua y daño constante; con
+  Refrigerante se mueve más rápido que en el agua y no se daña.
+- **Cómo se ve:** a la altura de la superficie una interrupción por línea cambia las paletas
+  de la sala y del fondo a versiones teñidas (SERA conserva sus colores) y la tabla de scroll
+  ondula las líneas bajo la superficie.
 
 ## Enemigos [propuesta, primeros ejemplos]
 
@@ -191,9 +267,9 @@ H-scroll por línea). WINDOW para el HUD.
 | Paleta | Uso |
 |---|---|
 | PAL0 | Sala (plano A) |
-| PAL1 | Fondo (plano B) y HUD |
+| PAL1 | Fondo (plano B), 16 colores propios por zona |
 | PAL2 | SERA: colores fijos de cada pieza (plata y gris del cuerpo, cian del pecho, amarillo/naranja humano, violeta/verde alienígena) |
-| PAL3 | Enemigos y disparos; cambios de paleta por línea para cielos y agua |
+| PAL3 | Enemigos, disparos y HUD |
 
 Regla: los colores de las piezas de SERA y de los objetos son siempre los mismos en cualquier
 sala (no dependen de la paleta de la sala).
@@ -203,12 +279,12 @@ sala (no dependen de la paleta de la sala).
 | Bloque | Tamaño |
 |---|---|
 | Tiles de la sala (plano A) | 20 KB (640 tiles) |
-| Tiles del fondo (plano B) | 8 KB (256 tiles) |
+| Tiles del fondo (plano B) | 15 KB (480 tiles) + tiles animados |
 | Sprites (SERA + enemigos + disparos) | 12 KB (≈384 tiles, el motor de sprites de SGDK) |
 | Mapas de los planos A, B y WINDOW | 3 × 4 KB (64×32) |
 | Tabla de sprites + H-scroll | ≈2 KB |
 | Fuente / HUD | 3 KB |
-| Libre para escenas precalculadas | resto |
+| Libre | casi nada: las escenas precalculadas usan el espacio de la sala mientras corren |
 
 **Escenas precalculadas (numpy, fuera de la consola):** la herramienta en `tools/` gira, escala
 o deforma una imagen en el PC, la cuantiza a 16 colores de la Genesis, la corta en tiles 8×8,
@@ -249,4 +325,5 @@ línea cuando haya enemigos.
 - ~~Aspecto del cuerpo~~ Resuelta con los dibujos de Edwin (ver Premisa).
 - ~~Nombre~~ Resuelta: el juego se llama SERA - Manikin. ¿El cuerpo tiene nombre de modelo?
 - ¿Textos del juego en español, en inglés o en ambos?
-- ¿Cartucho estándar (hasta 4 MB) o mapeador grande como en MegaMetroid?
+- ¿Cartucho estándar (hasta 4 MB) o mapeador grande? Propuesta: 4 MB alcanzan (ver Tamaño de los niveles).
+- ¿Aprobados el mapa del mundo y los fondos de ejemplo?

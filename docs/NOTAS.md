@@ -183,3 +183,23 @@ cian de las hojas de Edwin.
   alternadas el dibujo se repite cada 90°, así que los 4 cuadros dan una vuelta continua. El 2D quedó en `bola2d`.
 - Barrida: los dos brazos van adelante (el de atrás asomaba por encima de la cabeza).
 - La hoja de estilo suma esfera, barrida, overclock, golpe, apagada, cable y riel, y la cabeza dron x6.
+
+## 2026-12-16 — Mapa del mundo y fondos de ejemplo de las 9 zonas
+
+- `tools/mundo/mapa_mundo.py` dibuja `docs/img/mapa_mundo.png`: corte del planeta con las 9 zonas de Edwin, cada
+  cuadrito es una pantalla, rombos = mejoras, círculos = vueltas con la cabeza dron, cuadros azules = tomas de red,
+  línea blanca = paso entre zonas, punteada amarilla = atajo. Imprime el cálculo de ROM del mapa (371 × 344 B).
+- `tools/fondos/`: `genesis.py` (paleta de 9 bits, tiles 4bpp con quitar repetidos y espejos, mapas, `reducir()` que
+  fusiona los tiles menos usados con el más parecido hasta caber en el presupuesto), `dibujo.py` (capas que se repiten
+  en horizontal, degradados con trama Bayer, nubes, edificios), `zonas.py` (un fondo por zona: plano B 512×256,
+  plano A 512×224, bandas de scroll, tiles animados, ciclos de color, ondas, agua, relámpago) y `fondos.py`
+  (hoja `docs/img/fondos_zonas.png`, GIF por zona simulando el VDP línea por línea, y exportación).
+- Presupuesto: plano B ≤ 480 tiles, plano A ≤ 640. Ciudad, base, selva y núcleo se pasaban; `reducir()` fusionó
+  63/91/20/110 tiles. El núcleo usa un campo que se repite cada 64 px.
+- Los datos para la ROM (`res/fondos/*.bin`, `inc/fondos_gen.h`) ya salen, pero la lista de recursos está en
+  `res/fondos/fondos.res.pendiente` y no entra en la compilación: pesan 244 KB sin comprimir y la ROM es de 512 KB
+  (452 usados). Se activa cuando exista el motor de fondos (con compresión o ROM más grande).
+- Decidido para el motor: el HUD pasa a PAL3 para que el plano B tenga una paleta entera por zona; el plano B no usa
+  el índice 0; el agua cambia PAL0 y PAL1 con una interrupción por línea (SERA en PAL2 no cambia).
+  Cuidado: `MAP_scrollTo` en modo HSCROLL_LINE manda su propia tabla por DMA_QUEUE y pisa la nuestra si va después;
+  `VDP_drawText` escribe por CPU y choca con la interrupción por línea (envolver el HUD con SYS_disableInts).
