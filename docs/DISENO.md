@@ -1,8 +1,10 @@
-# Manikin — documento de diseño (borrador 1)
+# SERA - Manikin — documento de diseño (borrador 2)
 
 Juego original de exploración y acción para Sega Genesis / Mega Drive (SGDK, C).
 Todo lo marcado **[propuesta]** es idea de Claude para discutir; Edwin decide.
-Lo que no está marcado sale de la idea de Edwin (16 dic 2026).
+Lo que no está marcado sale de la idea y los dibujos de Edwin (16 dic 2026).
+
+**Nombre del juego (Edwin, 16 dic):** SERA - Manikin.
 
 ## Premisa
 
@@ -15,12 +17,14 @@ La IA ocupa ese cuerpo, que nunca se hizo para pelear: articulaciones de exhibic
 tienda, una cara lisa sin rasgos. Para sobrevivir y llegar al origen de la invasión, se va armando con
 lo que encuentra: tecnología humana abandonada y piezas arrancadas a los invasores.
 
-- **Nombre de la IA [propuesta]:** SERA (Sistema Experimental de Razonamiento Autónomo).
-- **El cuerpo (pendiente, 16 dic):** un maniquí robótico articulado, del estilo de los humanoides
-  modernos. El aspecto final está **pendiente de una referencia que pasará Edwin**: el primer modelo
-  (plateado y gris, cabeza ovalada lisa) no le gustó. Mientras tanto el juego usa ese modelo como
-  provisional, generado por `tools/art/sera.py`; el esqueleto, las animaciones y las anclas se
-  conservan y solo cambia el dibujo.
+- **Nombre de la IA:** SERA (Edwin lo confirmó en el nombre del juego). Sigla propuesta: Sistema
+  Experimental de Razonamiento Autónomo.
+- **El cuerpo (dibujos de Edwin, 16 dic):** humanoide robótico de proporciones esbeltas, cubierto de
+  placas blanco hueso/crema, con piezas gris oscuro a la vista: cuello, cintura segmentada, hombros,
+  codos, rodillas y manos. Casco redondeado con visor cian, núcleo cian en el pecho y un cañón dorado
+  en el brazo cuando apunta. Dos paletas: **A (normal)** y **B (dañado)**: crema sucio, gris más
+  cálido y el núcleo en rojo. El sprite lo genera `tools/art/sera.py` a partir de los dibujos de
+  Edwin como referencia (no se copian píxeles: el script dibuja cada pieza).
 - **Nombre del cuerpo [propuesta]:** "Lumen M-2", modelo de exhibición de la tienda *Atelier
   Lumen* que posaba y giraba en la vitrina.
 - **Tono [propuesta]:** soledad y humor seco. Ciudad vacía, luces de neón que siguen encendidas,
@@ -35,6 +39,25 @@ propios, afinados probando en el emulador. Se puede leer el decomp de Super Metr
 entender cómo funciona una mecánica (aclaración de Edwin, 16 dic), pero las funciones de Manikin
 se escriben desde cero con estructura propia: no se traducen línea a línea ni se copian sus
 tablas, constantes o estructuras.
+
+## Diseño de Edwin para más adelante (anotado, aún sin programar)
+
+**La cabeza se separa (mejora).** Separar la cabeza es una mejora que se consigue en el juego. La
+cabeza sale volando como un dron pequeño (16×16) y puede dar una vuelta completa en el aire; el
+cuerpo se queda quieto e inerte donde estaba.
+- La cabeza puede subir al techo y conectarse con un **cable de datos** a puntos de acceso, y el
+  cuerpo puede subir después hasta ella (ascenso al techo).
+- **El cuerpo queda vulnerable.** Al principio el vuelo es corto, porque el cuerpo está solo e
+  indefenso y muere si lo atacan. Mientras la cabeza vuela, una **barra** muestra cuánto aguanta
+  el cuerpo solo y se va vaciando de verde a amarillo y a rojo.
+- Con el avance, el cuerpo gana mejoras para **defenderse solo** (el "cuerpo defensivo" dispara por
+  su cuenta). Eso deja llevar la cabeza más lejos y volver a zonas antiguas, por ejemplo a abrir
+  puertas que antes no se podían porque el cuerpo moría sin defensa.
+
+**Otros movimientos de los dibujos:** deslizarse por la pared y saltar desde ella, embestida
+(*dash / overclock*) con estela cian, barrida por el suelo (*slide*), bola rodante (*ball*) y
+cable de datos lanzado desde el brazo (*data tether*). Ya hay cuadros de prueba de la pared y de la
+embestida en la hoja del sprite; la mecánica de cada uno se describe y se programa cuando toque.
 
 ## Pilares
 
@@ -147,21 +170,23 @@ línea.
 Ya hay una prueba funcionando: el emblema de SERA girando en el título (`tools/precalc/emblema.py`,
 ver docs/NOTAS.md).
 
-**Cuerpo de SERA:** cuadros de 48×48 (origen en los pies) que salen de un esqueleto propio en
+**Cuerpo de SERA:** cuadros de 48×56 (origen en los pies) que salen de un esqueleto propio en
 Python (`tools/art/sera.py`): cada pose es una lista de ángulos de hombro, codo, cadera y
 rodilla, y el script dibuja cada hueso como una cápsula sombreada. Así se agregan o corrigen
 animaciones sin dibujar a mano y todo el arte es nuestro (nada de cuadros de otros juegos).
 
-Animaciones que ya están en el juego: quieto (respira), correr (8 cuadros, avanzan con la
-distancia recorrida para que los pies no patinen), subir y caer, agacharse, apuntar al frente,
-en diagonal arriba, arriba y en diagonal abajo (quieto, en el aire y corriendo), agachado
-apuntando y girar de frente al cambiar de dirección. La Chispa sale de la mano: el script
-exporta por cada cuadro dónde está la mano (`inc/core/sera_anim.h`).
+Animaciones que ya están en el juego: quieto (respira), caminar y correr (8 cuadros cada una; avanzan
+con la distancia recorrida para que los pies no patinen; SERA camina y, tras medio segundo en la
+misma dirección, echa a correr), derrape al dar la vuelta, subir, caer y aterrizar, agacharse,
+apuntar al frente, en diagonal arriba, arriba y en diagonal abajo (quieto, en el aire y
+corriendo) y agachado apuntando. En la hoja también están la pared y la embestida, todavía sin
+mecánica. La Chispa sale de la boca del cañón: el script exporta ese punto por cada cuadro
+(`inc/core/sera_anim.h`). En la sala de prueba, el botón A alterna las paletas A y B.
 
 **Plan por piezas (metasprite):** el cuerpo base es un sprite y cada mejora es una pieza aparte
 (casco, hombreras, botas, cañón del brazo) que se dibuja encima. El esqueleto exporta, cuadro a
 cuadro, el ancla de cada pieza (cabeza, hombro, mano, pie), así una mejora nueva solo necesita su
-propio dibujo pequeño y se coloca sola en todas las poses. Con la Genesis: 48×48 son 3 sprites
+propio dibujo pequeño y se coloca sola en todas las poses. Con la Genesis: 48×56 son 2 a 4 sprites
 de hardware por línea para el cuerpo, más 1 o 2 por pieza; hay que vigilar el límite de 20 por
 línea cuando haya enemigos.
 
@@ -172,7 +197,7 @@ línea cuando haya enemigos.
 ## Preguntas abiertas para Edwin
 
 - ~~¿Tienda de moda o de asistentes del hogar?~~ Resuelta: maniquí robótico articulado (ver Premisa).
-- Aspecto del cuerpo: Edwin pasará una referencia de inspiración.
-- ¿Nombre de la IA y del cuerpo?
+- ~~Aspecto del cuerpo~~ Resuelta con los dibujos de Edwin (ver Premisa).
+- ~~Nombre~~ Resuelta: el juego se llama SERA - Manikin. ¿El cuerpo tiene nombre de modelo?
 - ¿Textos del juego en español, en inglés o en ambos?
 - ¿Cartucho estándar (hasta 4 MB) o mapeador grande como en MegaMetroid?

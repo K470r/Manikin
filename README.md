@@ -1,4 +1,4 @@
-# Manikin
+# SERA - Manikin
 
 Juego original de exploración y acción para Sega Genesis / Mega Drive, escrito en C con [SGDK](https://github.com/Stephane-D/SGDK).
 
@@ -15,7 +15,7 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 - Sala de prueba de 160x64 tiles con desplazamiento: SERA camina, salta (alto variable) y dispara la Chispa.
 - Arte provisional generado por código (`tools/art/gen_provisional.py`).
 
-Controles provisionales: START empieza, cruceta camina, abajo se agacha, arriba o diagonal apunta, C salta, B dispara.
+Controles provisionales: START empieza, cruceta camina (y corre si se sostiene), abajo se agacha, arriba o diagonal apunta, C salta, B dispara, A alterna la paleta normal y la de dañado.
 
 ## Compilar y probar
 

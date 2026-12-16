@@ -40,3 +40,16 @@
   hasta entonces (no rehacer el dibujo antes). Regla de mecánicas anotada en DISENO.md: descripción propia primero,
   código y valores propios después; nada traducido ni copiado del decomp.
 - 16:14: Edwin aclaró que se puede leer el decomp para entender una mecánica; el código, las tablas y los valores de Manikin se escriben desde cero y se afinan probando.
+
+## 2026-12-16 — SERA según los dibujos de Edwin
+- Edwin mandó dos hojas de dibujos suyos (pulidos con otro agente) y el nombre del juego: SERA - Manikin. Los dibujos
+  son referencia: `tools/art/sera.py` redibuja todo desde el esqueleto (cápsulas con borde propio para separar piezas,
+  casco con visor, núcleo en el pecho encima del brazo para que siempre se vea, cañón dorado en las poses de apuntar).
+- Cuadros de 48x56 (rescomp `6 7`); el origen sigue en los pies. Antes eran 48x48 y apuntar arriba se salía del cuadro.
+- PAL2: 1 contorno, 2-4 grises, 5-7 crema, 8-10 cian, 11-12 oro, 13 núcleo (cian en A, rojo en B), 14-15 libres.
+  La Chispa usa 8-10. `pal_sera_danada` en inc/paletas_gen.h; en la sala de prueba A alterna las dos.
+- Física: camina a 1.5 px/cuadro y tras 30 cuadros en la misma dirección acelera a 2.5 (corre). Derrape de 6 cuadros al
+  dar la vuelta en el suelo. Pose de aterrizaje 6 cuadros si cae a más de 4 px/cuadro.
+- La prueba de disparo hacia arriba se hace en x=200: en x=100 la plataforma de la fila 50 apagaba la Chispa.
+- Diseño de la cabeza dron (mejora, vuelo corto al principio, barra verde-amarillo-rojo del cuerpo solo) anotado en
+  DISENO.md para más adelante.
