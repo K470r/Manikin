@@ -14,7 +14,8 @@ import conv
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
          ("militar", "3. Base militar destruida", 3, 24), ("selva", "4. Selva", 4, 30),
-         ("cuevas", "5. Cuevas", 5, 38)]   # (módulo, nombre, n, piso)
+         ("cuevas", "5. Cuevas", 5, 38),
+         ("inundadas", "6. Cuevas inundadas", 6, 38)]   # (módulo, nombre, n, piso)
 PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
@@ -56,25 +57,46 @@ def desplazar_b(rb, x, xb, bandas=None, t=0):
         return np.roll(rb, -xb, axis=1)
     out = np.empty_like(rb)
     h = rb.shape[0]
-    vel = np.full(h, 0.5); der = np.zeros(h)
-    for (y0, y1, f0, f1, d) in bandas:
+    vel = np.full(h, 0.5); der = np.zeros(h); onda = np.zeros(h)
+    for banda in bandas:
+        y0, y1, f0, f1, d = banda[:5]
         r = np.arange(y0, y1)
         vel[y0:y1] = f0 + (f1 - f0) * (r - y0) / max(1, y1 - y0 - 1)
         der[y0:y1] = d
+        if len(banda) > 5:       # ondas: cada línea se corre un poco según un seno (agua, calor)
+            amp, per = banda[5]
+            onda[y0:y1] = amp * np.sin(2 * np.pi * r / per + t * 0.21)
     for y in range(h):
-        out[y] = np.roll(rb[y], -int(x * vel[y] + der[y] * t), axis=0)
+        out[y] = np.roll(rb[y], -int(x * vel[y] + der[y] * t + onda[y]), axis=0)
     return out
 
 
-def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0, bandas=None, t=0):
-    rb = conv.a_rgb(ib, pals); ra = conv.a_rgb(ia, pals)
+def tinte_agua(pals):
+    """Paletas bajo el agua: el motor las cambia por H-int en la línea del agua (solo cambia CRAM)."""
+    return [conv.ajustar(np.clip(np.asarray(p) * np.array([0.4, 0.72, 0.78]) + np.array([0.0, 0.07, 0.1]), 0, 1))
+            for p in pals]
+
+
+def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0, bandas=None, t=0, agua=None):
     w = 320
-    b = desplazar_b(rb, x, xb, bandas, t)[16:240, :w]
-    a = ra[:, x:x + w]
-    scr = np.where((ia[:, x:x + w] % 16 == 0)[..., None], b, a)
-    if spr is not None:
+    def capa(pl):
+        rb = conv.a_rgb(ib, pl); ra = conv.a_rgb(ia, pl)
+        b = desplazar_b(rb, x, xb, bandas, t)[16:240, :w]
+        a = ra[:, x:x + w]
+        return np.where((ia[:, x:x + w] % 16 == 0)[..., None], b, a)
+    scr = capa(pals)
+    if agua is not None:
+        bajo = capa(tinte_agua(pals))
+        for y in range(agua, scr.shape[0]):          # bajo el agua los dos planos ondulan (scroll por línea)
+            scr[y] = np.roll(bajo[y], int(round(1.6 * np.sin(y / 5.0 + t * 0.35))), axis=0)
+        scr[agua] = scr[agua] * 0.5 + 0.5                       # la superficie: una línea clara
+    if spr is not None:                                         # los sprites no ondulan, pero sí cambian de paleta
         s, m = spr
         h, ww = m.shape
+        s = s.copy()
+        if agua is not None and agua < sy + h:
+            k = max(0, agua - sy)
+            s[k:] = np.clip(s[k:] * np.array([0.4, 0.72, 0.78]) + np.array([0.0, 0.07, 0.1]), 0, 1)
         sub = scr[sy:sy + h, sx:sx + ww]
         scr[sy:sy + h, sx:sx + ww] = np.where(m[..., None], s, sub)
     return scr
@@ -136,7 +158,8 @@ def main():
         ia, na = conv.plano_multi(a, pals, PRES_A, 0.06, alfa=al)
         ibs, n_anim = animar_b(ib, capas, pals)
         bandas = capas["bandas"] if capas else None
-        scr = pantalla(ib, ia, pals, 96, 48, spr, 150, 224 - piso - 72 + 3, bandas)
+        agua = (capas or {}).get("agua")
+        scr = pantalla(ib, ia, pals, 96, 48, spr, 150, 224 - piso - 72 + 3, bandas, agua=agua)
         if gotas: scr = con_lluvia(scr, gotas, zm.lluvia(0))
         filas.append((nombre, scr, a, b, al, pals, nb, na))
         xs = list(range(0, 192, 4)); xs += xs[::-1]
@@ -144,7 +167,7 @@ def main():
         for i, x in enumerate(xs):                  # un cuadro del GIF = 3 de la consola
             t = i * 3
             pl = [np.clip(p * 1.9 + 0.1, 0, 1) for p in pals] if i in destellos else pals   # relámpago
-            c = pantalla(ibs[(t // 5) % len(ibs)], ia, pl, x, x // 2, bandas=bandas, t=t)
+            c = pantalla(ibs[(t // 5) % len(ibs)], ia, pl, x, x // 2, bandas=bandas, t=t, agua=agua)
             if gotas: c = con_lluvia(c, gotas, zm.lluvia(t))
             cuadros.append(conv.png(c))
         if capas:
