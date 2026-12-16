@@ -29,7 +29,8 @@ def formaciones(h, w, n, seed, largo=(30, 90), ancho=(8, 22), arriba=True, techo
         t = ((yy - y0) / L) if arriba else ((y0 - yy) / L)
         perfil = W * (1 - t.clip(0, 1)) ** 0.85 * 0.5
         ruido_b = (ruido.fbm(yy / 7, xx / 7 + cx, 2, seed) - 0.5) * 3
-        m |= (t >= -0.3) & (t <= 1) & (np.abs(xx - cx) < perfil + ruido_b)
+        dx = (xx - cx + w / 2) % w - w / 2            # distancia que da la vuelta: el plano de 512 px empata
+        m |= (t >= -0.3) & (t <= 1) & (np.abs(dx) < perfil + ruido_b)
     return m
 
 
@@ -182,3 +183,73 @@ def sala_a(w=512, h=224):
     m = m | cm
     c = R.halo(c * m[..., None], cm, (0.1, 0.45, 0.55), 8, 0.6)
     return tono(c, 1.5), m.astype(float)
+
+
+def periodica(img):
+    """Empata el borde derecho con el izquierdo (el plano B da la vuelta cada 512 px)."""
+    eje = 1 if img.ndim > 1 else 0
+    w = img.shape[eje]
+    x = np.arange(w)
+    a = np.minimum(x, w - 1 - x) / (w / 2)
+    a = a * a * (3 - 2 * a)
+    if eje:
+        a = a.reshape((1, w) + (1,) * (img.ndim - 2))
+    return img * a + np.roll(img, w // 2, eje) * (1 - a)
+
+
+def borde_p(w, base, amp, escala, seed):
+    return base + periodica(borde(w, 0, amp, escala, seed))
+
+
+def fondo_b_capas(w=512, h=256, R1=72, R2=176):
+    """Plano B de las cuevas para scroll por bandas: arriba el techo (velocidad 0,5), en medio la galería del
+    fondo, sola en sus filas para que se mueva más lento (0,22), y abajo el piso con perspectiva (0,5 a 0,8).
+    Nada de las capas cercanas entra en la banda del medio: si no, se cortaría al moverse distinto."""
+    yy, xx = _yx(h, w)
+    niebla = (0.018, 0.04, 0.055)
+    fondo = np.array(niebla)[None, None] * np.ones((h, w, 1)) * (1.5 - 0.8 * np.abs(yy / h - 0.5))[..., None]
+    cian = (0.3, 1.3, 1.5); morado = (0.9, 0.4, 1.4); calido = (1.6, 1.1, 0.5)
+    # galería del fondo
+    seed = 90
+    techo = borde_p(w, R1 + 8, 5, 40, seed); piso = borde_p(w, R2 - 22, 7, 50, seed + 1)
+    m = (yy < techo[None]) | (yy > piso[None])
+    m |= formaciones(h, w, 30, seed + 2, (10, 42), (5, 13), True, techo)
+    m |= formaciones(h, w, 20, seed + 3, (8, 34), (6, 16), False, piso)
+    alb = periodica(roca(h, w, seed + 4, (0.34, 0.33, 0.33)))
+    al = periodica(alto_roca(m, seed + 5, 5, 8, 2.5))
+    luces = [((150, 130, 60), tuple(np.array(cian) * 0.25), 90), ((360, 120, 60), tuple(np.array(morado) * 0.25), 80)]
+    c, _ = capa(h, w, m, al, alb, luces, 0.72, niebla, brillo=0.2)
+    hondo = componer([(c, m)], fondo)
+    cm, ch = cristales(h, w, [(150, int(piso[150]) + 1, 5, 9), (360, int(piso[360]) + 1, 4, 7),
+                              (250, int(techo[250]) + 2, 3, 6)], 13)
+    hondo = np.where(cm[..., None], np.array([0.25, 0.55, 0.65]), hondo)
+    hondo = R.halo(hondo, cm, (0.05, 0.25, 0.3), 7, 0.6)
+    # capas cercanas: solo arriba de R1 y abajo de R2
+    capas = []
+    for k, (prof, n, esc) in enumerate([(0.55, 18, 0.6), (0.3, 12, 0.8), (0.06, 8, 1.0)]):
+        seed = 200 + k * 10
+        techo = borde_p(w, 10 + k * 5, 8 * esc, 60, seed)
+        piso = borde_p(w, R2 + 10 + k * 16, 8 * esc, 70, seed + 1)
+        m = (yy < techo[None]) | (yy > piso[None])
+        m |= formaciones(h, w, n, seed + 2, (20 * esc, R1 - 6 - techo.max()), (8 * esc, 24 * esc), True, techo)
+        m |= formaciones(h, w, n // 2, seed + 3, (8, max(10, piso.min() - R2 - 2)), (10 * esc, 26 * esc), False, piso)
+        m &= (yy < R1) | (yy >= R2)
+        alb = periodica(roca(h, w, seed + 4, (0.34, 0.33, 0.33)))
+        al = periodica(alto_roca(m, seed + 5, 6 + k * 2, 10 + 6 * k, 3 + k))
+        fz = (0.3, 0.55, 1.0)[k]
+        luces = [((120, 215, 40), tuple(np.array(cian) * fz), 110), ((330, 40, 40), tuple(np.array(morado) * fz), 90),
+                 ((420, 220, 30), tuple(np.array(calido) * fz), 70)]
+        c, mm = capa(h, w, m, al, alb, luces, prof, niebla, brillo=0.25 * (k + 1))
+        capas.append((c, mm))
+    out = componer(capas, hondo)
+    cm, ch = cristales(h, w, [(120, 214, 8, 22), (300, 222, 5, 14)], 7)
+    cc = R.sombrear(ch, np.ones((h, w, 3)) * np.array([0.3, 0.8, 0.9]), luz=LUZ, amb=(0.4, 0.9, 1.0),
+                    brillo=1.0, dureza=10)
+    out = np.where(cm[..., None], cc, out)
+    out = R.halo(out, cm, (0.1, 0.45, 0.55), 9, 0.8)
+    lamp = (np.abs(xx - 420) < 3) & (np.abs(yy - 220) < 2)
+    out = R.halo(out, lamp, (1.0, 0.7, 0.3), 14, 3.0)
+    out[lamp] = (1.5, 1.3, 0.9)
+    img = tono(out, 2.4, 0.15)
+    bandas = [(0, R1, 0.5, 0.5, 0.0), (R1, R2, 0.22, 0.22, 0.0), (R2, h, 0.5, 0.8, 0.0)]
+    return dict(marcos=[img], bandas=bandas, regiones=[])
