@@ -248,7 +248,12 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6):
     # núcleo común: los tonos que más ocupan la escena están en todas las paletas, así dos tiles vecinos con
     # paletas distintas no dejan costura en las zonas lisas
     todos = T[A > 0.5]
-    nucleo = [tuple(x) for x in paleta(todos, comun, seed=seed + 9)] if comun else []
+    nucleo = [tuple(x) for x in paleta(todos, comun - 1, seed=seed + 9)] if comun else []
+    # los oscuros del núcleo casi grises: un negro teñido (rojo de humo, por ejemplo) mancha todas las sombras
+    nucleo = [tuple(np.full(3, max(np.mean(c), 0.08))) if np.mean(c) < 0.18 else c for c in nucleo]
+    if comun:   # y el tono más oscuro de la escena, para que ningún hueco negro quede teñido por una paleta
+        lum = todos.mean(1)
+        nucleo.append(tuple(np.full(3, todos[lum <= np.percentile(lum, 0.5)].mean())))   # gris, no teñido
     pals = None
     for it in range(iters):
         pals = []

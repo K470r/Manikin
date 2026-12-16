@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import conv
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ZONAS = [("comercial", "1. Centro comercial", 1), ("ciudad", "2. Ciudad destruida", 2), ("cuevas", "5. Cuevas", 5)]
+ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
+         ("militar", "3. Base militar destruida", 3, 24), ("cuevas", "5. Cuevas", 5, 38)]   # (módulo, nombre, n, piso)
 PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
@@ -78,6 +79,19 @@ def pantalla(ib, ia, pals, x, xb, spr=None, sx=0, sy=0, bandas=None, t=0):
     return scr
 
 
+def con_lluvia(scr, gotas, pos):
+    """Sprites de lluvia encima de la pantalla (recortados al borde, como hace el VDP)."""
+    out = scr.copy()
+    H, W = out.shape[:2]
+    for (x, y, k) in pos:
+        rgb, m = gotas[k]
+        x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + 32, W), min(y + 32, H)
+        if x0 >= x1 or y0 >= y1: continue
+        mm = m[y0 - y:y1 - y, x0 - x:x1 - x]
+        out[y0:y1, x0:x1] = np.where(mm[..., None], rgb[y0 - y:y1 - y, x0 - x:x1 - x], out[y0:y1, x0:x1])
+    return out
+
+
 def animar_b(ib, capas, pals):
     """Convierte cada marco de la animación solo en sus regiones (tiles que el motor reescribe por DMA). Todos los
     marcos, el primero incluido, se convierten igual para que el borde de la región no se note."""
@@ -97,26 +111,41 @@ def animar_b(ib, capas, pals):
 
 def main():
     cache = "--cache" in sys.argv
+    elegidas = None
+    if "--zonas" in sys.argv:
+        elegidas = [int(v) for v in sys.argv[sys.argv.index("--zonas") + 1].split(",")]
+    hoja_nombre = "estilo_realista.png"
+    if "--hoja" in sys.argv:
+        hoja_nombre = sys.argv[sys.argv.index("--hoja") + 1]
     f12, f14, f20 = fuente(12), fuente(14), fuente(20)
     S = 2
     filas = []
     gifs = []
     spr = sera()
-    for mod, nombre, n in ZONAS:
+    for mod, nombre, n, piso in ZONAS:
+        if elegidas and n not in elegidas: continue
         b, a, al, capas = render(mod, n, cache)
-        pals = conv.paletas_conjuntas([(b, None), (a, al)], 2)
+        zm = __import__("zona_" + mod)
+        gotas = zm.gota_sprites() if capas and capas.get("lluvia") else None
+        destellos = set()
+        for (t0, dur) in (capas or {}).get("destellos", []):
+            destellos |= set(range(t0, t0 + dur))
+        pals = conv.paletas_conjuntas([(b, None), (a, al)], 2, comun=getattr(zm, "COMUN", 6))
         ib, nb = conv.plano_multi(b, pals, PRES_B, 0.06)
         ia, na = conv.plano_multi(a, pals, PRES_A, 0.06, alfa=al)
         ibs, n_anim = animar_b(ib, capas, pals)
         bandas = capas["bandas"] if capas else None
-        piso = {1: 32, 2: 24, 5: 38}[n]
         scr = pantalla(ib, ia, pals, 96, 48, spr, 150, 224 - piso - 72 + 3, bandas)
+        if gotas: scr = con_lluvia(scr, gotas, zm.lluvia(0))
         filas.append((nombre, scr, a, b, al, pals, nb, na))
         xs = list(range(0, 192, 4)); xs += xs[::-1]
         cuadros = []
         for i, x in enumerate(xs):                  # un cuadro del GIF = 3 de la consola
             t = i * 3
-            cuadros.append(conv.png(pantalla(ibs[(t // 5) % len(ibs)], ia, pals, x, x // 2, bandas=bandas, t=t)))
+            pl = [np.clip(p * 1.9 + 0.1, 0, 1) for p in pals] if i in destellos else pals   # relámpago
+            c = pantalla(ibs[(t // 5) % len(ibs)], ia, pl, x, x // 2, bandas=bandas, t=t)
+            if gotas: c = con_lluvia(c, gotas, zm.lluvia(t))
+            cuadros.append(conv.png(c))
         if capas:
             print(f"{mod}: {len(ibs)} marcos de animación, {n_anim} tiles extra en ROM")
         gifs.append((mod, cuadros))
@@ -145,7 +174,7 @@ def main():
         d.text((x0, y + 90), f"plano B: {nb} tiles\nplano A: {na} tiles\ntope 640 + 640\nde 2048 en VRAM",
                fill=(200, 200, 200), font=f12)
         y += 448 + 50
-    hoja.save(os.path.join(ROOT, "docs/img/estilo_realista.png"))
+    hoja.save(os.path.join(ROOT, "docs/img", hoja_nombre))
     for mod, cuadros in gifs:
         ims = [Image.fromarray(c).resize((640, 448), Image.NEAREST) for c in cuadros]
         ims[0].save(os.path.join(ROOT, f"docs/img/realista_{mod}.gif"), save_all=True, append_images=ims[1:],
