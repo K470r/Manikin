@@ -21,6 +21,7 @@ def grande(img, pal=sera.PAL_A): return Image.fromarray(lut(pal)[img]).resize((F
 vieja = np.array(Image.open(io.BytesIO(subprocess.run(
     ["git", "-C", ROOT, "show", "6fd9883:res/sprite/sera.png"], capture_output=True, check=True).stdout)))
 nombres = [a[0] for a in sera.ANIMS]
+VIEJOS = set(nombres[:33])   # las animaciones que ya existían en el commit 6fd9883
 def cuadro_viejo(nombre, k):
     r = nombres.index(nombre)
     return vieja[r * FH:(r + 1) * FH, k * FW:(k + 1) * FW]
@@ -32,7 +33,8 @@ FILAS = [
     ("APUNTA", [("APUNTA", 0), ("APUNTA_DIAG_ARR", 0), ("APUNTA_ARRIBA", 0), ("APUNTA_DIAG_ABA", 0),
                 ("CORRE_APUNTA", 3)]),
     ("AGACHADA", [("AGACHADO", 0), ("AGACHADO_APUNTA", 0)]),
-    ("SALTO", [("DESPEGA", 1), ("SUBE", 0), ("SUBE", 2), ("CAE", 0), ("CAE", 2), ("ATERRIZA_SUAVE", 0)]),
+    ("SALTO (sentada)", [("DESPEGA", 1), ("SUBE", 0), ("SUBE", 2), ("CAE", 0), ("CAE", 2), ("ATERRIZA_SUAVE", 0)]),
+    ("SALTO GIRATORIO", [("SALTO_GIRO", k) for k in range(8)]),
 ]
 
 def render(nombre, k):
@@ -59,7 +61,7 @@ def colores():
     return out
 
 def hoja():
-    ancho = 150 + FW * Z + 30 + 6 * FW * Z
+    ancho = 150 + FW * Z + 30 + 8 * FW * Z
     alto = 40 + (len(FILAS) + 1) * (FH * Z + 20)
     im = Image.new("RGB", (ancho, alto), FONDO)
     d = ImageDraw.Draw(im)
@@ -68,7 +70,8 @@ def hoja():
     y = 40
     for rot, cuadros in FILAS:
         d.text((10, y + FH * Z // 2), rot, fill=(230, 230, 230))
-        im.paste(grande(cuadro_viejo(*cuadros[0])), (150, y))
+        if cuadros[0][0] in VIEJOS: im.paste(grande(cuadro_viejo(*cuadros[0])), (150, y))
+        else: d.text((160, y + FH * Z // 2), "(nuevo)", fill=(150, 160, 170))
         for i, (n, k) in enumerate(cuadros):
             im.paste(grande(render(n, k)), (150 + FW * Z + 30 + i * FW * Z, y))
         y += FH * Z + 20
@@ -83,7 +86,7 @@ def gif():
     for nombre, vueltas in (("QUIETO", 2), ("ARRANCA", 1), ("CAMINA", 2), ("CORRE", 2), ("FRENA", 1),
                             ("QUIETO", 1), ("APUNTA", 1), ("APUNTA_DIAG_ARR", 1), ("APUNTA_ARRIBA", 1),
                             ("AGACHADO", 1), ("AGACHADO_APUNTA", 1), ("DESPEGA", 1), ("SUBE", 1), ("CAE", 1),
-                            ("ATERRIZA_SUAVE", 1)):
+                            ("ATERRIZA_SUAVE", 1), ("SALTO_GIRO", 3)):
         _, fn, n, esperas, _ = sera.ANIMS[nombres.index(nombre)]
         for _ in range(vueltas):
             for k in range(n):
