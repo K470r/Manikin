@@ -31,8 +31,10 @@ lo que encuentra: tecnología humana abandonada y piezas arrancadas a los invaso
 Del género se toman ideas (correr, saltar, apuntar en ocho direcciones, agacharse, mejoras que
 abren caminos). Cada mecánica se describe primero aquí, en palabras propias: qué hace y cómo se
 siente al jugarla. Después se programa desde esa descripción, con funciones, valores y tablas
-propios, afinados probando. No se traducen funciones del decomp de Super Metroid ni se copian sus
-constantes, tablas o estructuras.
+propios, afinados probando en el emulador. Se puede leer el decomp de Super Metroid para
+entender cómo funciona una mecánica (aclaración de Edwin, 16 dic), pero las funciones de Manikin
+se escriben desde cero con estructura propia: no se traducen línea a línea ni se copian sus
+tablas, constantes o estructuras.
 
 ## Pilares
 

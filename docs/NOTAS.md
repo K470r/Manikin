@@ -39,3 +39,4 @@
 - 15:44: a Edwin no le gustó el aspecto de este maniquí; pasará una referencia. El sprite actual queda como provisional
   hasta entonces (no rehacer el dibujo antes). Regla de mecánicas anotada en DISENO.md: descripción propia primero,
   código y valores propios después; nada traducido ni copiado del decomp.
+- 16:14: Edwin aclaró que se puede leer el decomp para entender una mecánica; el código, las tablas y los valores de Manikin se escriben desde cero y se afinan probando.
