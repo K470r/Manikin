@@ -428,7 +428,7 @@ def chispa_pared(img, p, capa):
 def barrida(k):
     # de panza y de cabeza hacia adelante, piernas estiradas atrás, rayas de velocidad
     return pose(hip_h=7 + 0.5 * k, lean=64, fthigh=-78, fknee=-30, bthigh=-72, bknee=-50, farm=100, felb=-10,
-                barm=130, belb=10, head=-60, fx=-3, fpie=170, bpie=170, extra=(rayas,))
+                barm=100, belb=0, head=-60, fx=-3, fpie=170, bpie=170, extra=(rayas,))
 
 def rayas(img, p, capa):
     if capa != "atras": return
@@ -437,7 +437,11 @@ def rayas(img, p, capa):
             pixel(img, x, y, c)
 
 def bola(k):
-    # esfera cerrada: placas crema alrededor, engranajes grises a la vista y el núcleo cian; gira con k
+    import sera3d                               # desde el 16 dic la esfera también es 3D (sera3d.esfera)
+    return sera3d.esfera(k)
+
+def bola2d(k):
+    # esfera cerrada (dibujo 2D anterior): placas crema alrededor, engranajes grises a la vista y el núcleo cian; gira con k
     img = np.zeros((FH, FW), np.uint8)
     r = 7.0 * S
     cx, cy = OX + 0.0, OY + 1 - r
@@ -620,7 +624,7 @@ def build():
             fila.append((int(round(bx - OX)), int(round(by - OY))))
         bocas.append(fila)
     _png(sheet, PAL_A, os.path.join(ROOT, "res/sprite/sera.png"))
-    dron = dron_hoja()
+    dron = sera3d.dron_hoja()                   # la cabeza dron con el mismo casco 3D
     _png(dron, PAL_A, os.path.join(ROOT, "res/sprite/dron.png"))
     # vista previa: paleta A y paleta B una debajo de la otra, con el nombre de cada fila
     os.makedirs(os.path.join(ROOT, "docs/img"), exist_ok=True)

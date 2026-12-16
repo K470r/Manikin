@@ -71,7 +71,7 @@ class Pieza:
         n = _n(sum(k * a for k, a in zip(n_local, self.ax)))
         self.planos.append((n, n @ self.c + off))
 
-    def golpe(self):
+    def golpe(self, PX=PX, PY=PY):
         """Profundidad visible (o -inf) y la normal de la cara que se ve, para cada muestra."""
         hi = np.full(PX.shape, np.inf); lo = np.full(PX.shape, -np.inf)
         ok = np.ones(PX.shape, bool)
@@ -165,6 +165,23 @@ def boca_canon(pz, loc, nrm):
 
 
 # --- maniquí -------------------------------------------------------------------------------------------------------
+def cabeza(hc, ang, giro, escala=1.0, grupo="cabeza"):
+    """Casco facetado: caja alta con biseles grandes y mentón más angosto; visor cian adelante.
+    ang inclina el casco en el plano de la pantalla (grados, + hacia adelante), giro lo vuelve hacia la cámara."""
+    a = math.radians(ang)
+    hup = _n(np.array([math.sin(a), -math.cos(a), 0.0]))
+    hf0 = np.array([-hup[1], hup[0], 0.0])
+    g = math.radians(giro)
+    hf = math.cos(g) * hf0 + math.sin(g) * np.array([0.0, 0.0, 1.0])
+    e = escala
+    cab = bloque(np.asarray(hc, np.float64), hup, hf, 5.0 * e, 3.5 * e, 3.9 * e, CARCASA, grupo, bv=1.6 * e,
+                 dibujo=(visor,))
+    for lado in (1, -1):
+        cab.plano_local((-0.35, 0.0, 0.94 * lado), (3.5 * 0.94 - 0.1) * e)
+    cab.plano_local((-0.4, 0.92, 0.0), (3.9 * 0.92 - 0.3) * e)
+    return cab
+
+
 def armar(p):
     """Lista de piezas para una pose de sera.pose()."""
     fr = p["frente"]
@@ -198,16 +215,9 @@ def armar(p):
     # cabeza facetada: caja alta con biseles grandes, girada hacia la cámara según giro; visor cian adelante
     if p["con_cabeza"]:
         hc = p3(p["head"], 0)
-        a = math.radians(p["lean_cabeza"] * 0.6 + p.get("rot", 0))
-        hup = np.array([math.sin(a) * 0.0 - math.sin(a), -math.cos(a), 0.0])
-        hup = _n(np.array([math.sin(a), -math.cos(a), 0.0]))
-        hf0 = np.array([-hup[1], hup[0], 0.0])
-        g = math.radians(YAW + (90 - YAW) * max(p["giro"], fr))
-        hf = math.cos(g) * hf0 + math.sin(g) * lat0
-        cab = bloque(hc, hup, hf, 5.0, 3.5, 3.9, CARCASA, "cabeza", bv=1.6, dibujo=(visor,))
-        for lado in (1, -1):                                              # mentón un poco más angosto
-            cab.plano_local((-0.35, 0.0, 0.94 * lado), 3.5 * 0.94 - 0.1)
-        cab.plano_local((-0.4, 0.92, 0.0), 3.9 * 0.92 - 0.3)              # cara que baja hacia el mentón
+        a = p["lean_cabeza"] * 0.6 + p.get("rot", 0)
+        g = YAW + (90 - YAW) * max(p["giro"], fr)
+        cab = cabeza(hc, a, g)
         P.append(cab)
     else:
         P.append(articulacion(neck + up * 2.2, 1.9, "cuello"))
@@ -264,13 +274,20 @@ def _tono(rampa, s, atras):
 
 def render(p):
     """Imagen de FHxFW con índices de paleta (0 = transparente)."""
-    piezas = armar(p)
+    return render_piezas(armar(p), FW, FH)
+
+
+def render_piezas(piezas, W, H):
+    """Rasteriza piezas en un cuadro de W x H (índices de paleta, 0 = transparente)."""
+    ys, xs = np.mgrid[0:H * SS, 0:W * SS].astype(np.float64)
+    PX = (xs + 0.5) / SS
+    PY = (ys + 0.5) / SS
     zbuf = np.full(PX.shape, -np.inf)
     col = np.zeros(PX.shape, np.uint8)
     gid = np.full(PX.shape, -1, np.int32)
     grupos = {}
     for pz in piezas:
-        z, nrm = pz.golpe()
+        z, nrm = pz.golpe(PX, PY)
         m = z > zbuf
         if not m.any(): continue
         s = np.clip(nrm @ LUZ, 0, 1) * 0.85 + 0.15
@@ -286,7 +303,6 @@ def render(p):
         g = grupos.setdefault(pz.grupo, len(grupos))
         gid = np.where(m, g, gid)
     # bajar a 1x: color que más se repite en cada bloque (si al menos la mitad del bloque tiene cuerpo)
-    H, W = FH, FW
     bc = col.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, SS * SS)
     bz = zbuf.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, SS * SS)
     bg = gid.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, SS * SS)
@@ -344,3 +360,82 @@ def dibujar(p, contorno="defecto"):
         o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
         img[o & ~m] = contorno
     return img
+
+
+# --- cabeza dron (16x16) --------------------------------------------------------------------------------------------
+DW = 16
+
+
+def dron(ang, llama=0, enganche=False, escala=1.1, contorno="defecto"):
+    """La cabeza sola como dron: el mismo casco facetado, un poco más grande, con el conector del cuello abajo.
+    ang gira todo en el plano de la pantalla (para la vuelta en el aire); llama 1 o 2 dibuja el propulsor."""
+    if contorno == "defecto":
+        contorno = CONTORNO
+    c = np.array([8.0, 7.6, 0.0])
+    cab = cabeza(c, ang, YAW, escala)
+    a = math.radians(ang)
+    abajo = np.array([-math.sin(a), math.cos(a), 0.0])
+    cuello = articulacion(c + abajo * 5.6 * escala, 1.35, "cuello")
+    img = np.zeros((DW, DW), np.uint8)
+    yy, xx = np.mgrid[0:DW, 0:DW] + 0.5
+    if llama:   # propulsor detrás (a la izquierda cuando mira a la derecha)
+        for x, r, col in ((3.0, 1.6, CY_L), (1.7, 1.2, CY), (0.7, 0.8, CY_D)):
+            img[np.hypot(xx - x, yy - (10.0 + (llama - 1) * 0.6)) < r] = col
+    cuerpo = render_piezas([cab, cuello], DW, DW)
+    img[cuerpo > 0] = cuerpo[cuerpo > 0]
+    if enganche:  # luz del cable hacia abajo
+        img[14:16, 7:9] = CY_L
+    if contorno:
+        m = img > 0
+        o = np.zeros_like(m)
+        o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+        img[o & ~m] = contorno
+    return img
+
+
+def dron_hoja():
+    """Los 7 cuadros de res/sprite/dron.png: propulsor (2), vuelta (90, 180, 270), quieta y enganchada."""
+    cuadros = [dron(0, 1), dron(0, 2), dron(90), dron(180), dron(270), dron(0), dron(0, 0, True)]
+    return np.concatenate(cuadros, axis=1)
+
+
+# --- esfera ---------------------------------------------------------------------------------------------------------
+def _rot(v, rx, ry):
+    """Gira un vector rx grados alrededor del eje x y luego ry alrededor del eje y."""
+    a, b = math.radians(rx), math.radians(ry)
+    x, y, z = v
+    y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+    x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+    return np.array([x, y, z])
+
+
+def esfera(k, contorno="defecto"):
+    """SERA cerrada en esfera: ocho placas de carcasa en anillo (anchas y angostas alternadas) alrededor de un centro
+    negro con el núcleo cian; el anillo está un poco girado hacia la cámara. Rueda 22.5° por cuadro (4 cuadros = un
+    cuarto de vuelta, que es lo que tarda el dibujo en repetirse)."""
+    if contorno == "defecto":
+        contorno = CONTORNO
+    R = 7.0 * S
+    c = np.array([OX + 0.0, OY + 1 - R, 0.0])
+    TX, TY = -18.0, 30.0                       # inclinación del anillo: se ve un poco desde arriba y de costado
+    eje = _rot([0, 0, 1.0], TX, TY)
+    P = []
+    for i in range(8):
+        th = math.radians(45 * i + 22.5 * k)
+        rad = _rot([math.cos(th), math.sin(th), 0.0], TX, TY)
+        tan = _rot([-math.sin(th), math.cos(th), 0.0], TX, TY)
+        ancha = i % 2 == 0
+        a = (R * math.sin(math.radians(22.5)) + (0.9 if ancha else -0.6)) - 0.35
+        P.append(Pieza(c + rad * (R - 1.7), tan, rad, eje, a, 1.7, R * 0.62 if ancha else R * 0.5,
+                       0.9, CARCASA, "placa%d" % i))
+    P.append(Pieza(c, _rot([1.0, 0, 0], TX, TY), _rot([0, 1.0, 0], TX, TY), eje, R - 2.6, R - 2.6, R * 0.55,
+                   (R - 2.6) * 0.6, NEGRO, "centro"))
+    P.append(Pieza(c + eje * R * 0.5, _rot([1.0, 0, 0], TX, TY), _rot([0, 1.0, 0], TX, TY), eje, 2.0, 2.0, 0.6, 0.9,
+                   (CORE, CORE, CY_L, CY_L), "nucleo"))
+    img = render_piezas(P, FW, FH)
+    if contorno:
+        m = img > 0
+        o = np.zeros_like(m)
+        o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+        img[o & ~m] = contorno
+    return img, (0, int(round(c[1] - OY - 1)))
