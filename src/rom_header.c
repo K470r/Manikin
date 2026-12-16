@@ -5,6 +5,9 @@
  * src/. Edit the strings for your game. The SRAM fields below enable a 64 Kbit
  * battery-backed save; remove them (set to no-SRAM defaults) if you don't save.
  *
+ * "SEGA SSF": los emuladores y las flash carts activan el mapeador SSF2 (bancos
+ * de 512 KB en $A130F3-$A130FF, hasta 16 MB). Ver docs/DISENO.md.
+ *
  * ROM end: SGDK's own template ships 0x000FFFFF (1 MB) whatever the real size.
  * Set it to (file size - 1) once the ROM exists — `sizebnd` pads to 128 KB
  * steps, so re-check whenever content crosses a boundary. Run
@@ -16,7 +19,7 @@
 
 __attribute__((externally_visible))
 const ROMHeader rom_header = {
-    "SEGA MEGA DRIVE ",                                 /* console (16)          */
+    "SEGA SSF        ",                                 /* consola: SSF = mapeador SSF2 de 16 MB  */
     "(C)K470R 2026.DE",                                 /* copyright (16)        */
     "SERA - MANIKIN                                  ", /* title JP  (48)        */
     "SERA - MANIKIN                                  ", /* title INTL(48)        */

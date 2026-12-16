@@ -17,13 +17,16 @@ if [ ! -f $TP/SGDK/makefile.gen ]; then
   git clone -q https://github.com/Stephane-D/SGDK $TP/SGDK && git -C $TP/SGDK checkout -q ee6870a6010b1e341ca36078f581a68a26c9a543
 fi
 G=$TP/SGDK
-if [ ! -f $G/.manikin_lib ]; then
+# Cartucho de hasta 16 MB con mapeador SSF2 (bancos de 512 KB en $A130F3-$A130FF): SGDK cambia de banco solo al
+# leer datos "far" si ENABLE_BANK_SWITCH vale 1. Ver docs/DISENO.md, "Cartucho y mapeador".
+sed -i 's/^#define ENABLE_BANK_SWITCH .*/#define ENABLE_BANK_SWITCH      1/' $G/inc/config.h
+if [ ! -f $G/.manikin_lib_ssf ]; then
   (cd $G/tools/sjasm/src && make -s && cp sjasm $G/bin/sjasm)
   (cd $G/tools/bintos && gcc -O2 -o bintos src/*.c && cp bintos $G/bin/bintos)
   for t in as ld nm ar objcopy ranlib; do ln -sf $TP/bin/m68k-elf-$t $G/bin/$t; done
   rm -rf $G/out/release
   (cd $G && PATH="$G/bin:$PATH" make -s -f makelib.gen PREFIX=m68k-elf- release)
-  touch $G/.manikin_lib
+  touch $G/.manikin_lib_ssf
 fi
 if [ ! -f $TP/genesis_plus_gx_libretro.so ]; then
   [ -d $TP/gpgx ] || { git clone -q https://github.com/libretro/Genesis-Plus-GX $TP/gpgx && \

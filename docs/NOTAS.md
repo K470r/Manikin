@@ -203,3 +203,24 @@ cian de las hojas de Edwin.
   el índice 0; el agua cambia PAL0 y PAL1 con una interrupción por línea (SERA en PAL2 no cambia).
   Cuidado: `MAP_scrollTo` en modo HSCROLL_LINE manda su propia tabla por DMA_QUEUE y pisa la nuestra si va después;
   `VDP_drawText` escribe por CPU y choca con la interrupción por línea (envolver el HUD con SYS_disableInts).
+
+## 2026-12-16 — Sala de recarga, líquidos, motor de fondos, mapa con caminos y estilo realista
+
+- El juego arranca en `SALA_RECARGA` (estación de recarga de la tienda) con una entrada: SERA apagada se dobla y
+  despierta (`INTRO_T`). Salas: RECARGA, PRUEBA (mecánicas), LIQUIDOS (agua y magma; Lastre y Refrigerante son las
+  mejoras que quitan el freno). El menú de prueba tiene filas nuevas: SALA, LASTRE y REFRIG (`MI_TOTAL` 21).
+- Motor de fondos (`src/fondo.c`): plano B por bandas con su velocidad, línea del agua por H-int, ciclos de color
+  de la sala. El HUD va en PAL3 y se carga una vez.
+- Mapa: Edwin aprobó el recorrido principal; `tools/mundo/mapa_mundo.py` dibuja caminos alternativos (verde) y
+  secretos (rosa); cada paso se abre con una mejora. 442 pantallas.
+- Pruebas: `tests/escenas.py` primero pasa a la sala de prueba por el menú y espera 30 cuadros (cambiar de sala
+  recarga gráficos y se come el START siguiente). La lista de `run_headless_emulator_test.sh` usa "rebote" (la escena
+  "pared" ya no existe).
+- Mapeador SSF2: cabecera `SEGA SSF` y SGDK con `ENABLE_BANK_SWITCH 1` (setup.sh lo pone y recompila la librería;
+  marca `.manikin_lib_ssf`). Todas las pruebas pasan con la ROM así.
+- Estilo realista (`tools/realista/`): `trazador.py` (rayos con grupos de 10 objetos para ir rápido: el centro
+  comercial tarda ~80 s), `relieve.py`, `materiales.py`, `ruido.py`, `conv.py`, una `zona_*.py` por zona y
+  `muestra.py` (hoja y GIF; `--cache` reusa /tmp/zN*.npy). Lecciones: la Genesis no tiene detalle por debajo del
+  primer nivel de brillo (1/7), así que las sombras con textura deben quedar arriba de ese nivel; dos paletas sin
+  colores en común dejan costuras de tile en las zonas lisas (por eso el núcleo común); copiar el tile más parecido
+  deja escalones, mejor redibujar el promedio del grupo con trama.

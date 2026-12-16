@@ -67,7 +67,7 @@ python3 "$ROOT/tests/check_emblema.py" "$ART/frame_"                            
 
 # 7. Cada mecánica de SERA, una escena por arranque: hoja de capturas rotuladas y GIF (tests/escenas.py).
 python3 "$ROOT/tests/escenas.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/escenas"
-for e in mover apuntar pared overclock tuneles dron cable dano guardia; do
+for e in mover apuntar rebote overclock tuneles dron cable dano guardia; do
   mapfile -t fs < <(ls "$ART/escenas/${e}_"*.ppm | sort -t_ -k2 -n)
   python3 "$ROOT/tests/check_frames.py" "${fs[0]}" "${fs[-1]}" >/dev/null || { echo "FAIL: escena $e"; exit 1; }
 done

@@ -205,16 +205,44 @@ un esquema y se dibuja al construirla.
 
 - **Mapa en ROM:** cada pantalla son 20×14 metatiles = 280 bytes, más ~64 bytes de objetos
   (puertas, enemigos, mejoras). 442 pantallas ≈ **148 KB**. El mapa no es el límite.
-- **Arte por zona:** un tileset de sala (plano A, ≤ 640 tiles = 20 KB) y uno o dos fondos
-  (plano B, ≤ 480 tiles = 15 KB) por zona, más tiles animados: ≈ 40–60 KB por zona,
-  ≈ 0,5 MB para las 9.
-- **Total estimado:** 2 a 3 MB con música, sprites de enemigos y escenas precalculadas, así que
-  el **cartucho estándar de 4 MB** alcanza sin mapeador. Una zona podría crecer a 60–80
-  pantallas sin problema de ROM; el límite real es el tiempo de diseñar cada sala.
+- **Arte por zona (estilo realista):** cada sala trae su propio juego de tiles precalculado (plano A ≤ 640
+  tiles = 20 KB) y su fondo (plano B ≤ 640 tiles = 20 KB), más tiles animados y escenas. Con varias salas
+  distintas por zona, ≈ 0,5 a 1 MB por zona sin comprimir, ≈ 5 a 9 MB para las 9.
+- **Total estimado:** 8 a 12 MB con música, sprites de enemigos, escenas precalculadas y tiles animados grandes.
+  Cabe en el cartucho de **16 MB con el mapeador SSF2** (ver Cartucho y mapeador).
 - **Una sala** puede medir hasta 16 pantallas de ancho o de alto (el plano de 64×32 tiles se
   redibuja por columnas y filas al avanzar la cámara).
 
-## Fondos por zona [propuesta, ejemplos para aprobar]
+## Cartucho y mapeador [decidido por Edwin, 16 dic]
+
+- Hasta **16 MB** con el mapeador **SSF2** (el de Super Street Fighter II, que leen los emuladores y las flash
+  carts): la ROM se ve en 8 ventanas de 512 KB; las ventanas 1 a 7 ($080000–$3FFFFF) se eligen escribiendo el
+  número de banco en $A130F3, $A130F5 … $A130FF. La ventana 0 (código, tablas y lo que se usa siempre) no cambia.
+- En el proyecto: la cabecera dice `SEGA SSF` (src/rom_header.c) y `tools/setup/setup.sh` compila SGDK con
+  `ENABLE_BANK_SWITCH 1`, así SGDK cambia de banco solo al leer datos marcados como "far" (`FAR()` /
+  `SYS_getFarData`). Regla: un bloque de datos no cruza un borde de 512 KB, y lo que se lee en cada cuadro
+  (mapa de la sala, tiles de la sala actual) se copia a RAM o VRAM al entrar a la sala, no se lee del banco a
+  cada rato.
+- La SRAM de las partidas está en $200000 y el mapeador la muestra con $A130F1 (como SGDK ya hace).
+
+## Estilo realista precalculado [muestra para aprobar]
+
+![Muestra del estilo realista](img/estilo_realista.png)
+
+Edwin rechazó los fondos de la primera propuesta por infantiles y pidió un juego "realista" a nivel SNES o mejor.
+El arte de salas y fondos se hace en el PC con `tools/realista/` y se convierte a la Genesis:
+- **Render:** trazador de rayos en numpy (cajas y cilindros, materiales con relieve, luces con sombra, reflejo
+  del piso, niebla) para lo construido (centro comercial, ciudad, base, nave), y relieve 2,5D (alturas sombreadas,
+  roca fracturada por caras) para lo natural (selva, cuevas, magma).
+- **Conversión:** dos paletas de 15 colores por sala con un núcleo de 6 tonos en común (los dos planos las
+  comparten; cada tile elige la suya mirando a sus vecinos), trama ordenada 4×4, y tiles agrupados hasta caber en
+  el presupuesto (cada grupo se dibuja de nuevo con el promedio de sus tiles). PAL2 queda para SERA y PAL3 para
+  objetos y HUD.
+- **Trucos de cielo y agua:** los cielos se repiten cada 128 px para gastar pocos tiles; los degradados largos se
+  harán con cambios de color por línea (H-int) en vez de tiles.
+- Muestras: `docs/img/realista_comercial.gif`, `realista_ciudad.gif`, `realista_cuevas.gif` (paralaje).
+
+## Fondos por zona [primera propuesta, rechazada por Edwin: se rehacen con el estilo realista]
 
 ![Fondos de las 9 zonas](img/fondos_zonas.png)
 
@@ -291,7 +319,7 @@ sala (no dependen de la paleta de la sala).
 | Bloque | Tamaño |
 |---|---|
 | Tiles de la sala (plano A) | 20 KB (640 tiles) |
-| Tiles del fondo (plano B) | 15 KB (480 tiles) + tiles animados |
+| Tiles del fondo (plano B) | 20 KB (640 tiles) + tiles animados |
 | Sprites (SERA + enemigos + disparos) | 12 KB (≈384 tiles, el motor de sprites de SGDK) |
 | Mapas de los planos A, B y WINDOW | 3 × 4 KB (64×32) |
 | Tabla de sprites + H-scroll | ≈2 KB |
@@ -337,5 +365,6 @@ línea cuando haya enemigos.
 - ~~Aspecto del cuerpo~~ Resuelta con los dibujos de Edwin (ver Premisa).
 - ~~Nombre~~ Resuelta: el juego se llama SERA - Manikin. ¿El cuerpo tiene nombre de modelo?
 - ¿Textos del juego en español, en inglés o en ambos?
-- ¿Cartucho estándar (hasta 4 MB) o mapeador grande? Propuesta: 4 MB alcanzan (ver Tamaño de los niveles).
-- ¿Aprobados el mapa del mundo y los fondos de ejemplo?
+- ~~¿Cartucho estándar o mapeador grande?~~ Resuelta: hasta 16 MB con SSF2 (ver Cartucho y mapeador).
+- ~~¿Aprobado el mapa del mundo?~~ Sí (16 dic), con caminos alternativos y secretos.
+- ¿Aprobado el estilo realista de la muestra (centro comercial, ciudad, cuevas)?

@@ -17,8 +17,8 @@ G = 150        # primer cuadro en que el juego ya corre tras pulsar START en el 
 
 # filas del menú de prueba (src/main.c, enum MI_*)
 MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guardia=6, rastreador=7, paleta=8,
-          energia=9, defecto=16, ir=17)
-MI_TOTAL = 18
+          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20)
+MI_TOTAL = 21
 LUGAR = dict(inicio=0, columnas=1, tuneles=2, toma=3)
 TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretado) hasta que toca el piso
 
@@ -26,6 +26,8 @@ TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretad
 class Escena:
     def __init__(self, nombre):
         self.nombre, self.t, self.ord, self.fotos = nombre, G, [], []
+        # el juego arranca en la sala de recarga (con su entrada); las mecánicas se prueban en la sala de prueba
+        self.menu(sala=1).nada(30)     # cambiar de sala recarga los gráficos
 
     def pulsa(self, boton, n=2, espera=0):
         self.ord.append(f"{self.t}-{self.t + n - 1}:{boton}")
