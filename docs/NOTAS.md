@@ -170,3 +170,16 @@ cian de las hojas de Edwin.
 - Pruebas en `tests/test_core.c` (rebote, casi a la vez, demasiado separados, sin girar, sin la mejora) y escenas
   "rebote" (zigzag entre las columnas; los tiempos se midieron con el núcleo en el PC, 10 cuadros entre paredes) y
   "sin_giro".
+
+## 2026-12-16 — Contorno gris aprobado; esfera y cabeza dron en 3D
+
+- Edwin eligió el contorno gris (G2), el que ya llevaba la ROM.
+- `sera3d.render_piezas(piezas, W, H)` rasteriza cualquier lista de piezas en un cuadro de cualquier tamaño;
+  `render(p)` la usa para el cuerpo. `sera3d.cabeza()` arma el casco facetado y lo usan el cuerpo y el dron.
+- Cabeza dron (`sera3d.dron`, `dron_hoja`): el mismo casco a 1.1x en 16x16, con la unión negra del cuello abajo,
+  propulsor 2D atrás y la luz del cable al engancharse. Mismos 7 cuadros que antes en res/sprite/dron.png.
+- Esfera (`sera3d.esfera`, la usa `sera.bola`): ocho placas de carcasa en anillo, anchas y angostas alternadas, sobre
+  un centro negro con el núcleo cian; el anillo se inclina hacia la cámara. Rueda 22.5° por cuadro: con placas
+  alternadas el dibujo se repite cada 90°, así que los 4 cuadros dan una vuelta continua. El 2D quedó en `bola2d`.
+- Barrida: los dos brazos van adelante (el de atrás asomaba por encima de la cabeza).
+- La hoja de estilo suma esfera, barrida, overclock, golpe, apagada, cable y riel, y la cabeza dron x6.

@@ -36,11 +36,15 @@ FILAS = [
     ("AGACHADA", [("AGACHADO", 0), ("AGACHADO_APUNTA", 0)]),
     ("SALTO (sentada)", [("DESPEGA", 1), ("SUBE", 0), ("SUBE", 2), ("CAE", 0), ("CAE", 2), ("ATERRIZA_SUAVE", 0)]),
     ("SALTO GIRATORIO", [("SALTO_GIRO", k) for k in range(8)]),
+    ("ESFERA", [("BOLA", k) for k in range(4)]),
+    ("BARRIDA, OVERCLOCK,\nGOLPE, APAGADA", [("BARRIDA", 0), ("DASH", 0), ("GOLPE", 0), ("APAGADO", 0), ("APAGADO", 1)]),
+    ("CABLE Y RIEL", [("DESACOPLE", 1), ("INERTE", 0), ("DEFENSA", 0), ("ASCENSO", 0), ("COLGADO", 0)]),
 ]
 
 def render(nombre, k):
     fn = sera.ANIMS[nombres.index(nombre)][1]
-    return sera3d.dibujar(fn(k))
+    p = fn(k)
+    return p[0] if isinstance(p, tuple) else sera3d.dibujar(p)
 
 def colores():
     """Misma pose con la carcasa en otros colores: solo cambian CAR0, CR_D, CR y CR_L."""
@@ -79,7 +83,7 @@ def contornos(d, im, y):
 
 def hoja():
     ancho = 150 + FW * Z + 30 + 8 * FW * Z
-    alto = 40 + (len(FILAS) + 3) * (FH * Z + 20)
+    alto = 40 + (len(FILAS) + 3) * (FH * Z + 20) + 116
     im = Image.new("RGB", (ancho, alto), FONDO)
     d = ImageDraw.Draw(im)
     d.text((10, 10), "SERA - Manikin: estilo maniqui articulado (x3). Izquierda: el SERA anterior en la misma pose.",
@@ -92,6 +96,13 @@ def hoja():
         for i, (n, k) in enumerate(cuadros):
             im.paste(grande(render(n, k)), (150 + FW * Z + 30 + i * FW * Z, y))
         y += FH * Z + 20
+    # cabeza dron (16x16), ampliada al doble que el resto para que se vea
+    d.text((10, y + 30), "CABEZA DRON\n(16x16, x6)", fill=(230, 230, 230))
+    dron = sera3d.dron_hoja()
+    for i in range(dron.shape[1] // 16):
+        c = Image.fromarray(lut(sera.PAL_A)[dron[:, i * 16:(i + 1) * 16]]).resize((96, 96), Image.NEAREST)
+        im.paste(c, (150 + FW * Z + 30 + i * 110, y))
+    y += 96 + 20
     y = contornos(d, im, y)
     d.text((10, y + FH * Z // 2), "COLORES DE\nCARCASA\n(paleta)", fill=(230, 230, 230))
     for i, (nom, g) in enumerate(colores()):
@@ -104,12 +115,12 @@ def gif():
     for nombre, vueltas in (("QUIETO", 2), ("ARRANCA", 1), ("CAMINA", 2), ("CORRE", 2), ("FRENA", 1),
                             ("QUIETO", 1), ("APUNTA", 1), ("APUNTA_DIAG_ARR", 1), ("APUNTA_ARRIBA", 1),
                             ("AGACHADO", 1), ("AGACHADO_APUNTA", 1), ("DESPEGA", 1), ("SUBE", 1), ("CAE", 1),
-                            ("ATERRIZA_SUAVE", 1), ("SALTO_GIRO", 3)):
+                            ("ATERRIZA_SUAVE", 1), ("SALTO_GIRO", 3), ("BARRIDA", 3), ("BOLA", 4)):
         _, fn, n, esperas, _ = sera.ANIMS[nombres.index(nombre)]
         for _ in range(vueltas):
             for k in range(n):
                 fr = Image.new("RGB", (FW * Z + 20, FH * Z + 34), FONDO)
-                fr.paste(grande(sera3d.dibujar(fn(k))), (10, 24))
+                fr.paste(grande(render(nombre, k)), (10, 24))
                 ImageDraw.Draw(fr).text((8, 6), nombre.replace("_", " "), fill=(255, 230, 120))
                 cuadros.append(fr)
                 tiempos.append(max(20, round((esperas[k] if n > 1 else 30) * 1000 / 60)))
