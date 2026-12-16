@@ -4,7 +4,7 @@
 Genera:
   res/gfx/sala_prueba.png   sala de prueba (plano A), 1280x512, 16 colores (PAL0)
   res/gfx/ciudad.png        fondo de ciudad (plano B), 512x256, 16 colores (PAL1)
-  res/sprite/sera.png       SERA en el maniquí, 32x48 por cuadro: fila 0 quieto, 1 camina, 2 salta (PAL2)
+  res/sprite/sera.png       SERA (lo dibuja tools/art/sera.py; ver ahí las animaciones)
   res/sprite/chispa.png     disparo Chispa, 8x8, 4 cuadros (PAL2)
   src/core/sala_prueba_col.c  mapa de colisión (1 byte por tile 8x8)
   inc/paletas_gen.h         las 3 paletas en formato de la Genesis (0BGR, 3 bits por canal)
@@ -13,6 +13,7 @@ Uso: python3 tools/art/gen_provisional.py   (desde la raíz del repo)
 """
 import os, numpy as np
 from PIL import Image, ImageDraw
+import sys; sys.path.insert(0, os.path.dirname(__file__)); import sera
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 L = [0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF]   # niveles reales de la Genesis
@@ -25,9 +26,7 @@ PAL0 = [g(0,0,1), g(0,0,1), g(1,1,2), g(2,2,3), g(4,4,5), g(4,3,3), g(5,5,4), g(
         g(1,2,2), g(3,3,4), g(5,5,6), g(1,4,4), g(7,2,5), g(2,6,7), g(2,1,2), g(7,7,7)]   # sala
 PAL1 = [g(0,0,1), g(0,0,1), g(1,0,2), g(3,1,3), g(5,2,2), g(0,0,0), g(1,1,1), g(1,1,2),
         g(6,5,2), g(7,6,3), g(2,6,3), g(3,7,4), g(2,2,3), g(4,4,4), g(6,3,6), g(7,7,7)]   # ciudad + texto
-PAL2 = [g(0,0,0), g(1,1,1), g(4,4,4), g(6,6,5), g(7,7,7), g(2,2,3), g(4,4,5), g(0,3,6),
-        g(3,7,7), g(6,5,0), g(7,4,0), g(4,1,6), g(3,6,2), g(5,1,1), g(2,1,0), g(7,7,7)]   # SERA (fijos)
-# PAL2: 9 amarillo obra, 10 naranja seguridad, 11 violeta alienígena, 12 verde alienígena: reservados a las mejoras
+# PAL2 (SERA) la define tools/art/sera.py
 
 def save_png(arr, pal, path):
     im = Image.fromarray(arr.astype(np.uint8), "P")
@@ -129,56 +128,14 @@ while x < cw:                                     # edificios
     x += bw + int(rng.integers(0, 8))
 save_png(c, PAL1, "res/gfx/ciudad.png")
 
-# --- SERA (sprite 32x48) ------------------------------------------------------------------------------------------
-def maniqui(fase, salto=0):
-    """fase: ángulo del paso (-1..1); salto: 0 suelo, 1 subiendo, 2 cayendo."""
-    im = Image.new("P", (32, 48), 0)
-    d = ImageDraw.Draw(im)
-    bob = 0 if salto else int(abs(fase) < 0.3)
-    hx, hy = 16, 7 + bob
-    sa = fase * 7; sb = -fase * 7                  # vaivén de brazos y piernas
-    if salto == 1: sa, sb = -6, 5
-    if salto == 2: sa, sb = 5, -3
-    hipy = 30 + bob
-    # pierna de atrás y brazo de atrás (más oscuros)
-    d.line([(15, hipy), (15 + sb * 0.6, hipy + 8), (15 + sb, 46 - (3 if salto == 1 else 0))], fill=2, width=4)
-    d.line([(13, 16 + bob), (13 - sa * 0.6, 23 + bob), (13 - sa, 29 + bob)], fill=2, width=3)
-    # torso
-    d.polygon([(10, 15 + bob), (22, 15 + bob), (20, 28 + bob), (12, 28 + bob)], fill=3)
-    d.polygon([(12, 28 + bob), (20, 28 + bob), (20, hipy + 2), (12, hipy + 2)], fill=2)
-    d.line([(19, 16 + bob), (18, 27 + bob)], fill=4)
-    d.rectangle([15, 13 + bob, 17, 15 + bob], fill=6)                           # cuello
-    # cabeza lisa de maniquí con el visor de SERA
-    d.ellipse([hx - 5, hy - 6, hx + 5, hy + 6], fill=3)
-    d.arc([hx - 5, hy - 6, hx + 5, hy + 6], 280, 60, fill=4)
-    d.line([(hx + 1, hy), (hx + 5, hy)], fill=8); d.point((hx, hy), fill=7)
-    # pierna y brazo de adelante
-    d.line([(17, hipy), (17 - sb * 0.6, hipy + 8), (17 - sb, 46 - (2 if salto else 0))], fill=3, width=4)
-    d.line([(19, 16 + bob), (19 + sa * 0.6, 23 + bob), (19 + sa, 29 + bob)], fill=3, width=3)
-    for (jx, jy) in [(19, 16 + bob), (17 - sb * 0.6, hipy + 8)]:               # articulaciones
-        d.ellipse([jx - 1, jy - 1, jx + 1, jy + 1], fill=6)
-    a = np.array(im)
-    # contorno oscuro alrededor de todo lo dibujado
-    m = a > 0
-    o = np.zeros_like(m)
-    o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
-    a[o & ~m] = 1
-    return a
-
-frames = [[maniqui(0)] * 1 + [maniqui(0.05)] * 3,
-          [maniqui(f) for f in (1, 0, -1, 0)],
-          [maniqui(0, 1), maniqui(0, 1), maniqui(0, 2), maniqui(0, 2)]]
-sheet = np.zeros((48 * 3, 32 * 4), np.uint8)
-for r, row in enumerate(frames):
-    for k, fr in enumerate(row):
-        sheet[r*48:(r+1)*48, k*32:(k+1)*32] = fr
-save_png(sheet, PAL2, "res/sprite/sera.png")
+# --- SERA: tools/art/sera.py (maniquí robótico articulado) -----------------------------------------------------
+PAL2 = sera.build()
 
 ch = np.zeros((8, 32), np.uint8)
 for k in range(4):
     t = np.zeros((8, 8), np.uint8)
-    t[2:6, 1:7] = 7; t[3:5, 0:8] = 8; t[3:5, 2 + (k % 2) * 2:5 + (k % 2) * 2] = 4
-    if k >= 2: t[[1, 6], 3 + k - 2] = 8
+    t[2:6, 1:7] = 11; t[3:5, 0:8] = 10; t[3:5, 2 + (k % 2) * 2:5 + (k % 2) * 2] = 7
+    if k >= 2: t[[1, 6], 3 + k - 2] = 10
     ch[:, k*8:(k+1)*8] = t
 save_png(ch, PAL2, "res/sprite/chispa.png")
 
