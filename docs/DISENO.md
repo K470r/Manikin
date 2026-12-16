@@ -130,6 +130,8 @@ quita repetidos y guarda cada cuadro como datos listos para DMA. La Genesis solo
 ≤ 7 KB por cuadro durante el borrado vertical. Usos previstos: entrada a la Colmena (nave
 girando), viajes por el cable, el logo del título, suelos en perspectiva con desplazamiento por
 línea.
+Ya hay una prueba funcionando: el emblema de SERA girando en el título (`tools/precalc/emblema.py`,
+ver docs/NOTAS.md).
 
 **Cuerpo de SERA:** sprite de 32×48 compuesto por partes (cabeza, torso, brazos, piernas) para
 que cada mejora cambie solo su pieza sin redibujar todos los cuadros.

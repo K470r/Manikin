@@ -2,6 +2,7 @@
 #include <genesis.h>
 #include "resources.h"
 #include "paletas_gen.h"
+#include "emblema_gen.h"
 #include "core/jugador.h"
 
 #define PANTALLA_W 320
@@ -51,6 +52,56 @@ static void hud(void)
     VDP_drawText("SALA DE PRUEBA - ATELIER", 1, 1);
 }
 
+/* --- Título: el emblema de SERA girando (escena precalculada en el PC, tools/precalc/emblema.py) -----------------
+ * Cada cuadro trae sus 144 tiles listos. Dos bancos de VRAM: en cada borrado vertical se cambia el mapa al banco que
+ * se llenó en el cuadro anterior y se copia el cuadro siguiente al otro banco (4,5 KB por DMA). Así nunca se ve un
+ * cuadro a medio copiar. */
+#define EMB_X ((40 - EMBLEMA_TW) / 2)
+#define EMB_Y 3
+static u16 mapa_emb[2][EMBLEMA_TILES];
+
+static void emblema_subir(u16 cuadro, u16 banco, TransferMethod tm)
+{
+    const u8 *src = emblema_tiles + (u32)cuadro * EMBLEMA_BYTES_CUADRO;
+    u16 tile = TILE_USER_INDEX + banco * EMBLEMA_TILES;
+    if (tm == DMA_QUEUE) DMA_queueDma(DMA_VRAM, (void *)src, tile * 32, EMBLEMA_BYTES_CUADRO / 2, 2);
+    else VDP_loadTileData((const u32 *)src, tile, EMBLEMA_TILES, DMA);
+}
+
+static void titulo(void)
+{
+    VDP_setWindowVPos(FALSE, 0);
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
+    PAL_setPalette(PAL3, pal_emblema, DMA);
+    for (u16 b = 0; b < 2; b++)
+        for (u16 i = 0; i < EMBLEMA_TILES; i++)
+            mapa_emb[b][i] = TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, TILE_USER_INDEX + b * EMBLEMA_TILES + i);
+
+    emblema_subir(0, 0, DMA);
+    VDP_setTileMapDataRect(BG_A, mapa_emb[0], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA);
+    emblema_subir(1, 1, DMA_QUEUE);
+
+    VDP_setTextPlane(BG_B);
+    VDP_setTextPalette(PAL1);
+    VDP_drawText("M A N I K I N", 13, 17);
+    VDP_drawText("una IA en un maniqui", 10, 19);
+
+    u16 cuadro = 1, banco = 1, t = 0, prev = 0xFFFF;
+    while (TRUE) {
+        u16 p = JOY_readJoypad(JOY_1);
+        if ((p & ~prev) & BUTTON_START) break;
+        prev = p;
+        /* el banco "banco" ya tiene el cuadro "cuadro": mostrarlo y llenar el otro con el siguiente */
+        VDP_setTileMapDataRect(BG_A, mapa_emb[banco], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA_QUEUE);
+        cuadro = (cuadro + 1) & (EMBLEMA_CUADROS - 1);
+        banco ^= 1;
+        emblema_subir(cuadro, banco, DMA_QUEUE);
+        if ((t++ & 31) == 0) VDP_drawText((t & 32) ? "             " : "PULSA  START", 14, 23);
+        SYS_doVBlankProcess();
+    }
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
+}
+
 int main(bool hardReset)
 {
     (void)hardReset;
@@ -62,6 +113,8 @@ int main(bool hardReset)
     PAL_setPalette(PAL1, pal_ciudad, DMA);
     PAL_setPalette(PAL2, pal_sera, DMA);
     PAL_setPalette(PAL3, pal_sera, DMA);
+
+    titulo();
 
     /* VRAM: tiles de la sala y luego los de la ciudad; comprobar que caben antes de seguir */
     u16 idx = TILE_USER_INDEX;
