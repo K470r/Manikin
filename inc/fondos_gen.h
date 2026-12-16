@@ -86,13 +86,13 @@ static const FondoCiclo z9_ciclos[] = {{0, 10, 6, 4, z9_ciclo0}, {0, 11, 6, 4, z
 static const FondoOnda z9_ondas[] = {{0, 0, 0, 0, 0, 0}};
 
 static const Fondo fondos[FONDOS_N] = {
-    {"CENTRO COMERCIAL", z1_b_tiles, 246, z1_b_mapa, NULL, 49, NULL, z1_pal_b, z1_pal_a, z1_bandas, 4, z1_anims, 1, z1_anim, z1_ciclos, 1, z1_ondas, 0, 0, NULL, NULL, 0, 0},
-    {"CIUDAD DESTRUIDA", NULL, 478, NULL, NULL, 100, NULL, z2_pal_b, z2_pal_a, z2_bandas, 6, z2_anims, 9, NULL, z2_ciclos, 0, z2_ondas, 0, 0, NULL, NULL, 0, 0},
-    {"BASE MILITAR DESTRUIDA", NULL, 460, NULL, NULL, 52, NULL, z3_pal_b, z3_pal_a, z3_bandas, 6, z3_anims, 2, NULL, z3_ciclos, 0, z3_ondas, 0, 0, NULL, NULL, 150, 5},
-    {"SELVA", NULL, 474, NULL, NULL, 127, NULL, z4_pal_b, z4_pal_a, z4_bandas, 5, z4_anims, 2, NULL, z4_ciclos, 1, z4_ondas, 0, 0, NULL, NULL, 0, 0},
-    {"CUEVAS", z5_b_tiles, 239, z5_b_mapa, NULL, 68, NULL, z5_pal_b, z5_pal_a, z5_bandas, 3, z5_anims, 0, NULL, z5_ciclos, 5, z5_ondas, 0, 0, NULL, NULL, 0, 0},
-    {"CUEVAS INUNDADAS", NULL, 258, NULL, NULL, 37, NULL, z6_pal_b, z6_pal_a, z6_bandas, 3, z6_anims, 1, NULL, z6_ciclos, 0, z6_ondas, 1, 134, z6_agua_b, z6_agua_a, 0, 0},
-    {"CAVERNAS DE MAGMA", NULL, 229, NULL, NULL, 63, NULL, z7_pal_b, z7_pal_a, z7_bandas, 3, z7_anims, 1, NULL, z7_ciclos, 2, z7_ondas, 1, 0, NULL, NULL, 0, 0},
-    {"NUCLEO ABISAL", NULL, 479, NULL, NULL, 95, NULL, z8_pal_b, z8_pal_a, z8_bandas, 2, z8_anims, 0, NULL, z8_ciclos, 3, z8_ondas, 1, 0, NULL, NULL, 0, 0},
-    {"NAVE NODRIZA", NULL, 117, NULL, NULL, 47, NULL, z9_pal_b, z9_pal_a, z9_bandas, 4, z9_anims, 0, NULL, z9_ciclos, 3, z9_ondas, 0, 0, NULL, NULL, 0, 0},
+    {"CENTRO COMERCIAL", z1_b_tiles, 246, z1_b_mapa, NULL, 49, NULL, z1_pal_b, z1_pal_a, z1_bandas, 4, z1_anims, 1, z1_anim, z1_ciclos, 1, z1_ondas, 0, 0, NULL, NULL, 0, 0, 0},
+    {"CIUDAD DESTRUIDA", NULL, 478, NULL, NULL, 100, NULL, z2_pal_b, z2_pal_a, z2_bandas, 6, z2_anims, 9, NULL, z2_ciclos, 0, z2_ondas, 0, 0, NULL, NULL, 0, 0, 0},
+    {"BASE MILITAR DESTRUIDA", NULL, 460, NULL, NULL, 52, NULL, z3_pal_b, z3_pal_a, z3_bandas, 6, z3_anims, 2, NULL, z3_ciclos, 0, z3_ondas, 0, 0, NULL, NULL, 150, 5, 0},
+    {"SELVA", NULL, 474, NULL, NULL, 127, NULL, z4_pal_b, z4_pal_a, z4_bandas, 5, z4_anims, 2, NULL, z4_ciclos, 1, z4_ondas, 0, 0, NULL, NULL, 0, 0, 0},
+    {"CUEVAS", z5_b_tiles, 239, z5_b_mapa, NULL, 68, NULL, z5_pal_b, z5_pal_a, z5_bandas, 3, z5_anims, 0, NULL, z5_ciclos, 5, z5_ondas, 0, 0, NULL, NULL, 0, 0, 0},
+    {"CUEVAS INUNDADAS", NULL, 258, NULL, NULL, 37, NULL, z6_pal_b, z6_pal_a, z6_bandas, 3, z6_anims, 1, NULL, z6_ciclos, 0, z6_ondas, 1, 134, z6_agua_b, z6_agua_a, 0, 0, 0},
+    {"CAVERNAS DE MAGMA", NULL, 229, NULL, NULL, 63, NULL, z7_pal_b, z7_pal_a, z7_bandas, 3, z7_anims, 1, NULL, z7_ciclos, 2, z7_ondas, 1, 0, NULL, NULL, 0, 0, 0},
+    {"NUCLEO ABISAL", NULL, 479, NULL, NULL, 95, NULL, z8_pal_b, z8_pal_a, z8_bandas, 2, z8_anims, 0, NULL, z8_ciclos, 3, z8_ondas, 1, 0, NULL, NULL, 0, 0, 0},
+    {"NAVE NODRIZA", NULL, 117, NULL, NULL, 47, NULL, z9_pal_b, z9_pal_a, z9_bandas, 4, z9_anims, 0, NULL, z9_ciclos, 3, z9_ondas, 0, 0, NULL, NULL, 0, 0, 0},
 };

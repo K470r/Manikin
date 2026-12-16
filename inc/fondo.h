@@ -19,11 +19,14 @@ typedef struct {
     const FondoCiclo *ciclos; u16 n_ciclos;
     const FondoOnda *ondas; u16 n_ondas;
     u16 agua_y; const u16 *agua_b, *agua_a;
-    u16 rel_cada; u16 rel_dur;
+    u16 rel_cada; u16 rel_dur;   /* relámpago: cada cuántos cuadros y cuánto dura (se aclaran PAL0 y PAL1) */
+    s16 b_y0;                    /* fila del plano B que queda arriba de la pantalla (scroll vertical base) */
 } Fondo;
 
 /* Zonas de los fondos de ejemplo (1..9 como en docs/DISENO.md) */
 const Fondo *fondo_zona(u16 zona);
+/* Zonas realistas (vitrinas, 1..9): las dos paletas, PAL0 (pal_a) y PAL1 (pal_b), son de los dos planos. */
+const Fondo *fondo_real(u16 zona);
 
 /* Carga el plano B de un fondo en VRAM a partir del tile idx y su paleta en PAL1. Devuelve los tiles usados. */
 u16 fondo_cargar(const Fondo *f, u16 idx);

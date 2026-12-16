@@ -1,6 +1,7 @@
 /* Motor de fondos: ver inc/fondo.h. */
 #include "fondo.h"
 #include "fondos_gen.h"
+#include "real_gen.h"
 
 #define LINEAS 224
 
@@ -15,11 +16,30 @@ static s16 agua_y = -1;
 static const u16 *agua0, *agua1, *norm0, *norm1;
 static vu8 agua_hecha;
 static u8 hint_on;
+static u8 rel_on;
+static u16 rel0[16], rel1[16];
+
+/* color de CRAM aclarado para el relámpago: cada canal al doble más uno */
+static u16 aclarar(u16 c)
+{
+    u16 r = (c >> 1) & 7, g = (c >> 5) & 7, b = (c >> 9) & 7;
+    r = r * 2 + 1; g = g * 2 + 1; b = b * 2 + 1;
+    if (r > 7) r = 7;
+    if (g > 7) g = 7;
+    if (b > 7) b = 7;
+    return (b << 9) | (g << 5) | (r << 1);
+}
 
 const Fondo *fondo_zona(u16 zona)
 {
     if (zona < 1 || zona > FONDOS_N) return NULL;
     return &fondos[zona - 1];
+}
+
+const Fondo *fondo_real(u16 zona)
+{
+    if (zona < 1 || zona > REALES_N) return NULL;
+    return &reales[zona - 1];
 }
 
 static u16 mapa_buf[64 * 32];
@@ -38,6 +58,7 @@ u16 fondo_cargar(const Fondo *f, u16 idx)
     memcpy(pal_b, f->pal_b, sizeof(pal_b));
     PAL_setColors(16, pal_b, 16, DMA);
     pal_b_cambio = 0;
+    rel_on = 0;
     return f->nb;
 }
 
@@ -88,6 +109,7 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
     /* plano B: el alto extra del plano (256 - 224) se reparte a lo alto de la sala */
     s16 vs_b = 0;
     if (sala_h > LINEAS) vs_b = (s16)(cam_y * 32 / (sala_h - LINEAS));
+    if (fz) vs_b += fz->b_y0;
     VDP_setVerticalScroll(BG_B, vs_b);
 
     s16 sup = agua_y >= 0 ? (s16)(agua_y - cam_y) : 999;   /* línea de pantalla de la superficie */
@@ -164,5 +186,21 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
     } else {
         if (hint_on) fondo_parar();
         if (pal_b_cambio) { PAL_setColors(16, pal_b, 16, DMA_QUEUE); pal_b_cambio = 0; }
+    }
+
+    /* relámpago: un destello largo y otro corto poco después */
+    if (fz && fz->rel_cada && norm0) {
+        u16 k = t % fz->rel_cada;
+        bool on = k < fz->rel_dur || (k >= fz->rel_dur + 6 && k < fz->rel_dur + 9);
+        if (on && !rel_on) {
+            for (u16 i = 0; i < 16; i++) { rel0[i] = aclarar(norm0[i]); rel1[i] = aclarar(pal_b[i]); }
+            PAL_setColors(0, rel0, 16, DMA_QUEUE);
+            PAL_setColors(16, rel1, 16, DMA_QUEUE);
+            rel_on = 1;
+        } else if (!on && rel_on) {
+            PAL_setColors(0, norm0, 16, DMA_QUEUE);
+            PAL_setColors(16, pal_b, 16, DMA_QUEUE);
+            rel_on = 0;
+        }
     }
 }

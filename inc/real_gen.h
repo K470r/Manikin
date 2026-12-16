@@ -1,0 +1,83 @@
+/* Generado por tools/realista/exportar.py: no editar a mano. Solo lo incluye src/fondo.c. */
+#pragma once
+#include "fondo.h"
+#include "real.h"
+
+#define REALES_N 9
+
+static const u16 r1_pal0[16] = {0x000, 0x444, 0xA8A, 0x222, 0x868, 0xCCC, 0x646, 0xEEE, 0x44C, 0xA66, 0x88A, 0x422, 0xCCE, 0x428, 0xAAC, 0x000};
+static const u16 r1_pal1[16] = {0x000, 0x444, 0xA8A, 0x222, 0x868, 0xCCC, 0xA86, 0xEEC, 0x22C, 0x666, 0x888, 0xAAA, 0x66E, 0x646, 0xCC6, 0x000};
+static const FondoBanda r1_bandas[] = {{0, 256, 128, 0}};
+static const FondoAnim r1_anims[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoOnda r1_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r1_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r2_pal0[16] = {0x000, 0x446, 0x68C, 0x8CE, 0x46A, 0x224, 0x222, 0x664, 0x468, 0x8EE, 0x26E, 0x246, 0x6AC, 0x68A, 0x226, 0x448};
+static const u16 r2_pal1[16] = {0x000, 0x446, 0x68C, 0x8CE, 0x46A, 0x224, 0x222, 0x246, 0xCEE, 0x8EE, 0x248, 0x6AE, 0xACE, 0x46C, 0x48C, 0x6CE};
+static const FondoBanda r2_bandas[] = {{0, 24, 108, 77}, {24, 42, 77, 41}, {42, 58, 51, 18}, {58, 208, 128, 0}, {208, 256, 141, 0}};
+static const FondoAnim r2_anims[] = {{0, 0, 117, 8, 5, 0}, {0, 117, 80, 8, 5, 29952}, {0, 197, 18, 8, 5, 50432}};
+static const FondoOnda r2_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r2_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r3_pal0[16] = {0x000, 0x644, 0x422, 0x888, 0xACE, 0x866, 0x444, 0x222, 0x864, 0x68C, 0x000, 0x6CE, 0xA86, 0x46A, 0x442, 0x000};
+static const u16 r3_pal1[16] = {0x000, 0x644, 0x422, 0x888, 0xACE, 0x866, 0x444, 0x222, 0x864, 0x68C, 0x000, 0x442, 0x446, 0x666, 0x46A, 0x664};
+static const FondoBanda r3_bandas[] = {{0, 22, 102, 115}, {22, 42, 72, 64}, {42, 60, 46, 26}, {60, 200, 128, 0}, {200, 256, 141, 0}};
+static const FondoAnim r3_anims[] = {{0, 0, 128, 8, 5, 0}, {0, 128, 160, 8, 5, 32768}};
+static const FondoOnda r3_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r3_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r4_pal0[16] = {0x000, 0xACA, 0x464, 0x244, 0x486, 0x222, 0x8A8, 0x242, 0x000, 0x468, 0xAAA, 0x020, 0x68A, 0x8EA, 0x868, 0x4A8};
+static const u16 r4_pal1[16] = {0x000, 0xACA, 0x464, 0x244, 0x486, 0x222, 0x8A8, 0x242, 0x000, 0xE8E, 0x4A6, 0x6C8, 0x446, 0xCEA, 0x484, 0x468};
+static const FondoBanda r4_bandas[] = {{0, 64, 128, 0}, {64, 112, 26, 0}, {112, 176, 64, 0}, {176, 256, 128, 0}};
+static const FondoAnim r4_anims[] = {{0, 0, 40, 8, 5, 0}};
+static const FondoOnda r4_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r4_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r5_pal0[16] = {0x000, 0x664, 0xCCA, 0x644, 0x222, 0x888, 0x000, 0x866, 0xECE, 0xCA8, 0xC8A, 0xAA6, 0x444, 0xEAC, 0xEEA, 0x8AA};
+static const u16 r5_pal1[16] = {0x000, 0x664, 0xCCA, 0x644, 0x222, 0x888, 0x000, 0x886, 0x442, 0xAAA, 0x666, 0xC8A, 0xCCE, 0x866, 0xEEC, 0xAA6};
+static const FondoBanda r5_bandas[] = {{0, 72, 128, 0}, {72, 176, 56, 0}, {176, 256, 128, 0}};
+static const FondoAnim r5_anims[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoOnda r5_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r5_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r6_pal0[16] = {0x000, 0x222, 0x886, 0x664, 0x864, 0xAC8, 0xEEA, 0x000, 0x644, 0xA86, 0x8A6, 0x442, 0x684, 0xAA6, 0x8A8, 0x462};
+static const u16 r6_pal1[16] = {0x000, 0x222, 0x886, 0x664, 0x864, 0xAC8, 0xEEA, 0x000, 0x8A6, 0x444, 0x684, 0xAA8, 0xEE8, 0xCCA, 0x442, 0x462};
+static const u16 r6_agua0[16] = {0x000, 0x220, 0x862, 0x662, 0x862, 0xAA4, 0xCC4, 0x200, 0x642, 0xA62, 0x882, 0x440, 0x662, 0xA82, 0x884, 0x460};
+static const u16 r6_agua1[16] = {0x000, 0x220, 0x862, 0x662, 0x862, 0xAA4, 0xCC4, 0x200, 0x882, 0x442, 0x662, 0xA84, 0xCC4, 0xAA4, 0x440, 0x460};
+static const FondoBanda r6_bandas[] = {{0, 72, 128, 0}, {72, 150, 56, 0}, {150, 256, 128, 0}};
+static const FondoAnim r6_anims[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoOnda r6_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r6_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r7_pal0[16] = {0x000, 0x022, 0x28E, 0x226, 0x248, 0x26C, 0x000, 0x224, 0x002, 0x246, 0x24A, 0x4CE, 0x28C, 0x26A, 0x2AE, 0x000};
+static const u16 r7_pal1[16] = {0x000, 0x022, 0x28E, 0x226, 0x248, 0x26C, 0x000, 0x4CE, 0x246, 0x2AE, 0x002, 0x024, 0x28C, 0x26A, 0x24A, 0x000};
+static const FondoBanda r7_bandas[] = {{0, 64, 128, 0}, {64, 168, 56, 0}, {168, 256, 128, 0}};
+static const FondoAnim r7_anims[] = {{0, 0, 72, 8, 5, 0}, {0, 72, 72, 8, 5, 18432}};
+static const FondoOnda r7_ondas[] = {{2, 168, 256, 24, 3640, 2190}};
+static const FondoCiclo r7_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r8_pal0[16] = {0x000, 0xEAC, 0x422, 0xA48, 0x624, 0xC88, 0x846, 0x424, 0xEEA, 0x644, 0x222, 0xCA6, 0xC8A, 0x866, 0xECA, 0xA68};
+static const u16 r8_pal1[16] = {0x000, 0xEAC, 0x422, 0xA48, 0x624, 0xC88, 0x846, 0x424, 0xEEA, 0x644, 0x222, 0xEC8, 0x862, 0xE6A, 0xCA6, 0xA84};
+static const FondoBanda r8_bandas[] = {{0, 72, 90, 31}, {72, 176, 15, 0}, {176, 256, 128, 0}};
+static const FondoAnim r8_anims[] = {{0, 0, 242, 8, 5, 0}};
+static const FondoOnda r8_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r8_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const u16 r9_pal0[16] = {0x000, 0x664, 0x222, 0x442, 0xACA, 0x444, 0x686, 0x000, 0x666, 0xCCC, 0xCE8, 0x8AC, 0xAA8, 0x6AE, 0x888, 0x000};
+static const u16 r9_pal1[16] = {0x000, 0x664, 0x222, 0x442, 0xACA, 0x444, 0x686, 0x000, 0x468, 0xCEC, 0x8A6, 0x6AC, 0x464, 0x48A, 0x684, 0x000};
+static const FondoBanda r9_bandas[] = {{0, 64, 128, 0}, {64, 176, 38, 0}, {176, 256, 128, 0}};
+static const FondoAnim r9_anims[] = {{0, 0, 192, 8, 5, 0}};
+static const FondoOnda r9_ondas[] = {{0, 0, 0, 0, 0, 0}};
+static const FondoCiclo r9_ciclos[] = {{0, 0, 0, 0, NULL}};
+
+static const Fondo reales[REALES_N] = {
+    {"COMERCIAL", r1_b_tiles, 519, r1_b_mapa, NULL, 0, NULL, r1_pal1, r1_pal0, r1_bandas, 1, r1_anims, 0, NULL, r1_ciclos, 0, r1_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"CIUDAD", r2_b_tiles, 524, r2_b_mapa, NULL, 0, NULL, r2_pal1, r2_pal0, r2_bandas, 5, r2_anims, 3, r2_anim, r2_ciclos, 0, r2_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"MILITAR", r3_b_tiles, 537, r3_b_mapa, NULL, 0, NULL, r3_pal1, r3_pal0, r3_bandas, 5, r3_anims, 2, r3_anim, r3_ciclos, 0, r3_ondas, 0, 0, NULL, NULL, 180, 6, 16},
+    {"SELVA", r4_b_tiles, 489, r4_b_mapa, NULL, 0, NULL, r4_pal1, r4_pal0, r4_bandas, 4, r4_anims, 1, r4_anim, r4_ciclos, 0, r4_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"CUEVAS", r5_b_tiles, 482, r5_b_mapa, NULL, 0, NULL, r5_pal1, r5_pal0, r5_bandas, 3, r5_anims, 0, NULL, r5_ciclos, 0, r5_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"INUNDADAS", r6_b_tiles, 504, r6_b_mapa, NULL, 0, NULL, r6_pal1, r6_pal0, r6_bandas, 3, r6_anims, 0, NULL, r6_ciclos, 0, r6_ondas, 0, 134, r6_agua1, r6_agua0, 0, 0, 16},
+    {"MAGMA", r7_b_tiles, 478, r7_b_mapa, NULL, 0, NULL, r7_pal1, r7_pal0, r7_bandas, 3, r7_anims, 2, r7_anim, r7_ciclos, 0, r7_ondas, 1, 0, NULL, NULL, 0, 0, 16},
+    {"NUCLEO", r8_b_tiles, 471, r8_b_mapa, NULL, 0, NULL, r8_pal1, r8_pal0, r8_bandas, 3, r8_anims, 1, r8_anim, r8_ciclos, 0, r8_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+    {"NAVE", r9_b_tiles, 459, r9_b_mapa, NULL, 0, NULL, r9_pal1, r9_pal0, r9_bandas, 3, r9_anims, 1, r9_anim, r9_ciclos, 0, r9_ondas, 0, 0, NULL, NULL, 0, 0, 16},
+};

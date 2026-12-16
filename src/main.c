@@ -2,6 +2,8 @@
 #include <genesis.h>
 #include "resources.h"
 #include "salas.h"
+#include "real.h"
+#include "core/vitrinas_col.h"
 #include "paletas_gen.h"
 #include "emblema_gen.h"
 #include "salas_gen.h"
@@ -30,13 +32,19 @@ static u16 pal0[16];            /* paleta de la sala con sus ciclos de color */
 typedef struct {
     const TileSet *ts; const MapDefinition *map; const u16 *pal; u8 zona;
     const u16 *pal_agua, *fondo_agua;
+    u8 real;                    /* zona realista (vitrina): paletas, agua y fondo salen de fondo_real() */
 } SalaGfx;
+#define VITRINA_GFX(n) { &ts_real_z##n, &map_real_z##n, NULL, 0, NULL, NULL, n }
 static const SalaGfx sala_gfx[SALAS_N] = {
     [SALA_RECARGA]  = { &ts_recarga, &map_recarga, pal_recarga, 1, NULL, NULL },
     [SALA_PRUEBA]   = { &ts_sala, &map_sala, pal_sala, 0, NULL, NULL },
     [SALA_LIQUIDOS] = { &ts_liquidos, &map_liquidos, pal_liquidos, 5, pal_liquidos_agua, pal_cuevas_agua },
+    [SALA_Z1] = VITRINA_GFX(1), [SALA_Z2] = VITRINA_GFX(2), [SALA_Z3] = VITRINA_GFX(3), [SALA_Z4] = VITRINA_GFX(4),
+    [SALA_Z5] = VITRINA_GFX(5), [SALA_Z6] = VITRINA_GFX(6), [SALA_Z7] = VITRINA_GFX(7), [SALA_Z8] = VITRINA_GFX(8),
+    [SALA_Z9] = VITRINA_GFX(9),
 };
-static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDOS" };
+static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDOS", "Z1 COMERCIAL", "Z2 CIUDAD",
+    "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE" };
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -158,6 +166,12 @@ static const Lugar lugares[SALAS_N][4] = {
     [SALA_RECARGA]  = { { "INICIO", 84, 200 }, { "TIENDA", 300, 176 }, { "PASILLO", 520, 200 }, { "FINAL", 700, 200 } },
     [SALA_PRUEBA]   = { { "INICIO", 64, 464 }, { "COLUMNAS", 424, 464 }, { "TUNELES", 520, 464 }, { "TOMA", 940, 464 } },
     [SALA_LIQUIDOS] = { { "INICIO", 64, 224 }, { "AGUA", 360, 432 }, { "ESCALERA", 560, 304 }, { "MAGMA", 680, 224 } },
+#define VITRINA_LUGARES(n) { { "INICIO", VITRINA##n##_INICIO_X, VITRINA##n##_INICIO_Y }, \
+        { "CENTRO", 256, VITRINA##n##_INICIO_Y }, { "DERECHA", 440, VITRINA##n##_INICIO_Y }, \
+        { "FINAL", 480, VITRINA##n##_INICIO_Y } }
+    [SALA_Z1] = VITRINA_LUGARES(1), [SALA_Z2] = VITRINA_LUGARES(2), [SALA_Z3] = VITRINA_LUGARES(3),
+    [SALA_Z4] = VITRINA_LUGARES(4), [SALA_Z5] = VITRINA_LUGARES(5), [SALA_Z6] = VITRINA_LUGARES(6),
+    [SALA_Z7] = VITRINA_LUGARES(7), [SALA_Z8] = VITRINA_LUGARES(8), [SALA_Z9] = VITRINA_LUGARES(9),
 };
 static u8 lugar;
 static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,
@@ -425,10 +439,10 @@ static void cargar_graficos(void)
     VDP_loadTileSet(g->ts, idx, DMA);
     mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
     idx += g->ts->numTile;
-    memcpy(pal0, g->pal, sizeof(pal0));
+    const Fondo *f = g->real ? fondo_real(g->real) : fondo_zona(g->zona);
+    memcpy(pal0, g->real ? f->pal_a : g->pal, sizeof(pal0));
     PAL_setColors(0, pal0, 16, DMA);
     VDP_clearPlane(BG_B, TRUE);
-    const Fondo *f = fondo_zona(g->zona);
     u16 nb;
     if (f) nb = fondo_cargar(f, idx);
     else {
@@ -444,7 +458,8 @@ static void cargar_graficos(void)
     }
     s16 agua = -1;
     for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
-    fondo_agua(g->pal_agua ? agua : -1, g->pal_agua, g->fondo_agua, pal0, f ? f->pal_b : pal_ciudad);
+    const u16 *pa = g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
+    fondo_agua(pa ? agua : -1, pa, fa, pal0, f ? f->pal_b : pal_ciudad);
     MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
 }
 

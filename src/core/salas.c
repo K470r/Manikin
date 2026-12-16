@@ -1,6 +1,10 @@
 /* Las salas del juego: colisión, toma de datos, riel, punto de inicio y líquidos. Código portable. */
 #include "core/sala.h"
 #include "core/salas_col.h"
+#include "core/vitrinas_col.h"
+
+#define VITRINA(n, nl, ...) { &vitrina##n##_col[0][0], VITRINA_W, VITRINA_H, 0, -1, 0, 0, \
+    VITRINA##n##_INICIO_X, VITRINA##n##_INICIO_Y, nl, { __VA_ARGS__ } }
 
 const Sala salas[SALAS_N] = {
     [SALA_RECARGA] = { &sala_recarga_col[0][0], SALA_RECARGA_W, SALA_RECARGA_H, 0, -1, 0, 0,
@@ -12,4 +16,8 @@ const Sala salas[SALAS_N] = {
                         LIQUIDOS_INICIO_X, LIQUIDOS_INICIO_Y, 2,
                         { { LIQUIDOS_AGUA_X0, LIQUIDOS_AGUA_X1, LIQUIDOS_AGUA_Y, LIQ_AGUA },
                           { LIQUIDOS_MAGMA_X0, LIQUIDOS_MAGMA_X1, LIQUIDOS_MAGMA_Y, LIQ_MAGMA } } },
+    [SALA_Z1] = VITRINA(1, 0, { 0 }), [SALA_Z2] = VITRINA(2, 0, { 0 }), [SALA_Z3] = VITRINA(3, 0, { 0 }),
+    [SALA_Z4] = VITRINA(4, 0, { 0 }), [SALA_Z5] = VITRINA(5, 0, { 0 }),
+    [SALA_Z6] = VITRINA(6, 1, VITRINA6_LIQ0), [SALA_Z7] = VITRINA(7, 1, VITRINA7_LIQ0),
+    [SALA_Z8] = VITRINA(8, 0, { 0 }), [SALA_Z9] = VITRINA(9, 0, { 0 }),
 };

@@ -277,7 +277,7 @@ def exportar(zs):
         h.append(f'    {{"{c["nombre"]}", {bt}, {z["_tsb"].tiles.__len__()}, {bm}, NULL, '
                  f'{len(z["_tsa"].tiles)}, NULL, {p}_pal_b, {p}_pal_a, {p}_bandas, {len(z["bandas"])}, '
                  f'{p}_anims, {c["anims"]}, {p + "_anim" if c["anim"] else "NULL"}, {p}_ciclos, {c["ciclos"]}, '
-                 f'{p}_ondas, {c["ondas"]}, {agua}, {rel}}},')
+                 f'{p}_ondas, {c["ondas"]}, {agua}, {rel}, 0}},')
     h.append("};")
     open(os.path.join(ROOT, "res/fondos.res"), "w").write("\n".join(res) + "\n")
     open(os.path.join(ROOT, "inc/fondos_gen.h"), "w").write("\n".join(h) + "\n")
