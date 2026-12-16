@@ -3,21 +3,25 @@
 #include "resources.h"
 #include "paletas_gen.h"
 #include "emblema_gen.h"
-#include "core/jugador.h"
+#include "core/mundo.h"
 
 #define PANTALLA_W 320
 #define PANTALLA_H 224
 #define HUD_FILAS  2
+#define CABLE_MAX  26
+#define ELEC_N     ((ELECTRICO_X1 - ELECTRICO_X0) / 16)
 
-static Sala sala;
-static Jugador jug;
+static Mundo m;
 static Map *mapa;
-static Sprite *spr_j, *spr_c[CHISPA_MAX];
+static Sprite *spr_j, *spr_d, *spr_c[CHISPA_MAX], *spr_cab[CABLE_MAX], *spr_bl[BLANCOS], *spr_ras, *spr_tom,
+              *spr_el[ELEC_N];
 static s32 cam_x, cam_y;
+static u16 idx_hud, idx_ciudad;
+static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
+static u8 paleta_actual = 0xFF;
 
-static uint8_t leer_botones(void)
+static uint8_t leer_botones(u16 p)
 {
-    u16 p = JOY_readJoypad(JOY_1);
     uint8_t b = 0;
     if (p & BUTTON_LEFT)  b |= BTN_IZQ;
     if (p & BUTTON_RIGHT) b |= BTN_DER;
@@ -25,31 +29,209 @@ static uint8_t leer_botones(void)
     if (p & BUTTON_DOWN)  b |= BTN_ABAJO;
     if (p & BUTTON_C)     b |= BTN_SALTO;
     if (p & BUTTON_B)     b |= BTN_DISPARO;
+    if (p & BUTTON_A)     b |= BTN_ESP;
     return b;
 }
 
+static s32 cam_y0(void) { return cam_y < 0 ? 0 : cam_y; }
+
 static void camara(void)
 {
-    s32 px = a_px(jug.x), py = a_px(jug.y);
-    s32 tx = px - PANTALLA_W / 2, ty = py - 24 - PANTALLA_H / 2;
-    cam_x += (tx - cam_x) / 4;     /* sigue con algo de suavidad */
+    const Jugador *j = &m.j;
+    s32 px = a_px(j->x), py = a_px(j->y) - 24;
+    if (j->dron.activo) { px = a_px(j->dron.x); py = a_px(j->dron.y); }   /* sigue a la cabeza */
+    s32 tx = px - PANTALLA_W / 2, ty = py - PANTALLA_H / 2;
+    cam_x += (tx - cam_x) / 4;
     cam_y += (ty - cam_y) / 4;
-    s32 mx = sala.w * 8 - PANTALLA_W, my = sala.h * 8 - PANTALLA_H;
+    s32 mx = m.sala.w * 8 - PANTALLA_W, my = m.sala.h * 8 - PANTALLA_H;
     if (cam_x < 0) cam_x = 0;
     if (cam_x > mx) cam_x = mx;
     if (cam_y < -HUD_FILAS * 8) cam_y = -HUD_FILAS * 8;
     if (cam_y > my) cam_y = my;
 }
 
-static void hud(void)
+/* --- HUD (plano WINDOW, filas 0 y 1) ---------------------------------------------------------------------------- */
+enum { HUD_FONDO = 0, HUD_ENERGIA = 1, HUD_VERDE = 10, HUD_AMARILLO = 19, HUD_ROJO = 28 };
+
+static void barra(u16 x, u16 y, u16 base, s16 px)   /* 8 tiles = 64 px */
+{
+    for (u16 i = 0; i < 8; i++) {
+        s16 f = px - i * 8;
+        if (f < 0) f = 0;
+        if (f > 8) f = 8;
+        VDP_setTileMapXY(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, idx_hud + base + f), x + i, y);
+    }
+}
+
+static s16 hud_energia = -1, hud_barra = -1, hud_base = -1;
+static const char *hud_estado;
+static u8 hud_apunta = 0xFF, hud_aviso = 0xFF, aviso, aviso_t;
+
+static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = 0xFF; }
+
+static void hud_marco(void)
 {
     VDP_setTextPlane(WINDOW);
     VDP_setTextPalette(PAL1);
     VDP_clearTextLine(0); VDP_clearTextLine(1);
     VDP_drawText("SERA", 1, 0);
-    VDP_drawText("BATERIA", 7, 0);
-    VDP_fillTileMapRect(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_SYSTEM_INDEX + 10), 15, 0, 12, 1);
-    VDP_drawText("SALA DE PRUEBA - ATELIER", 1, 1);
+    hud_forzar();
+}
+
+static void hud(void)
+{
+    const Jugador *j = &m.j;
+    char t[12];
+    if (j->energia != hud_energia) {
+        hud_energia = j->energia;
+        sprintf(t, "%02u", j->energia);
+        VDP_drawText(t, 6, 0);
+        barra(9, 0, HUD_ENERGIA, (s16)j->energia * 64 / ENERGIA_MAX);
+    }
+    /* barra del cuerpo solo: solo mientras la cabeza está fuera */
+    s16 bpx = j->barra_max && j->barra ? (s16)((s32)j->barra * 64 / j->barra_max) : -1;
+    if (j->estado != E_SOLO && j->estado != E_DESACOPLE && j->estado != E_ASCENSO) bpx = -1;
+    if (j->estado == E_DESACOPLE) bpx = 64;
+    s16 base = bpx > 32 ? HUD_VERDE : bpx > 16 ? HUD_AMARILLO : HUD_ROJO;
+    if (bpx != hud_barra || base != hud_base) {
+        if (bpx < 0) VDP_drawText("                ", 19, 0);
+        else {
+            if (hud_barra < 0) VDP_drawText("CUERPO", 19, 0);
+            barra(26, 0, base, bpx);
+        }
+        hud_barra = bpx; hud_base = base;
+    }
+    /* texto de estado: qué hace SERA y hacia dónde apunta */
+    static u8 estado_previo = 0xFF;
+    if (j->estado != estado_previo) { estado_previo = j->estado; aviso = AVISO_NADA; aviso_t = 0; }
+    if (j->aviso) { aviso = j->aviso; aviso_t = 90; m.j.aviso = AVISO_NADA; }
+    else if (aviso_t && !--aviso_t) aviso = AVISO_NADA;
+    const char *e = jugador_nombre_estado(j);
+    if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso) {
+        static const char *const dirs[] = { "FRENTE", "DIAG-ARR", "ARRIBA", "DIAG-ABA", "ABAJO" };
+        static const char *const avisos[] = { "", "CUERPO EXPUESTO", "LIMITE DE ALCANCE", "TOMA LISTA C:SUBIR",
+                                              "CUERPO MUY LEJOS" };
+        VDP_clearTextLine(1);
+        VDP_drawText(e, 1, 1);
+        if (aviso) VDP_drawText(avisos[aviso], 15, 1);
+        else if (j->estado == E_NORMAL || j->estado == E_PARED) { VDP_drawText("APUNTA", 15, 1); VDP_drawText(dirs[j->apunta], 22, 1); }
+        VDP_drawText("START", 35, 1);
+        hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso;
+    }
+}
+
+/* --- menú de prueba (START): mejoras y valores ------------------------------------------------------------------- */
+enum { MI_PARED, MI_OVERCLOCK, MI_BARRIDA, MI_ESFERA, MI_DESACOPLE, MI_CABLE, MI_GUARDIA, MI_RASTREADOR, MI_PALETA,
+       MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_TOTAL };
+static const char *const menu_nombres[MI_TOTAL] = {
+    "ADHERENTES  (PARED)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
+    "DESACOPLE   (ARRIBA+A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
+    "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
+    "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)" };
+static const char *const lugares[] = { "INICIO", "COLUMNAS", "TUNELES", "TOMA" };
+static const s16 lugares_x[] = { 64, 330, 520, 940 };
+static u8 lugar;
+static const u16 bits[6] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE };
+
+static void px_texto(char *t, s16 v)   /* 1/256 px -> "1.50" */
+{
+    s32 c = (s32)v * 100 / 256;
+    sprintf(t, "%d.%02d", (int)(c / 100), (int)(c % 100));
+}
+
+static void menu_valor(u16 i, char *t)
+{
+    switch (i) {
+    case MI_GUARDIA: sprintf(t, "%u", aj.guardia); break;
+    case MI_RASTREADOR: strcpy(t, m.con_rastreador ? "SI" : "NO"); break;
+    case MI_PALETA: strcpy(t, paleta_modo == 0 ? "AUTO" : paleta_modo == 1 ? "A" : "B"); break;
+    case MI_ENERGIA: sprintf(t, "%u", m.j.energia); break;
+    case MI_VCAMINA: px_texto(t, aj.vcamina); break;
+    case MI_VCORRE: px_texto(t, aj.vcorre); break;
+    case MI_SALTO: px_texto(t, aj.salto); break;
+    case MI_GRAV: px_texto(t, aj.grav); break;
+    case MI_VDASH: px_texto(t, aj.vdash); break;
+    case MI_AUTONOMIA: { u16 d = aj.autonomia * 10 / 60; sprintf(t, "%u.%u", d / 10, d % 10); } break;
+    case MI_DEFECTO: t[0] = 0; break;
+    case MI_INICIO: strcpy(t, lugares[lugar]); break;
+    default: strcpy(t, (aj.mejoras & bits[i]) ? "SI" : "NO");
+    }
+}
+
+static void menu_cambiar(u16 i, s16 d)
+{
+    switch (i) {
+    case MI_GUARDIA: aj.guardia = (aj.guardia + 3 + d) % 3; break;
+    case MI_RASTREADOR: m.con_rastreador ^= 1; break;
+    case MI_PALETA: paleta_modo = (paleta_modo + 3 + d) % 3; break;
+    case MI_ENERGIA: { s16 e = m.j.energia + d * 10; if (e < 1) e = 1; if (e > ENERGIA_MAX) e = ENERGIA_MAX; m.j.energia = e; } break;
+    case MI_VCAMINA: aj.vcamina += d * 32; if (aj.vcamina < 64) aj.vcamina = 64; break;
+    case MI_VCORRE: aj.vcorre += d * 32; if (aj.vcorre < 64) aj.vcorre = 64; break;
+    case MI_SALTO: aj.salto += d * 64; if (aj.salto < 256) aj.salto = 256; break;
+    case MI_GRAV: aj.grav += d * 4; if (aj.grav < 8) aj.grav = 8; break;
+    case MI_VDASH: aj.vdash += d * 64; if (aj.vdash < 256) aj.vdash = 256; break;
+    case MI_AUTONOMIA: { s16 a = aj.autonomia + d * 30; if (a < 30) a = 30; if (a > 1800) a = 1800; aj.autonomia = a; } break;
+    case MI_DEFECTO: ajustes_defecto(&aj); paleta_modo = 0; m.con_rastreador = 1; break;
+    case MI_INICIO: {           /* lleva a SERA (y su punto de reinicio) a una parte de la sala */
+        u16 e = m.j.energia;
+        lugar = (lugar + 4 + d) % 4;
+        jugador_init(&m.j, lugares_x[lugar], PISO_Y);
+        m.j.energia = e;
+        cam_x = lugares_x[lugar] - PANTALLA_W / 2;
+    } break;
+    default: aj.mejoras ^= bits[i];
+    }
+}
+
+#define MENU_X 3
+#define MENU_Y 3
+static void menu_fila(u16 i, u16 sel)
+{
+    char v[12], fila[38];
+    menu_valor(i, v);
+    sprintf(fila, "%c %-23s %-6s", i == sel ? '>' : ' ', menu_nombres[i], v);
+    VDP_drawText(fila, MENU_X, MENU_Y + i);
+}
+
+static void ocultar_sprites(void);
+
+static void menu(void)
+{
+    VDP_setWindowVPos(FALSE, 28);
+    VDP_fillTileMapRect(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, idx_hud + HUD_FONDO), 0, 0, 40, 28);
+    VDP_clearPlane(BG_B, TRUE);           /* las letras tienen fondo transparente: que no se vea la ciudad */
+    ocultar_sprites();
+    SPR_update();
+    VDP_setTextPlane(WINDOW);
+    VDP_drawText("MENU DE PRUEBA - SERA", 3, 1);
+    for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, 0);
+    VDP_drawText("ARRIBA/ABAJO ELIGE  IZQ/DER/A/B/C CAMBIA", 0, 22);
+    VDP_drawText("JUEGO: C SALTA  B DISPARA  A OVERCLOCK", 1, 24);
+    VDP_drawText("ABAJO+A BARRIDA  ABAJO X2 ESFERA", 1, 25);
+    VDP_drawText("ARRIBA+A CABEZA: A VUELVE C VUELTA/SUBE", 1, 26);
+    VDP_drawText("START SALE", 28, 1);
+    u16 sel = 0, prev = 0xFFFF;
+    SYS_doVBlankProcess();
+    while (TRUE) {
+        u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
+        prev = p;
+        if (n & BUTTON_START) break;
+        u16 antes = sel;
+        if (n & BUTTON_UP) sel = sel ? sel - 1 : MI_TOTAL - 1;
+        if (n & BUTTON_DOWN) sel = sel + 1 < MI_TOTAL ? sel + 1 : 0;
+        s16 d = (n & BUTTON_LEFT) ? -1 : (n & (BUTTON_RIGHT | BUTTON_A | BUTTON_B | BUTTON_C)) ? 1 : 0;
+        if (d) {
+            menu_cambiar(sel, d);
+            if (sel == MI_DEFECTO) for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, sel);
+        }
+        if (antes != sel) menu_fila(antes, sel);
+        menu_fila(sel, sel);
+        SYS_doVBlankProcess();
+    }
+    VDP_clearPlane(WINDOW, TRUE);
+    VDP_setWindowVPos(FALSE, HUD_FILAS);
+    VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx_ciudad), 0, 0, FALSE, TRUE);
+    hud_marco();
 }
 
 /* --- Título: el emblema de SERA girando (escena precalculada en el PC, tools/precalc/emblema.py) -----------------
@@ -102,6 +284,96 @@ static void titulo(void)
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
 }
 
+/* --- sprites ----------------------------------------------------------------------------------------------------- */
+static void ver(Sprite *s, bool si) { SPR_setVisibility(s, si ? AUTO_FAST : HIDDEN); }
+
+static void ocultar_sprites(void)
+{
+    SPR_setVisibility(spr_j, HIDDEN); SPR_setVisibility(spr_d, HIDDEN);
+    SPR_setVisibility(spr_ras, HIDDEN); SPR_setVisibility(spr_tom, HIDDEN);
+    for (int i = 0; i < CHISPA_MAX; i++) SPR_setVisibility(spr_c[i], HIDDEN);
+    for (int i = 0; i < CABLE_MAX; i++) SPR_setVisibility(spr_cab[i], HIDDEN);
+    for (int i = 0; i < BLANCOS; i++) SPR_setVisibility(spr_bl[i], HIDDEN);
+    for (int i = 0; i < ELEC_N; i++) SPR_setVisibility(spr_el[i], HIDDEN);
+}
+
+static void poner(Sprite *s, s32 x, s32 y) { SPR_setPosition(s, x - cam_x, y - cam_y0()); }
+
+/* objeto de la sala: no se dibuja si su parte de arriba quedaría bajo el HUD */
+static void objeto(Sprite *s, bool si, s32 x, s32 y)
+{
+    if (y - cam_y0() < HUD_FILAS * 8) si = FALSE;
+    ver(s, si);
+    if (si) poner(s, x, y);
+}
+
+static void dibujar(void)
+{
+    const Jugador *j = &m.j;
+    /* SERA parpadea mientras es invulnerable (no el cuerpo solo, que no se mueve) */
+    bool parpadeo = j->invuln && (j->invuln & 4) && j->estado != E_APAGADO;
+    ver(spr_j, !parpadeo);
+    poner(spr_j, a_px(j->x) - SERA_OX, a_px(j->y) - SERA_OY);
+    SPR_setAnimAndFrame(spr_j, j->anim, j->cuadro);
+    SPR_setHFlip(spr_j, j->mira_izq);
+
+    /* cabeza dron: vuela (dos cuadros del propulsor), gira (2..5), quieta al volver (5), enganchada (6) */
+    const Dron *d = &j->dron;
+    ver(spr_d, d->activo && !(d->al_limite && (m.t & 4)));
+    if (d->activo) {
+        u16 c = d->conectado ? 6 : d->vuelta ? 2 + ((DRON_VUELTA - d->vuelta) * 4 / DRON_VUELTA) % 4
+              : d->volviendo ? 5 : (m.t >> 2) & 1;
+        poner(spr_d, a_px(d->x) - 8, a_px(d->y) - 8);
+        SPR_setFrame(spr_d, c);
+        SPR_setHFlip(spr_d, d->mira_izq);
+    }
+
+    /* cable de datos: de la toma al cuello (enganchada) o a las manos (subiendo) */
+    u16 nc = 0;
+    if ((d->activo && d->conectado) || j->estado == E_ASCENSO) {
+        s32 x0 = m.sala.toma_x, y0 = m.sala.toma_y + 12;
+        s32 x1 = a_px(j->x), y1 = a_px(j->y) - (j->estado == E_ASCENSO ? J_COLGADO - 2 : J_CUELLO);
+        s32 dx = x1 - x0; if (dx < 0) dx = -dx;
+        if (dx > J_CABLE_DX) { x1 = x0; y1 = y0 + 24; }       /* el cuerpo está lejos: solo un rayo corto */
+        s32 largo = y1 - y0;
+        nc = largo > 0 ? (largo + 7) / 8 : 0;
+        if (nc > CABLE_MAX) nc = CABLE_MAX;
+        for (u16 i = 0; i < nc; i++) {
+            if (y0 + i * 8 - cam_y0() < HUD_FILAS * 8) { ver(spr_cab[i], FALSE); continue; }
+            poner(spr_cab[i], x0 + (x1 - x0) * i / (nc ? nc : 1) - 4, y0 + i * 8);
+            SPR_setFrame(spr_cab[i], ((m.t >> 2) + i) & 1);
+            ver(spr_cab[i], TRUE);
+        }
+    }
+    for (u16 i = nc; i < CABLE_MAX; i++) ver(spr_cab[i], FALSE);
+
+    for (int i = 0; i < CHISPA_MAX; i++) {
+        const Chispa *c = &j->chispa[i];
+        ver(spr_c[i], c->vida);
+        if (c->vida) poner(spr_c[i], a_px(c->x) - 4, a_px(c->y) - 4);
+    }
+    for (int i = 0; i < BLANCOS; i++) {
+        const Blanco *b = &m.blanco[i];
+        objeto(spr_bl[i], b->vida || b->reaparece > 90, b->x - 8, b->y - 8);
+        SPR_setFrame(spr_bl[i], !b->vida ? 2 : b->golpe ? 1 : 0);
+    }
+    const Rastreador *r = &m.ras;
+    objeto(spr_ras, r->activo && (r->vida || r->reaparece > 220) && !(r->golpe & 2), a_px(r->x) - 8,
+           r->y + ((m.t >> 3) & 1) - 8);
+    SPR_setFrame(spr_ras, (m.t >> 1) & 1);
+    SPR_setHFlip(spr_ras, r->dir < 0);
+    objeto(spr_tom, TRUE, m.sala.toma_x - 8, m.sala.toma_y);
+    SPR_setFrame(spr_tom, d->activo && d->conectado ? 1 : (m.t >> 5) & 1);
+    for (int i = 0; i < ELEC_N; i++) {
+        objeto(spr_el[i], TRUE, ELECTRICO_X0 + i * 16, PISO_Y - 8);
+        SPR_setFrame(spr_el[i], ((m.t >> 2) + i) & 1);
+    }
+
+    /* paleta de SERA: B (dañado) con poca energía, o la que se eligió en el menú */
+    u8 pal = paleta_modo ? paleta_modo - 1 : (j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);
+    if (pal != paleta_actual) { paleta_actual = pal; PAL_setPalette(PAL2, pal ? pal_sera_danada : pal_sera, DMA_QUEUE); }
+}
+
 int main(bool hardReset)
 {
     (void)hardReset;
@@ -112,63 +384,60 @@ int main(bool hardReset)
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);
     PAL_setPalette(PAL2, pal_sera, DMA);
-    PAL_setPalette(PAL3, pal_sera, DMA);
 
     titulo();
+    PAL_setPalette(PAL3, pal_objetos, DMA);
 
-    /* VRAM: tiles de la sala y luego los de la ciudad; comprobar que caben antes de seguir */
+    /* VRAM: tiles de la sala, de la ciudad y del HUD; comprobar que caben antes de seguir */
     u16 idx = TILE_USER_INDEX;
-    u16 t_sala = ts_sala.numTile, t_ciudad = img_ciudad.tileset->numTile;
-    if (idx + t_sala + t_ciudad > TILE_USER_MAX_INDEX) {
-        char m[40];
-        sprintf(m, "VRAM: %u+%u > %u", t_sala, t_ciudad, TILE_USER_MAX_INDEX - idx);
-        SYS_die(m);
+    u16 t_sala = ts_sala.numTile, t_ciudad = img_ciudad.tileset->numTile, t_hud = ts_hud.numTile;
+    if (idx + t_sala + t_ciudad + t_hud > TILE_USER_MAX_INDEX) {
+        char t[40];
+        sprintf(t, "VRAM: %u+%u+%u > %u", t_sala, t_ciudad, t_hud, TILE_USER_MAX_INDEX - idx);
+        SYS_die(t);
     }
     VDP_loadTileSet(&ts_sala, idx, DMA);
     mapa = MAP_create(&map_sala, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
     idx += t_sala;
+    idx_ciudad = idx;
     VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx), 0, 0, FALSE, TRUE);
     idx += t_ciudad;
+    VDP_loadTileSet(&ts_hud, idx, DMA);
+    idx_hud = idx;
+    idx += t_hud;
 
     VDP_setWindowVPos(FALSE, HUD_FILAS);
-    hud();
+    hud_marco();
 
-    sala.col = &sala_prueba_col[0][0];
-    sala.w = SALA_PRUEBA_W;
-    sala.h = SALA_PRUEBA_H;
-    jugador_init(&jug, 64, 440);
-    cam_x = 0; cam_y = sala.h * 8 - PANTALLA_H;
+    ajustes_defecto(&aj);
+    mundo_init(&m);
+    cam_x = 0; cam_y = m.sala.h * 8 - PANTALLA_H;
 
+    /* orden = prioridad entre sprites: el primero se dibuja encima */
+    for (int i = 0; i < CHISPA_MAX; i++) spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
+    spr_d = SPR_addSprite(&spr_dron, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
     spr_j = SPR_addSprite(&spr_sera, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
-    for (int i = 0; i < CHISPA_MAX; i++) {
-        spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
-        SPR_setVisibility(spr_c[i], HIDDEN);
-    }
+    for (int i = 0; i < CABLE_MAX; i++) spr_cab[i] = SPR_addSprite(&spr_cable, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    spr_ras = SPR_addSprite(&spr_rastreador, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    for (int i = 0; i < BLANCOS; i++) spr_bl[i] = SPR_addSprite(&spr_blanco, 0, 0, TILE_ATTR(PAL3, FALSE, FALSE, FALSE));
+    spr_tom = SPR_addSprite(&spr_toma, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    for (int i = 0; i < ELEC_N; i++) spr_el[i] = SPR_addSprite(&spr_electrico, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    ocultar_sprites();
 
-    u16 prev_a = 0, danada = 0;
+    u16 prev = 0xFFFF;     /* el START del título no abre el menú */
     while (TRUE) {
-        /* A (prueba): alterna la paleta A (normal) y la B (dañado) de SERA */
-        u16 pa = JOY_readJoypad(JOY_1) & BUTTON_A;
-        if (pa && !prev_a) { danada ^= 1; PAL_setPalette(PAL2, danada ? pal_sera_danada : pal_sera, DMA_QUEUE); }
-        prev_a = pa;
-        jugador_paso(&jug, &sala, leer_botones());
+        u16 p = JOY_readJoypad(JOY_1);
+        if ((p & ~prev) & BUTTON_START) { menu(); prev = 0xFFFF; continue; }
+        prev = p;
+        mundo_paso(&m, leer_botones(p));
         camara();
 
-        MAP_scrollTo(mapa, cam_x, cam_y < 0 ? 0 : cam_y);
+        MAP_scrollTo(mapa, cam_x, cam_y0());
         VDP_setHorizontalScroll(BG_B, -(cam_x >> 2));
         VDP_setVerticalScroll(BG_B, (cam_y >> 3) - 16);
 
-        s16 sx = (a_px(jug.x)) - cam_x - SERA_OX, sy = (a_px(jug.y)) - (cam_y < 0 ? 0 : cam_y) - SERA_OY;
-        SPR_setPosition(spr_j, sx, sy);
-        SPR_setAnimAndFrame(spr_j, jug.anim, jug.cuadro);
-        SPR_setHFlip(spr_j, jug.mira_izq);
-        for (int i = 0; i < CHISPA_MAX; i++) {
-            Chispa *c = &jug.chispa[i];
-            if (c->vida) {
-                SPR_setVisibility(spr_c[i], VISIBLE);
-                SPR_setPosition(spr_c[i], a_px(c->x) - cam_x - 4, a_px(c->y) - (cam_y < 0 ? 0 : cam_y) - 4);
-            } else SPR_setVisibility(spr_c[i], HIDDEN);
-        }
+        dibujar();
+        hud();
         SPR_update();
         SYS_doVBlankProcess();
     }

@@ -452,7 +452,7 @@ static void paso_dron(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     /* toma del techo: si la cabeza llega debajo, se engancha */
     if (tiene(M_CABLE) && s->toma_y >= 0) {
         int32_t tx = a_px(d->x) - s->toma_x, ty = a_px(d->y) - (s->toma_y + DRON_LADO / 2);
-        if (tx >= -10 && tx <= 10 && ty >= -4 && ty <= 14) {
+        if (tx >= -14 && tx <= 14 && ty >= -4 && ty <= 16) {
             d->conectado = 1; d->vx = d->vy = 0;
             d->x = (int32_t)s->toma_x * SUB; d->y = (int32_t)(s->toma_y + DRON_LADO / 2) * SUB;
             j->aviso = AVISO_ENGANCHE;

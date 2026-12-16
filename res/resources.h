@@ -9,5 +9,12 @@ extern const MapDefinition map_sala;
 extern const Image img_ciudad;
 extern const SpriteDefinition spr_sera;
 extern const SpriteDefinition spr_chispa;
+extern const SpriteDefinition spr_dron;
+extern const SpriteDefinition spr_cable;
+extern const SpriteDefinition spr_blanco;
+extern const SpriteDefinition spr_rastreador;
+extern const SpriteDefinition spr_toma;
+extern const SpriteDefinition spr_electrico;
+extern const TileSet ts_hud;
 
 #endif // _RES_RESOURCES_H_
