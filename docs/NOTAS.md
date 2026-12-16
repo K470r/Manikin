@@ -229,3 +229,24 @@ cian de las hojas de Edwin.
 - Ciudad: tres franjas de nubes (filas 0–58) con velocidad y deriva propias, bruma lisa entre las nubes y los edificios (esconde que cambia la velocidad), edificios a 0,5 y piso con gradiente por línea. El humo son 8 cuadros en rectángulos alineados a tiles que se reescriben por DMA; solo vive debajo de la fila 58 para no cruzar bandas.
 - Cuevas: techo (filas 0–72) a 0,5, galería del fondo sola en 72–176 a 0,22, piso 176–256 de 0,5 a 0,8. Las estalactitas y estalagmitas cercanas se recortan para no entrar en la banda del medio.
 - Regla: nada puede cruzar el borde de una banda, o se corta al moverse. Todo el plano B debe empatar cada 512 px (periodica() / distancia que da la vuelta).
+
+## 2026-12-16 — Las 9 zonas y la sala de recarga en estilo realista
+
+- Una `zona_*.py` por zona en `tools/realista/` y `zona_recarga.py` para la primera sala. `muestra.py` arma la hoja
+  completa (`docs/img/estilo_realista.png`) y un GIF por zona; `--zonas 3,4` hace solo algunas y `--hoja x.png`
+  cambia el nombre. Para volver a renderizar una zona hay que borrar `/tmp/zN*`.
+- Efectos nuevos y cómo los hará el motor:
+  - Lluvia (base militar) y brasas (magma): sprites compartidos (`gota_sprites()`, `lluvia(t)` da las posiciones).
+  - Relámpago: en los cuadros de `destellos` se aclaran las paletas (solo CRAM, cero tiles).
+  - Agua (cuevas inundadas): debajo de la fila `agua` la H-int cambia a paletas teñidas y el scroll por línea hace
+    ondular los dos planos; los sprites se tiñen pero no ondulan.
+  - Onda por línea (calor del río de lava): sexto elemento de una banda, `(amplitud, periodo)`.
+  - Regiones animadas (humo, cascadas, plasma, pulsos de energía, baliza): rectángulos alineados a tiles de 8
+    cuadros reescritos por DMA; sus tiles extra van en ROM (de 300 a 2100 por zona, sobra lugar en 16 MB).
+- Paletas: `paletas_conjuntas` toma `COMUN` (tamaño del núcleo común, 10 en escenas grises o moradas para quitar
+  costuras de tile) y `OSCURO_GRIS` (los oscuros del núcleo se fuerzan a gris; magma lo apaga para no verse gris).
+- Lección: un halo grande y suave sobre fondo oscuro deja escalones de tile si es muy fuerte; bajarle intensidad y
+  alargar la caída los quita (núcleo abisal). Todo halo se multiplica por una ventana que lo apaga en el borde de su
+  banda.
+- `materiales.ladrillo`: el relieve restaba booleanos (numpy no lo permite); arreglado.
+

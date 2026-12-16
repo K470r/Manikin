@@ -225,7 +225,7 @@ un esquema y se dibuja al construirla.
   cada rato.
 - La SRAM de las partidas está en $200000 y el mapeador la muestra con $A130F1 (como SGDK ya hace).
 
-## Estilo realista precalculado [muestra para aprobar]
+## Estilo realista precalculado [aprobado el 16 dic; las 9 zonas y la sala de recarga hechas]
 
 ![Muestra del estilo realista](img/estilo_realista.png)
 
@@ -240,7 +240,8 @@ El arte de salas y fondos se hace en el PC con `tools/realista/` y se convierte 
   objetos y HUD.
 - **Trucos de cielo y agua:** los cielos se repiten cada 128 px para gastar pocos tiles; los degradados largos se
   harán con cambios de color por línea (H-int) en vez de tiles.
-- Muestras: `docs/img/realista_comercial.gif`, `realista_ciudad.gif`, `realista_cuevas.gif` (paralaje).
+- Muestras: `docs/img/realista_<zona>.gif` para recarga, comercial, ciudad, militar, selva, cuevas, inundadas,
+  magma, nucleo y nave (paralaje y animaciones). Efectos por zona en NOTAS (16 dic, "Las 9 zonas").
 
 ## Fondos por zona [primera propuesta, rechazada por Edwin: se rehacen con el estilo realista]
 
@@ -367,4 +368,4 @@ línea cuando haya enemigos.
 - ¿Textos del juego en español, en inglés o en ambos?
 - ~~¿Cartucho estándar o mapeador grande?~~ Resuelta: hasta 16 MB con SSF2 (ver Cartucho y mapeador).
 - ~~¿Aprobado el mapa del mundo?~~ Sí (16 dic), con caminos alternativos y secretos.
-- ¿Aprobado el estilo realista de la muestra (centro comercial, ciudad, cuevas)?
+- ~~¿Aprobado el estilo realista?~~ Sí (16 dic, 22:40).
