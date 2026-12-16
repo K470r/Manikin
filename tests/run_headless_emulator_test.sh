@@ -72,4 +72,11 @@ for e in mover apuntar rebote overclock tuneles dron cable dano guardia; do
   python3 "$ROOT/tests/check_frames.py" "${fs[0]}" "${fs[-1]}" >/dev/null || { echo "FAIL: escena $e"; exit 1; }
 done
 
+# 8. Vitrinas de las 9 zonas realistas: cada sala carga (sin pasarse de VRAM) y se mueve.
+python3 "$ROOT/tests/vitrinas.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/vitrinas"
+for z in 1 2 3 4 5 6 7 8 9; do
+  mapfile -t fs < <(ls "$ART/vitrinas/z${z}_"*.ppm | sort -t_ -k2 -n)
+  python3 "$ROOT/tests/check_frames.py" "${fs[0]}" "${fs[-1]}" >/dev/null || { echo "FAIL: vitrina z$z"; exit 1; }
+done
+
 echo "PASS: headless emulator boot + playthrough"

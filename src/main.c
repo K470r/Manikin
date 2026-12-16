@@ -493,7 +493,9 @@ int main(bool hardReset)
     (void)hardReset;
     JOY_init();
     VDP_setScreenWidth320();
-    SPR_init();
+    /* VRAM de sprites: SERA 72 + chispas 4 + dron 4 + cable 26 + blancos 16 + rastreador 4 + toma 2 + piso eléctrico 16
+       = 144 tiles; 240 deja sitio para lluvia y brasas y da a las salas realistas los tiles que necesitan */
+    SPR_initEx(240);
 
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);
