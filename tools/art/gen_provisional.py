@@ -128,14 +128,14 @@ while x < cw:                                     # edificios
     x += bw + int(rng.integers(0, 8))
 save_png(c, PAL1, "res/gfx/ciudad.png")
 
-# --- SERA: tools/art/sera.py (maniquí robótico articulado) -----------------------------------------------------
-PAL2 = sera.build()
+# --- SERA: tools/art/sera.py (maniquí robótico articulado, según los dibujos de Edwin) -----------------------------------------------------
+PAL2, PAL2B = sera.build()
 
 ch = np.zeros((8, 32), np.uint8)
 for k in range(4):
     t = np.zeros((8, 8), np.uint8)
-    t[2:6, 1:7] = 11; t[3:5, 0:8] = 10; t[3:5, 2 + (k % 2) * 2:5 + (k % 2) * 2] = 7
-    if k >= 2: t[[1, 6], 3 + k - 2] = 10
+    t[2:6, 1:7] = 8; t[3:5, 0:8] = 9; t[3:5, 2 + (k % 2) * 2:5 + (k % 2) * 2] = 10
+    if k >= 2: t[[1, 6], 3 + k - 2] = 9
     ch[:, k*8:(k+1)*8] = t
 save_png(ch, PAL2, "res/sprite/chispa.png")
 
@@ -145,6 +145,6 @@ def vdp(c):   # 0000 BBB0 GGG0 RRR0
     return (b << 9) | (gg << 5) | (r << 1)
 with open(os.path.join(ROOT, "inc/paletas_gen.h"), "w") as f:
     f.write("/* Generado por tools/art/gen_provisional.py: no editar a mano. */\n#pragma once\n#include <genesis.h>\n\n")
-    for n, p in (("pal_sala", PAL0), ("pal_ciudad", PAL1), ("pal_sera", PAL2)):
+    for n, p in (("pal_sala", PAL0), ("pal_ciudad", PAL1), ("pal_sera", PAL2), ("pal_sera_danada", PAL2B)):
         f.write(f"static const u16 {n}[16] = {{" + ", ".join(f"0x{vdp(c):03X}" for c in p) + "};\n")
 print("listo")

@@ -14,9 +14,12 @@
 #define J_CAIDA     1536        /* caída máxima: 6 px/cuadro */
 #define J_ACEL      64
 #define J_FRENO     96
-#define J_VMAX      640         /* 2.5 px/cuadro */
+#define J_VCAMINA   384         /* caminar: 1.5 px/cuadro */
+#define J_VMAX      640         /* correr: 2.5 px/cuadro */
+#define J_ARRANQUE  30          /* cuadros caminando en la misma dirección antes de echar a correr */
+#define J_ATERRIZA  6           /* cuadros de la pose de aterrizaje tras una caída larga */
 #define J_CORTE     384         /* al soltar el salto subiendo, la velocidad baja a esto */
-#define J_GIRO      6           /* cuadros de la animación de giro */
+#define J_GIRO      6           /* cuadros del derrape al dar la vuelta */
 #define J_POSE_TIRO 30          /* cuadros que mantiene el brazo apuntando después de disparar */
 
 #define CHISPA_MAX   3
@@ -34,7 +37,7 @@ typedef struct {
     int16_t vx, vy;
     uint16_t dist;            /* distancia recorrida (para el paso de la carrera) */
     uint8_t en_suelo, mira_izq, agachado, apunta;
-    uint8_t anim, cuadro, t, giro, pose_tiro, recarga;
+    uint8_t anim, cuadro, t, giro, pose_tiro, recarga, arranque, aterriza;
     uint8_t prev;             /* botones del cuadro anterior */
     Chispa chispa[CHISPA_MAX];
 } Jugador;

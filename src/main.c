@@ -83,7 +83,7 @@ static void titulo(void)
 
     VDP_setTextPlane(BG_B);
     VDP_setTextPalette(PAL1);
-    VDP_drawText("M A N I K I N", 13, 17);
+    VDP_drawText("SERA - MANIKIN", 13, 17);
     VDP_drawText("una IA en un maniqui", 10, 19);
 
     u16 cuadro = 1, banco = 1, t = 0, prev = 0xFFFF;
@@ -145,7 +145,12 @@ int main(bool hardReset)
         SPR_setVisibility(spr_c[i], HIDDEN);
     }
 
+    u16 prev_a = 0, danada = 0;
     while (TRUE) {
+        /* A (prueba): alterna la paleta A (normal) y la B (dañado) de SERA */
+        u16 pa = JOY_readJoypad(JOY_1) & BUTTON_A;
+        if (pa && !prev_a) { danada ^= 1; PAL_setPalette(PAL2, danada ? pal_sera_danada : pal_sera, DMA_QUEUE); }
+        prev_a = pa;
         jugador_paso(&jug, &sala, leer_botones());
         camara();
 

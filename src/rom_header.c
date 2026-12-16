@@ -18,8 +18,8 @@ __attribute__((externally_visible))
 const ROMHeader rom_header = {
     "SEGA MEGA DRIVE ",                                 /* console (16)          */
     "(C)K470R 2026.DE",                                 /* copyright (16)        */
-    "MANIKIN                                         ", /* title JP  (48)        */
-    "MANIKIN                                         ", /* title INTL(48)        */
+    "SERA - MANIKIN                                  ", /* title JP  (48)        */
+    "SERA - MANIKIN                                  ", /* title INTL(48)        */
     "GM 00000000-00",                                   /* serial (14)           */
     0x000,                                              /* checksum (filled)     */
     "J               ",                                 /* I/O support (16)      */
@@ -32,6 +32,6 @@ const ROMHeader rom_header = {
     0x00200000,                                         /* SRAM start            */
     0x0020FFFF,                                         /* SRAM end (64 Kbit)    */
     "            ",                                     /* modem (12)            */
-    "MANIKIN - JUEGO ORIGINAL (SGDK)         ",         /* notes (40)            */
+    "SERA - MANIKIN: JUEGO ORIGINAL (SGDK)   ",         /* notes (40)            */
     "JUE             "                                  /* region: J U E (16)    */
 };

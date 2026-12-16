@@ -17,8 +17,10 @@ int main(void)
     CHECK(j.en_suelo, "no llegó al suelo");
     CHECK((j.y >> 8) == 464, "pies en %ld, se esperaba 464", (long)(j.y >> 8));
 
-    /* camina a la derecha a velocidad máxima */
+    /* camina y, tras sostener la dirección, corre a velocidad máxima */
     int32_t x0 = j.x;
+    for (int i = 0; i < 10; i++) jugador_paso(&j, &sala, BTN_DER);
+    CHECK(j.vx == J_VCAMINA && j.anim == ANIM_CAMINA, "no camina: vx=%d anim=%d", j.vx, j.anim);
     for (int i = 0; i < 60; i++) jugador_paso(&j, &sala, BTN_DER);
     CHECK(j.vx == J_VMAX, "vx=%d", j.vx);
     CHECK(j.x > x0 + 100 * SUB, "avanzó poco: %ld px", (long)((j.x - x0) >> 8));
@@ -32,6 +34,15 @@ int main(void)
     int32_t h = (suelo - alto) >> 8;
     CHECK(h >= 72 && h <= 90, "salto de %ld px", (long)h);
     CHECK(j.en_suelo && j.y == suelo, "no volvió al suelo");
+
+    /* después de un salto completo aterriza con la pose de aterrizaje */
+    jugador_paso(&j, &sala, 0);
+    { /* volver a saltar y mirar el cuadro en que toca el suelo */
+        int vio = 0;
+        jugador_paso(&j, &sala, BTN_SALTO);
+        for (int i = 0; i < 80; i++) { jugador_paso(&j, &sala, BTN_SALTO); if (j.anim == ANIM_ATERRIZA) vio = 1; }
+        CHECK(vio, "no se vio el aterrizaje");
+    }
 
     /* salto corto: soltar el botón enseguida */
     alto = j.y;
@@ -60,8 +71,9 @@ int main(void)
     jugador_paso(&j, &sala, 0);
     CHECK(!j.agachado, "no se levantó");
 
-    /* apuntar arriba: la chispa sube desde la mano; en diagonal sube y avanza */
-    jugador_init(&j, 100, 464);
+    /* apuntar arriba: la chispa sube desde la boca del cañón; en diagonal sube y avanza
+       (en x=200, lejos de la plataforma de la fila 50) */
+    jugador_init(&j, 200, 464);
     for (int i = 0; i < 5; i++) jugador_paso(&j, &sala, 0);
     jugador_paso(&j, &sala, BTN_ARRIBA);
     jugador_paso(&j, &sala, BTN_ARRIBA | BTN_DISPARO);
@@ -77,7 +89,7 @@ int main(void)
     jugador_init(&j, 300, 464);
     for (int i = 0; i < 5; i++) jugador_paso(&j, &sala, 0);
     jugador_paso(&j, &sala, BTN_IZQ);
-    CHECK(j.mira_izq && j.anim == ANIM_GIRA, "no giró (anim %d)", j.anim);
+    CHECK(j.mira_izq && j.anim == ANIM_DERRAPE, "no giró (anim %d)", j.anim);
 
     /* correr: los cuadros de la carrera avanzan con la distancia */
     for (int i = 0; i < 40; i++) jugador_paso(&j, &sala, BTN_IZQ);

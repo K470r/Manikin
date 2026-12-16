@@ -55,7 +55,7 @@ static void animar(Jugador *j)
 {
     uint8_t a, c = 0;
     uint8_t tiro = j->pose_tiro > 0;
-    if (j->giro) { a = ANIM_GIRA; c = j->giro > J_GIRO / 2 ? 0 : 1; }
+    if (j->giro) { a = ANIM_DERRAPE; c = j->giro > J_GIRO / 2 ? 0 : 1; }
     else if (!j->en_suelo) {
         if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
         else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
@@ -67,9 +67,13 @@ static void animar(Jugador *j)
     else if (j->vx) {
         if (j->apunta == DIR_DIAG_ARR) a = ANIM_CORRE_DIAG_ARR;
         else if (j->apunta == DIR_DIAG_ABA) a = ANIM_CORRE_DIAG_ABA;
-        else a = tiro ? ANIM_CORRE_APUNTA : ANIM_CORRE;
-        c = (j->dist >> 11) & 7;                     /* un cuadro cada 8 px: la zancada sigue al suelo */
+        else if (tiro) a = ANIM_CORRE_APUNTA;
+        else if (j->vx > J_VCAMINA || j->vx < -J_VCAMINA) a = ANIM_CORRE;
+        else a = ANIM_CAMINA;
+        /* la zancada sigue al suelo: un cuadro cada 8 px corriendo, cada 4 px caminando */
+        c = (a == ANIM_CAMINA ? (j->dist >> 10) : (j->dist >> 11)) & 7;
     }
+    else if (j->aterriza && !tiro && j->apunta == DIR_ADELANTE) a = ANIM_ATERRIZA;
     else {
         if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
         else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
@@ -120,11 +124,16 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (b & BTN_IZQ) izq = 1; else if (b & BTN_DER) izq = 0;
     if (izq != j->mira_izq) { j->mira_izq = izq; if (j->en_suelo) j->giro = J_GIRO; }
     if (j->giro) j->giro--;
+    if (j->aterriza) j->aterriza--;
 
     /* caminar (agachado no camina) */
+    /* caminar; tras J_ARRANQUE cuadros en la misma dirección echa a correr */
+    if (horiz && !j->agachado && !j->giro) { if (j->arranque < 255) j->arranque++; }
+    else if (j->en_suelo) j->arranque = 0;
     if (horiz && !j->agachado) {
-        if (b & BTN_IZQ) { j->vx -= J_ACEL; if (j->vx < -J_VMAX) j->vx = -J_VMAX; }
-        else             { j->vx += J_ACEL; if (j->vx >  J_VMAX) j->vx =  J_VMAX; }
+        int16_t vmax = j->arranque >= J_ARRANQUE ? J_VMAX : J_VCAMINA;
+        if (b & BTN_IZQ) { j->vx -= J_ACEL; if (j->vx < -vmax) j->vx = j->vx < -vmax - J_FRENO ? j->vx + J_FRENO : -vmax; }
+        else             { j->vx += J_ACEL; if (j->vx >  vmax) j->vx = j->vx >  vmax + J_FRENO ? j->vx - J_FRENO :  vmax; }
     }
     else if (j->vx > 0) { j->vx -= J_FRENO; if (j->vx < 0) j->vx = 0; }
     else if (j->vx < 0) { j->vx += J_FRENO; if (j->vx > 0) j->vx = 0; }
@@ -142,8 +151,11 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (j->vy > J_CAIDA) j->vy = J_CAIDA;
 
     int32_t x0 = j->x;
+    uint8_t estaba = j->en_suelo;
+    int16_t vy0 = j->vy;
     mover_x(j, s);
     mover_y(j, s);
+    if (!estaba && j->en_suelo && vy0 >= 4 * SUB) j->aterriza = J_ATERRIZA;
     int32_t d = j->x - x0;
     j->dist += (uint16_t)(d < 0 ? -d : d);
 
