@@ -13,7 +13,8 @@ import conv
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
-         ("militar", "3. Base militar destruida", 3, 24), ("cuevas", "5. Cuevas", 5, 38)]   # (módulo, nombre, n, piso)
+         ("militar", "3. Base militar destruida", 3, 24), ("selva", "4. Selva", 4, 30),
+         ("cuevas", "5. Cuevas", 5, 38)]   # (módulo, nombre, n, piso)
 PRES_B, PRES_A = 640, 640        # tiles de VRAM por plano (ver DISENO: Tamaño de los niveles)
 
 
