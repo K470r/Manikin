@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import conv
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ZONAS = [("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
+ZONAS = [("recarga", "0. Sala de recarga", 0, 32), ("comercial", "1. Centro comercial", 1, 32), ("ciudad", "2. Ciudad destruida", 2, 24),
          ("militar", "3. Base militar destruida", 3, 24), ("selva", "4. Selva", 4, 30),
          ("cuevas", "5. Cuevas", 5, 38),
          ("inundadas", "6. Cuevas inundadas", 6, 38), ("magma", "7. Cavernas de magma", 7, 40),

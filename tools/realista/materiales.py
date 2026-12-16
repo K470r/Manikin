@@ -97,5 +97,5 @@ def ladrillo(base=(0.45, 0.25, 0.18), junta=(0.3, 0.29, 0.27), seed=8, hollin=0.
             h = (ruido.fbm(u / 40, v / 25, 4, seed + 3) * 1.6 - 0.4 + hollin - 0.5).clip(0, 1)
             c = c * (1 - 0.85 * h)[:, None]
         return c
-    return Material(color, relieve=lambda u, v: -(((u + (np.floor(v / 6) % 2) * 7) % 14) < 1.2) * 0.8
+    return Material(color, relieve=lambda u, v: -((((u + (np.floor(v / 6) % 2) * 7) % 14) < 1.2) * 0.8)
                     - ((v % 6) < 1.0) * 0.8, escala_relieve=1.0)
