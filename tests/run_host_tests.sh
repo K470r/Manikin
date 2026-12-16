@@ -12,6 +12,7 @@ TMP="$ROOT/tests/.tmp"; mkdir -p "$TMP"
 CORE_SRCS=(
   "$ROOT/src/core/jugador.c"
   "$ROOT/src/core/sala_prueba_col.c"
+  "$ROOT/src/core/mundo.c"
 )
 
 "$CC_BIN" -std=c99 -Wall -Wextra -Werror -DHOST_BUILD \

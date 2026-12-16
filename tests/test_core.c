@@ -1,16 +1,22 @@
 /* Pruebas del núcleo en el PC: física de SERA contra la sala de prueba. */
 #include <stdio.h>
 #include <stdlib.h>
-#include "core/jugador.h"
+#include "core/mundo.h"
 
 static int fallos;
 #define CHECK(c, ...) do { if (!(c)) { printf("FALLA %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); fallos++; } } while (0)
 
-static Sala sala = { &sala_prueba_col[0][0], SALA_PRUEBA_W, SALA_PRUEBA_H };
+static Sala sala;
+static Mundo mundo;
+
+static void pasos(Jugador *j, int n, uint8_t b) { for (int i = 0; i < n; i++) jugador_paso(j, &sala, b); }
 
 int main(void)
 {
     Jugador j;
+    ajustes_defecto(&aj);
+    mundo_init(&mundo);
+    sala = mundo.sala;
     /* cae y se posa en el piso de abajo (fila 58 -> y = 464) */
     jugador_init(&j, 40, 400);
     for (int i = 0; i < 120; i++) jugador_paso(&j, &sala, 0);
@@ -20,9 +26,9 @@ int main(void)
     /* camina y, tras sostener la dirección, corre a velocidad máxima */
     int32_t x0 = j.x;
     for (int i = 0; i < 10; i++) jugador_paso(&j, &sala, BTN_DER);
-    CHECK(j.vx == J_VCAMINA && j.anim == ANIM_CAMINA, "no camina: vx=%d anim=%d", j.vx, j.anim);
+    CHECK(j.vx == aj.vcamina && j.anim == ANIM_CAMINA, "no camina: vx=%d anim=%d", j.vx, j.anim);
     for (int i = 0; i < 60; i++) jugador_paso(&j, &sala, BTN_DER);
-    CHECK(j.vx == J_VMAX, "vx=%d", j.vx);
+    CHECK(j.vx == aj.vcorre, "vx=%d", j.vx);
     CHECK(j.x > x0 + 100 * SUB, "avanzó poco: %ld px", (long)((j.x - x0) >> 8));
     CHECK(j.anim == ANIM_CORRE, "anim=%d", j.anim);
 
@@ -50,10 +56,10 @@ int main(void)
     for (int i = 0; i < 60; i++) { jugador_paso(&j, &sala, i < 3 ? BTN_SALTO : 0); if (j.y < alto) alto = j.y; }
     CHECK(((suelo - alto) >> 8) < 30, "salto corto de %ld px", (long)((suelo - alto) >> 8));
 
-    /* la columna en x=56..57 (448..463 px) detiene al jugador */
-    jugador_init(&j, 400, 464);
+    /* el bloque del hueco de barrida (x = 560) detiene a SERA de pie */
+    jugador_init(&j, 500, 464);
     for (int i = 0; i < 200; i++) jugador_paso(&j, &sala, BTN_DER);
-    CHECK((j.x >> 8) + J_ANCHO / 2 <= 448 && (j.x >> 8) > 420, "atravesó la columna: x=%ld", (long)(j.x >> 8));
+    CHECK((j.x >> 8) + J_ANCHO / 2 <= 560 && (j.x >> 8) > 530, "atravesó el bloque: x=%ld", (long)(j.x >> 8));
 
     /* la Chispa sale y muere al chocar o al acabarse */
     jugador_init(&j, 100, 464);
@@ -94,6 +100,165 @@ int main(void)
     /* correr: los cuadros de la carrera avanzan con la distancia */
     for (int i = 0; i < 40; i++) jugador_paso(&j, &sala, BTN_IZQ);
     CHECK(j.anim == ANIM_CORRE, "anim %d", j.anim);
+
+    /* apuntar abajo en el aire: la chispa baja recto */
+    jugador_init(&j, 200, 464);
+    pasos(&j, 5, 0);
+    jugador_paso(&j, &sala, BTN_SALTO);
+    pasos(&j, 10, BTN_SALTO);
+    jugador_paso(&j, &sala, BTN_SALTO | BTN_ABAJO);
+    jugador_paso(&j, &sala, BTN_SALTO | BTN_ABAJO | BTN_DISPARO);
+    CHECK(j.anim == ANIM_APUNTA_ABAJO, "no apunta abajo (anim %d)", j.anim);
+    { int k = -1; for (int i = 0; i < CHISPA_MAX; i++) if (j.chispa[i].vida) k = i;
+      CHECK(k >= 0 && j.chispa[k].vx == 0 && j.chispa[k].vy > 0, "chispa abajo mal"); }
+
+    /* pared: entre las columnas (x = 400..447), saltar y empujar contra la de la derecha la pega; C salta al otro lado */
+    jugador_init(&j, 420, 380);
+    pasos(&j, 3, 0);
+    { int pego = 0; for (int i = 0; i < 40 && !pego; i++) { jugador_paso(&j, &sala, BTN_DER); pego = j.estado == E_PARED; }
+      CHECK(pego, "no se pegó a la pared (estado %d)", j.estado); }
+    pasos(&j, 10, BTN_DER);
+    CHECK(j.estado == E_PARED && j.vy <= J_PARED_VY, "no resbala despacio: vy=%d", j.vy);
+    CHECK(j.anim == ANIM_PARED && !j.mira_izq, "pose de pared mal");
+    int32_t yp = j.y;
+    jugador_paso(&j, &sala, BTN_DER | BTN_SALTO);
+    CHECK(j.estado == E_NORMAL && j.vx < 0 && j.vy < 0 && j.mira_izq, "salto de pared mal: vx=%d vy=%d", j.vx, j.vy);
+    pasos(&j, 8, BTN_DER);                       /* bloqueo: sigue hacia la izquierda aunque se empuje a la derecha */
+    CHECK(j.vx < 0 && j.y < yp, "el bloqueo no funcionó: vx=%d", j.vx);
+    aj.mejoras &= ~M_ADHERENTES;
+    jugador_init(&j, 420, 380);
+    pasos(&j, 40, BTN_DER);
+    CHECK(j.estado != E_PARED, "se pegó sin la mejora");
+    aj.mejoras = M_TODAS;
+
+    /* overclock: A avanza muy rápido unos cuadros y en el aire no cae */
+    jugador_init(&j, 100, 464);
+    pasos(&j, 5, 0);
+    int32_t xd = j.x;
+    jugador_paso(&j, &sala, BTN_ESP);
+    pasos(&j, 5, 0);
+    CHECK(j.estado == E_DASH && j.anim == ANIM_DASH, "no hay overclock (estado %d)", j.estado);
+    pasos(&j, J_DASH_T, 0);
+    CHECK(j.estado == E_NORMAL && j.x - xd > 60 * SUB, "overclock corto: %ld px", (long)((j.x - xd) >> 8));
+    jugador_init(&j, 100, 464); pasos(&j, 5, 0);
+    jugador_paso(&j, &sala, BTN_SALTO); pasos(&j, 20, BTN_SALTO);
+    int32_t ya = j.y;
+    jugador_paso(&j, &sala, BTN_ESP | BTN_SALTO); pasos(&j, 6, BTN_SALTO);
+    CHECK(j.estado == E_DASH && j.y == ya, "el overclock en el aire cae");
+    pasos(&j, 20, 0);
+    jugador_paso(&j, &sala, BTN_ESP);
+    CHECK(j.estado != E_DASH || j.en_suelo, "segundo overclock en el mismo salto");
+
+    /* barrida: abajo + A pasa bajo el bloque de x = 560..671 (hueco de 24 px) */
+    jugador_init(&j, 520, 464);
+    pasos(&j, 5, 0);
+    jugador_paso(&j, &sala, BTN_ABAJO | BTN_ESP);
+    CHECK(j.estado == E_BARRIDA && jugador_alto(&j) == J_ALTO_BAR, "no barre");
+    pasos(&j, 120, 0);
+    CHECK((j.x >> 8) > 672 && j.estado == E_NORMAL, "no cruzó el hueco de barrida: x=%ld estado %d", (long)(j.x >> 8), j.estado);
+
+    /* esfera: dos toques de abajo; cruza el hueco de 16 px (x = 720..815); arriba la abre */
+    jugador_init(&j, 690, 464);
+    pasos(&j, 5, 0);
+    jugador_paso(&j, &sala, BTN_ABAJO); jugador_paso(&j, &sala, 0); jugador_paso(&j, &sala, BTN_ABAJO);
+    CHECK(j.estado == E_BOLA && j.anim == ANIM_BOLA, "no se cerró la esfera (estado %d)", j.estado);
+    pasos(&j, 120, BTN_DER);
+    CHECK((j.x >> 8) > 816, "la esfera no cruzó: x=%ld", (long)(j.x >> 8));
+    jugador_paso(&j, &sala, BTN_ARRIBA);
+    CHECK(j.estado == E_NORMAL, "no se abrió la esfera");
+    jugador_init(&j, 760, 464);                   /* dentro del hueco no se abre */
+    j.estado = E_BOLA; pasos(&j, 3, 0); jugador_paso(&j, &sala, BTN_ARRIBA);
+    CHECK(j.estado == E_BOLA, "se abrió dentro del hueco");
+
+    /* cabeza dron: arriba + A; vuela, tiene alcance, la barra baja; A la trae de vuelta */
+    jugador_init(&j, 200, 464);
+    pasos(&j, 5, 0);
+    aj.guardia = 0;
+    jugador_paso(&j, &sala, BTN_ARRIBA | BTN_ESP);
+    CHECK(j.estado == E_DESACOPLE, "no se soltó la cabeza");
+    pasos(&j, J_DESACOPLE_T + 1, 0);
+    CHECK(j.estado == E_SOLO && j.dron.activo && j.anim == ANIM_INERTE, "no quedó el cuerpo solo (estado %d)", j.estado);
+    uint16_t b0 = j.barra;
+    pasos(&j, 120, BTN_DER);
+    CHECK(j.barra < b0 && j.barra > 0, "la barra no baja");
+    { int32_t dx = (j.dron.x - j.x) >> 8; CHECK(dx > 60 && dx <= 97, "alcance del dron: %ld", (long)dx); }
+    CHECK(j.x >> 8 == 200, "el cuerpo se movió");
+    jugador_paso(&j, &sala, BTN_ESP);
+    pasos(&j, 60, 0);
+    CHECK(j.estado == E_NORMAL && !j.dron.activo, "la cabeza no volvió (estado %d)", j.estado);
+    /* si la barra se vacía, vuelve sola y el cuerpo pierde energía */
+    jugador_paso(&j, &sala, BTN_ARRIBA | BTN_ESP);
+    pasos(&j, J_DESACOPLE_T + 1, 0);
+    pasos(&j, aj.autonomia + 60, 0);
+    CHECK(j.estado == E_NORMAL && j.energia == ENERGIA_MAX - 20, "barra vacía: estado %d energía %d", j.estado, j.energia);
+    /* Guardia alarga la barra y el alcance */
+    aj.guardia = 2;
+    jugador_paso(&j, &sala, BTN_ARRIBA | BTN_ESP);
+    pasos(&j, J_DESACOPLE_T + 1, 0);
+    CHECK(j.barra_max == aj.autonomia * 7 / 2 && j.alcance == 300, "guardia II: barra %d alcance %d", j.barra_max, j.alcance);
+    jugador_paso(&j, &sala, BTN_ESP); pasos(&j, 60, 0);
+
+    /* cable de datos: la cabeza se engancha a la toma, el cuerpo sube, queda colgada y avanza por el riel */
+    jugador_init(&j, 940, 464);
+    pasos(&j, 5, 0);
+    jugador_paso(&j, &sala, BTN_ARRIBA | BTN_ESP);
+    pasos(&j, J_DESACOPLE_T + 1, 0);
+    for (int i = 0; i < 200 && !j.dron.conectado; i++) {
+        int32_t dx = sala.toma_x - (j.dron.x >> 8);
+        jugador_paso(&j, &sala, BTN_ARRIBA | (dx > 2 ? BTN_DER : dx < -2 ? BTN_IZQ : 0));
+    }
+    CHECK(j.dron.conectado, "la cabeza no se enganchó: dron en %ld,%ld", (long)(j.dron.x >> 8), (long)(j.dron.y >> 8));
+    jugador_paso(&j, &sala, 0);
+    jugador_paso(&j, &sala, BTN_SALTO);
+    CHECK(j.estado == E_ASCENSO, "no sube por el cable (estado %d)", j.estado);
+    pasos(&j, 120, 0);
+    CHECK(j.estado == E_COLGADO && (j.x >> 8) == sala.toma_x && !j.dron.activo, "no quedó colgada (estado %d)", j.estado);
+    pasos(&j, 300, BTN_DER);
+    CHECK((j.x >> 8) == sala.riel_x1, "el riel no llega al final: x=%ld", (long)(j.x >> 8));
+    jugador_paso(&j, &sala, BTN_ABAJO);
+    pasos(&j, 120, 0);
+    CHECK(j.estado == E_NORMAL && j.en_suelo, "no se soltó del riel");
+
+    /* daño: el rastreador golpea, empuja y deja invulnerable; Guardia II dispara sola */
+    aj.guardia = 0;
+    mundo_init(&mundo);
+    mundo.j.x = 470 * SUB; mundo.j.y = 464 * SUB + 0xFF; mundo.j.en_suelo = 1;
+    { int golpe = 0; for (int i = 0; i < 120 && !golpe; i++) { mundo_paso(&mundo, 0); golpe = mundo.j.estado == E_GOLPE; }
+      CHECK(golpe && mundo.j.energia == ENERGIA_MAX - 12 && mundo.j.invuln, "el rastreador no golpeó (energía %d)", mundo.j.energia); }
+    for (int i = 0; i < 120; i++) mundo_paso(&mundo, 0);
+    aj.guardia = 2;
+    mundo_init(&mundo);
+    mundo.j.x = 400 * SUB; mundo.j.y = 464 * SUB + 0xFF;
+    for (int i = 0; i < 5; i++) mundo_paso(&mundo, 0);
+    mundo_paso(&mundo, BTN_ARRIBA | BTN_ESP);
+    for (int i = 0; i < 200 && mundo.ras.vida; i++) mundo_paso(&mundo, BTN_IZQ);
+    CHECK(!mundo.ras.vida, "Guardia II no rompió al rastreador");
+    aj.guardia = 0;
+
+    /* piso eléctrico: quema */
+    mundo_init(&mundo);
+    mundo.con_rastreador = 0;
+    mundo.j.x = 1000 * SUB; mundo.j.y = 440 * SUB;
+    for (int i = 0; i < 30; i++) mundo_paso(&mundo, 0);
+    CHECK(mundo.j.energia < ENERGIA_MAX, "el piso eléctrico no quema");
+
+    /* sin energía se apaga y reinicia en el punto de partida */
+    mundo_init(&mundo);
+    mundo.j.energia = 5; mundo.j.x = 1000 * SUB; mundo.j.y = 440 * SUB;
+    for (int i = 0; i < 30; i++) mundo_paso(&mundo, 0);
+    CHECK(mundo.j.estado == E_APAGADO, "no se apagó (estado %d, energía %d)", mundo.j.estado, mundo.j.energia);
+    for (int i = 0; i < J_APAGADO_T + 5; i++) mundo_paso(&mundo, 0);
+    CHECK(mundo.j.estado == E_NORMAL && mundo.j.energia == ENERGIA_MAX && (mundo.j.x >> 8) == 64, "no reinició");
+
+    /* blancos: tres chispas rompen el del piso y reaparece */
+    mundo_init(&mundo);
+    mundo.con_rastreador = 0;
+    mundo.j.x = 120 * SUB; mundo.j.y = 464 * SUB + 0xFF;
+    for (int i = 0; i < 5; i++) mundo_paso(&mundo, 0);
+    for (int i = 0; i < 6; i++) { mundo_paso(&mundo, BTN_ABAJO | BTN_DISPARO); for (int k = 0; k < 14; k++) mundo_paso(&mundo, BTN_ABAJO); }
+    CHECK(!mundo.blanco[0].vida, "el blanco no se rompió (vida %d)", mundo.blanco[0].vida);
+    for (int i = 0; i < 130; i++) mundo_paso(&mundo, 0);
+    CHECK(mundo.blanco[0].vida == 3, "el blanco no reapareció");
 
     if (fallos) { printf("%d fallas\n", fallos); return 1; }
     printf("todo bien\n");

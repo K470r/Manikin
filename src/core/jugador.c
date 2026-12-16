@@ -1,11 +1,32 @@
+/* SERA: máquina de estados del maniquí. Cada estado tiene su función de paso; la física (gravedad y choques con la
+ * sala) es común. Todo escrito para Manikin, con valores afinados probando en el emulador. */
 #include "core/jugador.h"
+
+Ajustes aj;
+
+void ajustes_defecto(Ajustes *a)
+{
+    a->mejoras = M_TODAS;
+    a->guardia = 0;
+    a->vcamina = 384;       /* 1.5 px/cuadro */
+    a->vcorre = 640;        /* 2.5 */
+    a->salto = 1400;        /* ~80 px de alto */
+    a->grav = 48;           /* 0.1875 px/cuadro^2 */
+    a->vdash = 1280;        /* 5 */
+    a->autonomia = 180;     /* 3 s */
+}
+
+static void limpiar(void *p, unsigned n) { uint8_t *b = p; while (n--) *b++ = 0; }
 
 void jugador_init(Jugador *j, int32_t px, int32_t py)
 {
-    uint8_t *p = (uint8_t *)j;
-    for (unsigned i = 0; i < sizeof(*j); i++) p[i] = 0;
-    j->x = px * SUB; j->y = py * SUB;
+    limpiar(j, sizeof(*j));
+    j->x = j->x0 = px * SUB; j->y = j->y0 = py * SUB;
+    j->energia = ENERGIA_MAX;
+    j->t_abajo = 0x8000;
 }
+
+static int tiene(uint16_t m) { return (aj.mejoras & m) != 0; }
 
 /* ¿Choca una caja de alto h con los pies en (x, y) (en píxeles)? */
 static int choca(const Sala *s, int32_t x, int32_t y, int32_t h)
@@ -20,22 +41,34 @@ static int choca(const Sala *s, int32_t x, int32_t y, int32_t h)
     return 0;
 }
 
-static int32_t alto(const Jugador *j) { return j->agachado ? J_ALTO_AGA : J_ALTO; }
+int32_t jugador_alto(const Jugador *j)
+{
+    switch (j->estado) {
+    case E_BARRIDA: return J_ALTO_BAR;
+    case E_BOLA: return J_ALTO_BOLA;
+    case E_COLGADO: return J_COLGADO;
+    default: return j->agachado ? J_ALTO_AGA : J_ALTO;
+    }
+}
+
+static int cabe(const Sala *s, const Jugador *j, int32_t h) { return !choca(s, a_px(j->x), a_px(j->y), h); }
 
 static void mover_x(Jugador *j, const Sala *s)
 {
-    int32_t nx = j->x + j->vx, h = alto(j);
+    int32_t nx = j->x + j->vx, h = jugador_alto(j);
     int32_t px = a_px(nx), py = a_px(j->y);
+    j->choco = 0;
     if (!choca(s, px, py, h)) { j->x = nx; return; }
     int32_t paso = j->vx > 0 ? 1 : -1, cx = a_px(j->x);
     while (cx != px && !choca(s, cx + paso, py, h)) cx += paso;
     j->x = (cx << 8) | (j->vx > 0 ? 0xFF : 0);
+    j->choco = j->vx > 0 ? 1 : 2;
     j->vx = 0;
 }
 
 static void mover_y(Jugador *j, const Sala *s)
 {
-    int32_t ny = j->y + j->vy, h = alto(j);
+    int32_t ny = j->y + j->vy, h = jugador_alto(j);
     int32_t px = a_px(j->x), py = a_px(ny);
     j->en_suelo = 0;
     if (!choca(s, px, py, h)) {
@@ -50,119 +83,100 @@ static void mover_y(Jugador *j, const Sala *s)
     j->vy = 0;
 }
 
-/* Elige la animación y el cuadro según el estado (también fija desde dónde sale el disparo). */
-static void animar(Jugador *j)
+/* gravedad, movimiento y aterrizaje */
+static void fisica(Jugador *j, const Sala *s, int gravedad)
 {
-    uint8_t a, c = 0;
-    uint8_t tiro = j->pose_tiro > 0;
-    if (j->giro) { a = ANIM_DERRAPE; c = j->giro > J_GIRO / 2 ? 0 : 1; }
-    else if (!j->en_suelo) {
-        if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
-        else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
-        else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
-        else if (tiro) a = ANIM_APUNTA;
-        else { a = j->vy < 0 ? ANIM_SUBE : ANIM_CAE; c = (j->t >> 3) & 1; }
-    }
-    else if (j->agachado) a = tiro ? ANIM_AGACHADO_APUNTA : ANIM_AGACHADO;
-    else if (j->vx) {
-        if (j->apunta == DIR_DIAG_ARR) a = ANIM_CORRE_DIAG_ARR;
-        else if (j->apunta == DIR_DIAG_ABA) a = ANIM_CORRE_DIAG_ABA;
-        else if (tiro) a = ANIM_CORRE_APUNTA;
-        else if (j->vx > J_VCAMINA || j->vx < -J_VCAMINA) a = ANIM_CORRE;
-        else a = ANIM_CAMINA;
-        /* la zancada sigue al suelo: un cuadro cada 8 px corriendo, cada 4 px caminando */
-        c = (a == ANIM_CAMINA ? (j->dist >> 10) : (j->dist >> 11)) & 7;
-    }
-    else if (j->aterriza && !tiro && j->apunta == DIR_ADELANTE) a = ANIM_ATERRIZA;
-    else {
-        if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
-        else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
-        else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
-        else if (tiro) a = ANIM_APUNTA;
-        else { a = ANIM_QUIETO; c = (j->t >> 4) & 3; }
-    }
-    if (c >= sera_cuadros[a]) c = 0;
-    j->anim = a; j->cuadro = c;
-}
-
-static void disparar(Jugador *j)
-{
-    for (int i = 0; i < CHISPA_MAX; i++) {
-        Chispa *c = &j->chispa[i];
-        if (c->vida) continue;
-        int16_t dx, dy;
-        switch (j->apunta) {
-        case DIR_ARRIBA:   dx = 0;           dy = -CHISPA_VEL;  break;
-        case DIR_DIAG_ARR: dx = CHISPA_DIAG; dy = -CHISPA_DIAG; break;
-        case DIR_DIAG_ABA: dx = CHISPA_DIAG; dy = CHISPA_DIAG;  break;
-        default:           dx = CHISPA_VEL;  dy = 0;            break;
-        }
-        int32_t mx = sera_mano[j->anim][j->cuadro][0], my = sera_mano[j->anim][j->cuadro][1];
-        if (j->mira_izq) { dx = -dx; mx = -mx; }
-        c->vx = dx; c->vy = dy;
-        c->x = j->x + mx * SUB + dx / 2;           /* sale un poco delante de la mano */
-        c->y = j->y + my * SUB + dy / 2;
-        c->vida = CHISPA_VIDA;
-        j->recarga = 10;
-        return;
-    }
-}
-
-void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
-{
-    uint8_t nuevo = b & ~j->prev;
-    uint8_t horiz = b & (BTN_IZQ | BTN_DER);
-    j->prev = b;
-    j->t++;
-
-    /* agacharse: abajo en el suelo sin dirección; se levanta si hay lugar arriba */
-    if (j->en_suelo && (b & BTN_ABAJO) && !horiz) j->agachado = 1;
-    else if (j->agachado && !choca(s, a_px(j->x), a_px(j->y), J_ALTO)) j->agachado = 0;
-
-    /* girar en el suelo cuando cambia la dirección */
-    uint8_t izq = j->mira_izq;
-    if (b & BTN_IZQ) izq = 1; else if (b & BTN_DER) izq = 0;
-    if (izq != j->mira_izq) { j->mira_izq = izq; if (j->en_suelo) j->giro = J_GIRO; }
-    if (j->giro) j->giro--;
-    if (j->aterriza) j->aterriza--;
-
-    /* caminar (agachado no camina) */
-    /* caminar; tras J_ARRANQUE cuadros en la misma dirección echa a correr */
-    if (horiz && !j->agachado && !j->giro) { if (j->arranque < 255) j->arranque++; }
-    else if (j->en_suelo) j->arranque = 0;
-    if (horiz && !j->agachado) {
-        int16_t vmax = j->arranque >= J_ARRANQUE ? J_VMAX : J_VCAMINA;
-        if (b & BTN_IZQ) { j->vx -= J_ACEL; if (j->vx < -vmax) j->vx = j->vx < -vmax - J_FRENO ? j->vx + J_FRENO : -vmax; }
-        else             { j->vx += J_ACEL; if (j->vx >  vmax) j->vx = j->vx >  vmax + J_FRENO ? j->vx - J_FRENO :  vmax; }
-    }
-    else if (j->vx > 0) { j->vx -= J_FRENO; if (j->vx < 0) j->vx = 0; }
-    else if (j->vx < 0) { j->vx += J_FRENO; if (j->vx > 0) j->vx = 0; }
-
-    /* apuntar */
-    if (b & BTN_ARRIBA) j->apunta = horiz ? DIR_DIAG_ARR : DIR_ARRIBA;
-    else if ((b & BTN_ABAJO) && (horiz || !j->en_suelo)) j->apunta = DIR_DIAG_ABA;
-    else j->apunta = DIR_ADELANTE;
-
-    /* saltar: alto variable según cuánto se sostiene el botón */
-    if ((nuevo & BTN_SALTO) && j->en_suelo) { j->vy = -J_SALTO; j->en_suelo = 0; j->agachado = 0; j->giro = 0; }
-    if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
-
-    j->vy += J_GRAV;
-    if (j->vy > J_CAIDA) j->vy = J_CAIDA;
-
+    if (gravedad) { j->vy += aj.grav; if (j->vy > J_CAIDA) j->vy = J_CAIDA; }
     int32_t x0 = j->x;
     uint8_t estaba = j->en_suelo;
     int16_t vy0 = j->vy;
     mover_x(j, s);
     mover_y(j, s);
-    if (!estaba && j->en_suelo && vy0 >= 4 * SUB) j->aterriza = J_ATERRIZA;
+    if (!estaba && j->en_suelo && vy0 >= 4 * SUB && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
+    if (j->en_suelo) j->dash_usado = 0;
     int32_t d = j->x - x0;
     j->dist += (uint16_t)(d < 0 ? -d : d);
+}
 
-    /* Chispa */
-    if (j->recarga) j->recarga--;
-    if (j->pose_tiro) j->pose_tiro--;
-    if ((nuevo & BTN_DISPARO) && !j->recarga) { j->pose_tiro = J_POSE_TIRO; j->giro = 0; animar(j); disparar(j); }
+static void cambiar(Jugador *j, uint8_t e) { j->estado = e; j->t_estado = 0; }
+
+/* frena hacia 0 */
+static void frenar(Jugador *j, int16_t f)
+{
+    if (j->vx > 0) { j->vx -= f; if (j->vx < 0) j->vx = 0; }
+    else if (j->vx < 0) { j->vx += f; if (j->vx > 0) j->vx = 0; }
+}
+
+/* acelera hacia +-vmax según los botones; por encima de vmax baja de a poco (sirve después del overclock) */
+static void acelerar(Jugador *j, uint8_t b, int16_t vmax)
+{
+    if (b & BTN_IZQ) { j->vx -= J_ACEL; if (j->vx < -vmax) j->vx = j->vx < -vmax - J_FRENO ? j->vx + J_FRENO : -vmax; }
+    else if (b & BTN_DER) { j->vx += J_ACEL; if (j->vx > vmax) j->vx = j->vx > vmax + J_FRENO ? j->vx - J_FRENO : vmax; }
+    else frenar(j, J_FRENO);
+}
+
+static int16_t dir(const Jugador *j) { return j->mira_izq ? -1 : 1; }
+
+/* --- disparos -------------------------------------------------------------------------------------------------- */
+static Chispa *chispa_libre(Jugador *j)
+{
+    for (int i = 0; i < CHISPA_MAX; i++) if (!j->chispa[i].vida) return &j->chispa[i];
+    return 0;
+}
+
+static void lanzar(Jugador *j, Chispa *c, int16_t dx, int16_t dy, uint8_t del_cuerpo)
+{
+    int32_t mx = sera_mano[j->anim][j->cuadro][0], my = sera_mano[j->anim][j->cuadro][1];
+    if (j->mira_izq) { dx = -dx; mx = -mx; }
+    c->vx = dx; c->vy = dy;
+    c->x = j->x + mx * SUB + dx / 2;           /* sale un poco delante de la boca del cañón */
+    c->y = j->y + my * SUB + dy / 2;
+    c->vida = CHISPA_VIDA;
+    c->del_cuerpo = del_cuerpo;
+}
+
+static void animar(Jugador *j);
+
+static void disparar(Jugador *j)
+{
+    Chispa *c = chispa_libre(j);
+    if (!c) return;
+    int16_t dx, dy;
+    switch (j->apunta) {
+    case DIR_ARRIBA:   dx = 0;           dy = -CHISPA_VEL;  break;
+    case DIR_DIAG_ARR: dx = CHISPA_DIAG; dy = -CHISPA_DIAG; break;
+    case DIR_DIAG_ABA: dx = CHISPA_DIAG; dy = CHISPA_DIAG;  break;
+    case DIR_ABAJO:    dx = 0;           dy = CHISPA_VEL;   break;
+    default:           dx = CHISPA_VEL;  dy = 0;            break;
+    }
+    j->pose_tiro = J_POSE_TIRO; j->giro = 0; j->aterriza = 0;
+    animar(j);                                 /* la pose de tiro define de dónde sale */
+    lanzar(j, c, dx, dy, 0);
+    j->recarga = 10;
+}
+
+int jugador_torreta(Jugador *j, int32_t px, int32_t py)
+{
+    if (j->estado != E_SOLO || j->recarga) return 0;
+    Chispa *c = chispa_libre(j);
+    if (!c) return 0;
+    j->mira_izq = px < a_px(j->x);
+    j->pose_tiro = J_POSE_TIRO;
+    animar(j);
+    int32_t mx = a_px(j->x) + (j->mira_izq ? -1 : 1) * sera_mano[j->anim][j->cuadro][0];
+    int32_t my = a_px(j->y) + sera_mano[j->anim][j->cuadro][1];
+    /* apunta derecho o un poco hacia arriba/abajo según dónde está el blanco */
+    int32_t ddy = py - my, ddx = px - mx; if (ddx < 0) ddx = -ddx;
+    int16_t vy = 0, vx = CHISPA_VEL;
+    if (ddy * 2 < -ddx) { vx = CHISPA_DIAG; vy = -CHISPA_DIAG; }
+    else if (ddy * 2 > ddx) { vx = CHISPA_DIAG; vy = CHISPA_DIAG; }
+    lanzar(j, c, vx, vy, 1);
+    j->recarga = 24;
+    return 1;
+}
+
+static void chispas_paso(Jugador *j, const Sala *s)
+{
     for (int i = 0; i < CHISPA_MAX; i++) {
         Chispa *c = &j->chispa[i];
         if (!c->vida) continue;
@@ -170,5 +184,444 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
         c->vida--;
         if (sala_solida(s, a_px(c->x), a_px(c->y))) c->vida = 0;
     }
+}
+
+/* --- daño ------------------------------------------------------------------------------------------------------ */
+void jugador_dano(Jugador *j, uint8_t cantidad, int32_t desde_x)
+{
+    if (j->invuln || j->estado == E_APAGADO) return;
+    j->energia = j->energia > cantidad ? j->energia - cantidad : 0;
+    j->invuln = J_INVULN;
+    if (!j->energia) {
+        j->dron.activo = 0;
+        cambiar(j, E_APAGADO); j->vx = 0; j->agachado = 0;
+        return;
+    }
+    /* el cuerpo solo, la esfera, la barrida y SERA colgada no salen despedidos */
+    if (j->estado != E_NORMAL && j->estado != E_PARED && j->estado != E_DASH) return;
+    int16_t lado = desde_x > j->x ? -1 : 1;
+    j->vx = lado * 2 * SUB; j->vy = -2 * SUB; j->en_suelo = 0;
+    j->mira_izq = lado > 0;
+    j->agachado = 0;
+    cambiar(j, E_GOLPE);
+}
+
+/* --- estados --------------------------------------------------------------------------------------------------- */
+static int pegado_a_pared(const Jugador *j, const Sala *s, uint8_t lado)
+{
+    int32_t px = a_px(j->x) + (lado == 1 ? 1 : -1), py = a_px(j->y);
+    return choca(s, px, py, J_ALTO);
+}
+
+static void empezar_desacople(Jugador *j)
+{
+    j->vx = 0; j->agachado = 0;
+    cambiar(j, E_DESACOPLE);
+    j->barra_max = aj.guardia == 0 ? aj.autonomia : aj.guardia == 1 ? aj.autonomia * 2 : aj.autonomia * 7 / 2;
+    j->barra = j->barra_max;
+    j->alcance = aj.guardia == 0 ? 96 : aj.guardia == 1 ? 200 : 300;
+}
+
+static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    uint8_t horiz = b & (BTN_IZQ | BTN_DER);
+    if (j->bloqueo) { j->bloqueo--; horiz = 0; b &= ~(BTN_IZQ | BTN_DER); }
+
+    /* botón especial: su efecto depende de la dirección */
+    if (nuevo & BTN_ESP) {
+        if ((b & BTN_ARRIBA) && j->en_suelo && tiene(M_DESACOPLE)) { empezar_desacople(j); return; }
+        if ((b & BTN_ABAJO) && j->en_suelo && tiene(M_BARRIDA)) {
+            j->agachado = 0; cambiar(j, E_BARRIDA); j->vx = dir(j) * J_BARRIDA_V0; return;
+        }
+        if (!(b & (BTN_ARRIBA | BTN_ABAJO)) && tiene(M_OVERCLOCK) && (j->en_suelo || !j->dash_usado)) {
+            if (horiz) j->mira_izq = (b & BTN_IZQ) != 0;
+            if (!j->en_suelo) j->dash_usado = 1;
+            j->agachado = 0; j->giro = 0; j->vy = 0;
+            cambiar(j, E_DASH); return;
+        }
+    }
+
+    /* dos toques de abajo en el suelo cierran la esfera */
+    if ((nuevo & BTN_ABAJO) && j->en_suelo && !horiz) {
+        if ((uint16_t)(j->t - j->t_abajo) <= J_DOBLE_ABAJO && tiene(M_ESFERA)) {
+            j->agachado = 0; j->vx = 0; cambiar(j, E_BOLA); j->t_abajo = j->t - 0x8000; return;
+        }
+        j->t_abajo = j->t;
+    }
+
+    /* agacharse: abajo en el suelo sin dirección; se levanta si hay lugar arriba */
+    if (j->en_suelo && (b & BTN_ABAJO) && !horiz) j->agachado = 1;
+    else if (j->agachado && cabe(s, j, J_ALTO)) j->agachado = 0;
+
+    /* girar en el suelo cuando cambia la dirección */
+    uint8_t izq = j->mira_izq;
+    if (b & BTN_IZQ) izq = 1; else if (b & BTN_DER) izq = 0;
+    if (izq != j->mira_izq) { j->mira_izq = izq; if (j->en_suelo && !j->agachado) j->giro = J_GIRO; }
+    if (j->giro) j->giro--;
+    if (j->aterriza) j->aterriza--;
+
+    /* caminar; tras J_ARRANQUE cuadros en la misma dirección echa a correr */
+    if (horiz && !j->agachado && !j->giro) { if (j->arranque < 255) j->arranque++; }
+    else if (j->en_suelo) j->arranque = 0;
+    if (j->agachado) frenar(j, J_FRENO);
+    else if (horiz || j->en_suelo || j->vx == 0) acelerar(j, b, j->arranque >= J_ARRANQUE ? aj.vcorre : aj.vcamina);
+
+    /* apuntar */
+    if (b & BTN_ARRIBA) j->apunta = horiz ? DIR_DIAG_ARR : DIR_ARRIBA;
+    else if ((b & BTN_ABAJO) && !j->en_suelo) j->apunta = horiz ? DIR_DIAG_ABA : DIR_ABAJO;
+    else if ((b & BTN_ABAJO) && horiz) j->apunta = DIR_DIAG_ABA;
+    else j->apunta = DIR_ADELANTE;
+
+    /* saltar: alto variable según cuánto se sostiene el botón */
+    if ((nuevo & BTN_SALTO) && j->en_suelo && cabe(s, j, J_ALTO)) {
+        j->vy = -aj.salto; j->en_suelo = 0; j->agachado = 0; j->giro = 0; j->aterriza = 0;
+    }
+    if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
+
+    fisica(j, s, 1);
+
+    /* pegarse a la pared: en el aire, cayendo y empujando contra ella */
+    if (!j->en_suelo && j->vy > 0 && tiene(M_ADHERENTES)) {
+        uint8_t lado = (b & BTN_DER) ? 1 : (b & BTN_IZQ) ? 2 : 0;
+        if (lado && pegado_a_pared(j, s, lado)) {
+            j->pared_lado = lado; j->mira_izq = lado == 2; j->vx = 0;
+            if (j->vy > J_PARED_VY) j->vy = J_PARED_VY;
+            cambiar(j, E_PARED);
+        }
+    }
+
+    if ((nuevo & BTN_DISPARO) && !j->recarga) disparar(j);
+}
+
+static void paso_pared(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    uint8_t hacia = j->pared_lado == 1 ? BTN_DER : BTN_IZQ;
+    if (nuevo & BTN_SALTO) {                   /* salto de pared: hacia el otro lado, sin poder volver un momento */
+        j->mira_izq = j->pared_lado == 1;
+        j->vx = dir(j) * aj.vcorre; j->vy = -aj.salto * 7 / 8;
+        j->bloqueo = J_PARED_BLOQ; j->arranque = J_ARRANQUE;
+        cambiar(j, E_NORMAL);
+        fisica(j, s, 1);
+        return;
+    }
+    j->vy += aj.grav;
+    if (j->vy > J_PARED_VY) j->vy = J_PARED_VY;
+    j->vx = 0;
+    fisica(j, s, 0);
+    /* se suelta al dejar de empujar, al tocar el suelo o cuando se acaba la pared */
+    if (j->en_suelo || !(b & hacia) || !pegado_a_pared(j, s, j->pared_lado)) cambiar(j, E_NORMAL);
+}
+
+static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    j->vx = dir(j) * aj.vdash;
+    if (j->en_suelo && (nuevo & BTN_SALTO)) {  /* saltar desde el overclock conserva el impulso */
+        j->vy = -aj.salto; j->en_suelo = 0; j->arranque = J_ARRANQUE;
+        cambiar(j, E_NORMAL); fisica(j, s, 1); return;
+    }
+    fisica(j, s, j->en_suelo);
+    if (!j->en_suelo) j->vy = 0;               /* en el aire la embestida no cae */
+    if (j->choco || j->t_estado >= J_DASH_T) {
+        j->vx = j->choco ? 0 : dir(j) * aj.vcorre;
+        j->arranque = (b & (BTN_IZQ | BTN_DER)) ? J_ARRANQUE : 0;
+        cambiar(j, E_NORMAL);
+    }
+    (void)b;
+}
+
+static void paso_barrida(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    /* se puede corregir la dirección mientras está en un hueco */
+    if ((b & BTN_IZQ) && !j->mira_izq) { j->mira_izq = 1; j->vx = -j->vx; }
+    else if ((b & BTN_DER) && j->mira_izq) { j->mira_izq = 0; j->vx = -j->vx; }
+    int16_t v = j->t_estado < J_BARRIDA_T / 2 ? J_BARRIDA_V0
+              : J_BARRIDA_V0 - (int32_t)(J_BARRIDA_V0 - J_BARRIDA_V1) * (j->t_estado - J_BARRIDA_T / 2) / (J_BARRIDA_T / 2);
+    if (v < J_BARRIDA_V1) v = J_BARRIDA_V1;
+    j->vx = dir(j) * v;
+    if ((nuevo & BTN_SALTO) && j->en_suelo && cabe(s, j, J_ALTO)) {
+        cambiar(j, E_NORMAL); j->vy = -aj.salto; j->en_suelo = 0; j->arranque = J_ARRANQUE;
+        fisica(j, s, 1); return;
+    }
+    fisica(j, s, 1);
+    if (j->t_estado >= J_BARRIDA_T || !j->en_suelo || j->choco) {
+        if (cabe(s, j, J_ALTO)) { j->vx = j->en_suelo ? dir(j) * aj.vcamina : j->vx; cambiar(j, E_NORMAL); }
+        else if (cabe(s, j, J_ALTO_AGA) && j->en_suelo) { j->agachado = 1; j->vx = 0; cambiar(j, E_NORMAL); }
+        else if (j->choco && tiene(M_ESFERA)) cambiar(j, E_BOLA);   /* atascada: se cierra */
+    }
+}
+
+static void paso_bola(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    if (b & BTN_IZQ) j->mira_izq = 1; else if (b & BTN_DER) j->mira_izq = 0;
+    acelerar(j, b, aj.vcamina + 128);
+    if ((nuevo & BTN_SALTO) && j->en_suelo) { j->vy = -J_BOLA_SALTO; j->en_suelo = 0; }
+    fisica(j, s, 1);
+    if ((nuevo & BTN_ARRIBA) && j->en_suelo && cabe(s, j, J_ALTO_AGA)) {
+        j->agachado = !cabe(s, j, J_ALTO);
+        cambiar(j, E_NORMAL);
+    }
+}
+
+static void paso_dron(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo);
+
+static void paso_solo(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    frenar(j, J_FRENO);
+    fisica(j, s, 1);
+    if (j->barra) j->barra--;
+    if (!j->barra && !j->dron.volviendo) {     /* el cuerpo ya no aguanta: la cabeza vuelve sola */
+        j->dron.volviendo = 1; j->dron.conectado = 0;
+        j->aviso = AVISO_EXPUESTO;
+        uint8_t inv = j->invuln; j->invuln = 0;
+        jugador_dano(j, 20, j->x);
+        if (j->estado == E_APAGADO) return;
+        j->invuln = inv;
+    }
+    paso_dron(j, s, b, nuevo);
+}
+
+/* --- la cabeza dron -------------------------------------------------------------------------------------------- */
+static int dron_choca(const Sala *s, int32_t x, int32_t y)
+{
+    int32_t h = DRON_LADO / 2;
+    return sala_solida(s, x - h, y - h) || sala_solida(s, x + h - 1, y - h) ||
+           sala_solida(s, x - h, y + h - 1) || sala_solida(s, x + h - 1, y + h - 1);
+}
+
+static int32_t cuello_y(const Jugador *j) { return j->y - J_CUELLO * SUB; }
+
+/* distancia aproximada (octógono), en píxeles */
+static int32_t dist_aprox(int32_t dx, int32_t dy)
+{
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    return dx > dy ? dx + dy * 3 / 8 : dy + dx * 3 / 8;
+}
+
+static void paso_dron(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    Dron *d = &j->dron;
+    if (d->volviendo) {                        /* vuela directo al cuello, atraviesa lo que haya */
+        int32_t dx = j->x - d->x, dy = cuello_y(j) - d->y;
+        int32_t n = dist_aprox(dx >> 8, dy >> 8);
+        if (n <= 4) { d->x = j->x; d->y = cuello_y(j); cambiar(j, E_ACOPLE); return; }
+        d->x += (int32_t)dx * 4 / n; d->y += (int32_t)dy * 4 / n;
+        d->mira_izq = dx < 0;
+        return;
+    }
+    if (nuevo & BTN_ESP) { d->volviendo = 1; d->conectado = 0; return; }
+
+    if (d->conectado) {                         /* enganchada a la toma del techo */
+        if (nuevo & BTN_SALTO) {
+            int32_t dx = a_px(j->x) - s->toma_x; if (dx < 0) dx = -dx;
+            if (dx <= J_CABLE_DX) { cambiar(j, E_ASCENSO); j->vx = j->vy = 0; }
+            else j->aviso = AVISO_SIN_TOMA;
+        }
+        return;
+    }
+
+    if (d->vuelta) d->vuelta--;
+    else if (nuevo & BTN_SALTO) {               /* vuelta completa: impulso en la dirección que lleva */
+        d->vuelta = DRON_VUELTA;
+        d->vx = d->vx * 3 / 2; d->vy = d->vy * 3 / 2;
+    }
+    if (!d->vuelta) {
+        int16_t tx = (b & BTN_IZQ) ? -DRON_V : (b & BTN_DER) ? DRON_V : 0;
+        int16_t ty = (b & BTN_ARRIBA) ? -DRON_V : (b & BTN_ABAJO) ? DRON_V : 0;
+        if (d->vx < tx) { d->vx += DRON_ACEL; if (d->vx > tx) d->vx = tx; }
+        else if (d->vx > tx) { d->vx -= DRON_ACEL; if (d->vx < tx) d->vx = tx; }
+        if (d->vy < ty) { d->vy += DRON_ACEL; if (d->vy > ty) d->vy = ty; }
+        else if (d->vy > ty) { d->vy -= DRON_ACEL; if (d->vy < ty) d->vy = ty; }
+        if (tx) d->mira_izq = tx < 0;
+    }
+    /* mover con choques, un eje por vez */
+    int32_t nx = d->x + d->vx;
+    if (dron_choca(s, a_px(nx), a_px(d->y))) d->vx = 0; else d->x = nx;
+    int32_t ny = d->y + d->vy;
+    if (dron_choca(s, a_px(d->x), a_px(ny))) d->vy = 0; else d->y = ny;
+    /* alcance: no se aleja del cuello más que j->alcance */
+    int32_t dx = a_px(d->x) - a_px(j->x), dy = a_px(d->y) - a_px(cuello_y(j));
+    int32_t n = dist_aprox(dx, dy);
+    d->al_limite = n >= j->alcance - 12;
+    if (n > j->alcance) {
+        d->x = j->x + (dx * j->alcance / n) * SUB;
+        d->y = cuello_y(j) + (dy * j->alcance / n) * SUB;
+        d->vx = d->vy = 0;
+        j->aviso = AVISO_LEJOS;
+    }
+    /* toma del techo: si la cabeza llega debajo, se engancha */
+    if (tiene(M_CABLE) && s->toma_y >= 0) {
+        int32_t tx = a_px(d->x) - s->toma_x, ty = a_px(d->y) - (s->toma_y + DRON_LADO / 2);
+        if (tx >= -10 && tx <= 10 && ty >= -4 && ty <= 14) {
+            d->conectado = 1; d->vx = d->vy = 0;
+            d->x = (int32_t)s->toma_x * SUB; d->y = (int32_t)(s->toma_y + DRON_LADO / 2) * SUB;
+            j->aviso = AVISO_ENGANCHE;
+        }
+    }
+}
+
+static void paso_ascenso(Jugador *j, const Sala *s)
+{
+    /* el cable tira del cuerpo en línea recta hasta dejar las manos en la toma */
+    int32_t tx = (int32_t)s->toma_x * SUB, ty = (int32_t)(s->toma_y + J_COLGADO) * SUB;
+    int32_t dx = tx - j->x, dy = ty - j->y;
+    int32_t n = dist_aprox(dx >> 8, dy >> 8);
+    if (j->barra) j->barra--;
+    if (n <= 3) {
+        j->x = tx; j->y = ty; j->vx = j->vy = 0;
+        j->dron.activo = 0; j->dron.conectado = 0;
+        cambiar(j, E_COLGADO);
+        return;
+    }
+    j->x += dx * 5 / 2 / n; j->y += dy * 5 / 2 / n;
+    j->en_suelo = 0;
+}
+
+static void paso_colgado(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
+{
+    if (b & BTN_IZQ) { j->mira_izq = 1; j->vx = -J_RIEL_V; }
+    else if (b & BTN_DER) { j->mira_izq = 0; j->vx = J_RIEL_V; }
+    else j->vx = 0;
+    int32_t x = j->x + j->vx, px = a_px(x);
+    if (px < s->riel_x0) x = (int32_t)s->riel_x0 * SUB;
+    if (px > s->riel_x1) x = (int32_t)s->riel_x1 * SUB;
+    int32_t d = x - j->x; j->dist += (uint16_t)(d < 0 ? -d : d);
+    j->x = x;
+    if (((nuevo & BTN_ABAJO) || (nuevo & BTN_SALTO)) && cabe(s, j, J_ALTO)) {
+        cambiar(j, E_NORMAL); j->vy = 0; j->vx = 0; j->en_suelo = 0;
+    }
+}
+
+static void paso_golpe(Jugador *j, const Sala *s)
+{
+    frenar(j, 16);
+    fisica(j, s, 1);
+    if (j->t_estado >= J_GOLPE_T && (j->en_suelo || j->t_estado >= J_GOLPE_T * 2)) cambiar(j, E_NORMAL);
+}
+
+static void paso_apagado(Jugador *j, const Sala *s)
+{
+    frenar(j, J_FRENO);
+    fisica(j, s, 1);
+    if (j->t_estado >= J_APAGADO_T) {           /* reinicio: vuelve al punto de partida con energía llena */
+        int32_t x0 = j->x0, y0 = j->y0;
+        Chispa c[CHISPA_MAX];
+        for (int i = 0; i < CHISPA_MAX; i++) c[i] = j->chispa[i];
+        jugador_init(j, a_px(x0), a_px(y0));
+        for (int i = 0; i < CHISPA_MAX; i++) j->chispa[i] = c[i];
+        j->invuln = J_INVULN;
+    }
+}
+
+/* --- animación ------------------------------------------------------------------------------------------------- */
+static void animar(Jugador *j)
+{
+    uint8_t a = ANIM_QUIETO, c = 0;
+    uint8_t tiro = j->pose_tiro > 0;
+    switch (j->estado) {
+    case E_PARED:     a = ANIM_PARED; c = (j->t >> 3) & 1; break;
+    case E_DASH:      a = ANIM_DASH; c = (j->t >> 2) & 1; break;
+    case E_BARRIDA:   a = ANIM_BARRIDA; c = (j->t >> 2) & 1; break;
+    case E_BOLA:      a = ANIM_BOLA; c = (j->dist >> 11) & 3; break;
+    case E_DESACOPLE: a = ANIM_DESACOPLE; c = j->t_estado * 3 / J_DESACOPLE_T; break;
+    case E_ACOPLE:    a = ANIM_DESACOPLE; c = 2 - j->t_estado * 3 / J_ACOPLE_T; break;
+    case E_SOLO:      if (tiro) a = ANIM_DEFENSA; else { a = ANIM_INERTE; c = (j->t >> 5) & 1; } break;
+    case E_ASCENSO:   a = ANIM_ASCENSO; c = (j->t >> 2) & 1; break;
+    case E_COLGADO:   a = ANIM_COLGADO; c = (j->dist >> 11) & 1; break;
+    case E_GOLPE:     a = ANIM_GOLPE; break;
+    case E_APAGADO:   a = ANIM_APAGADO; c = j->t_estado < 12 ? 0 : 1; break;
+    default:
+        if (j->giro) { a = ANIM_DERRAPE; c = j->giro > J_GIRO / 2 ? 0 : 1; }
+        else if (!j->en_suelo) {
+            if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
+            else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
+            else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
+            else if (j->apunta == DIR_ABAJO) a = ANIM_APUNTA_ABAJO;
+            else if (tiro) a = ANIM_APUNTA;
+            else { a = j->vy < 0 ? ANIM_SUBE : ANIM_CAE; c = (j->t >> 3) & 1; }
+        }
+        else if (j->agachado) a = tiro ? ANIM_AGACHADO_APUNTA : ANIM_AGACHADO;
+        else if (j->vx) {
+            if (j->apunta == DIR_DIAG_ARR) a = ANIM_CORRE_DIAG_ARR;
+            else if (j->apunta == DIR_DIAG_ABA) a = ANIM_CORRE_DIAG_ABA;
+            else if (tiro) a = ANIM_CORRE_APUNTA;
+            else if (j->vx > aj.vcamina || j->vx < -aj.vcamina) a = ANIM_CORRE;
+            else a = ANIM_CAMINA;
+            /* la zancada sigue al suelo: un cuadro cada 8 px corriendo, cada 4 px caminando */
+            c = (a == ANIM_CAMINA ? (j->dist >> 10) : (j->dist >> 11)) & 7;
+        }
+        else if (j->aterriza && !tiro && j->apunta == DIR_ADELANTE) a = ANIM_ATERRIZA;
+        else if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
+        else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
+        else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
+        else if (tiro) a = ANIM_APUNTA;
+        else { a = ANIM_QUIETO; c = (j->t >> 4) & 3; }
+    }
+    if (c >= sera_cuadros[a]) c = sera_cuadros[a] - 1;
+    j->anim = a; j->cuadro = c;
+}
+
+void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
+{
+    uint8_t nuevo = b & ~j->prev;
+    j->prev = b;
+    j->t++; j->t_estado++;
+    if (j->invuln) j->invuln--;
+    if (j->recarga) j->recarga--;
+    if (j->pose_tiro) j->pose_tiro--;
+
+    switch (j->estado) {
+    case E_NORMAL:   paso_normal(j, s, b, nuevo); break;
+    case E_PARED:    paso_pared(j, s, b, nuevo); break;
+    case E_DASH:     paso_dash(j, s, b, nuevo); break;
+    case E_BARRIDA:  paso_barrida(j, s, b, nuevo); break;
+    case E_BOLA:     paso_bola(j, s, b, nuevo); break;
+    case E_DESACOPLE:
+        if (j->t_estado == J_DESACOPLE_T * 2 / 3) {    /* la cabeza salta del cuello */
+            Dron *d = &j->dron;
+            d->activo = 1; d->volviendo = 0; d->conectado = 0; d->vuelta = 0;
+            d->x = j->x; d->y = cuello_y(j) - 4 * SUB; d->vx = 0; d->vy = -2 * SUB; d->mira_izq = j->mira_izq;
+        }
+        if (j->dron.activo) paso_dron(j, s, 0, 0);
+        fisica(j, s, 1);
+        if (j->t_estado >= J_DESACOPLE_T) cambiar(j, E_SOLO);
+        break;
+    case E_SOLO:     paso_solo(j, s, b, nuevo); break;
+    case E_ACOPLE:
+        j->dron.activo = 0;
+        fisica(j, s, 1);
+        if (j->t_estado >= J_ACOPLE_T) cambiar(j, E_NORMAL);
+        break;
+    case E_ASCENSO:  paso_ascenso(j, s); break;
+    case E_COLGADO:  paso_colgado(j, s, b, nuevo); break;
+    case E_GOLPE:    paso_golpe(j, s); break;
+    case E_APAGADO:  paso_apagado(j, s); break;
+    }
+    if (j->estado != E_SOLO && j->estado != E_ASCENSO && j->estado != E_DESACOPLE) j->barra = 0;
+    chispas_paso(j, s);
     animar(j);
+}
+
+const char *jugador_nombre_estado(const Jugador *j)
+{
+    switch (j->estado) {
+    case E_PARED: return "PARED";
+    case E_DASH: return "OVERCLOCK";
+    case E_BARRIDA: return "BARRIDA";
+    case E_BOLA: return "ESFERA";
+    case E_DESACOPLE: return "DESACOPLE";
+    case E_SOLO: return j->dron.volviendo ? "CABEZA VUELVE" : j->dron.conectado ? "CABLE EN TOMA" : "CABEZA DRON";
+    case E_ACOPLE: return "ACOPLE";
+    case E_ASCENSO: return "ASCENSO";
+    case E_COLGADO: return "COLGADA";
+    case E_GOLPE: return "GOLPE";
+    case E_APAGADO: return "APAGADA";
+    }
+    if (!j->en_suelo) return j->vy < 0 ? "SALTO" : "CAIDA";
+    if (j->agachado) return "AGACHADA";
+    if (j->giro) return "DERRAPE";
+    if (j->aterriza) return "ATERRIZA";
+    if (j->vx > aj.vcamina || j->vx < -aj.vcamina) return "CORRE";
+    if (j->vx) return "CAMINA";
+    return "QUIETA";
 }

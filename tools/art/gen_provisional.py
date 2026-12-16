@@ -77,12 +77,13 @@ for x0 in range(4, W - 8, 20):               # vitrinas
 rect(0, 58, W - 1, 59, "#"); rect(0, 60, W - 1, 63, "=")           # piso de abajo
 rect(0, 0, 1, 63, "|"); rect(W - 2, 0, W - 1, 63, "|")              # muros de los lados
 rect(0, 0, W - 1, 1, "=")                                           # techo
-rect(30, 28, 70, 29, "#"); rect(90, 28, 130, 29, "#")               # segundo piso (con huecos)
-rect(70, 22, 89, 22, "_"); rect(10, 50, 18, 50, "_"); rect(130, 50, 138, 50, "_")
-rect(140, 40, 150, 40, "_"); rect(148, 33, 155, 33, "_"); rect(20, 20, 28, 20, "_")
-rect(40, 14, 52, 14, "_"); rect(60, 9, 70, 9, "_"); rect(100, 16, 112, 16, "_"); rect(120, 10, 132, 10, "_")
-rect(56, 48, 57, 57, "|"); rect(104, 52, 105, 57, "|")             # columnas que hay que saltar
-sala[57][8] = "t"; sala[27][80] = "t"                               # tomas de red (todavía decorativas)
+# Sala de prueba de mecánicas (no es un nivel): todo sobre un piso plano en la fila 58 (y = 464).
+rect(48, 12, 49, 50, "|"); rect(56, 12, 57, 50, "|")                # columnas para la pared (abajo se pasa)
+rect(58, 12, 68, 12, "_")                                           # repisa arriba de las columnas
+rect(70, 48, 83, 54, "#")                                           # hueco de barrida: 3 tiles de alto
+rect(90, 48, 101, 55, "#")                                          # hueco de esfera: 2 tiles de alto
+rect(110, 30, 146, 31, "#")                                         # entrepiso con la toma de datos y el riel
+sala[57][8] = "t"                                                   # toma de red (decorativa)
 
 img = np.zeros((H * 8, W * 8), np.uint8)
 col = np.zeros((H, W), np.uint8)
@@ -139,12 +140,91 @@ for k in range(4):
     ch[:, k*8:(k+1)*8] = t
 save_png(ch, PAL2, "res/sprite/chispa.png")
 
+# --- objetos de la sala de prueba (PAL3) ---------------------------------------------------------------------------
+PAL3 = [g(0,0,0), g(0,0,0), g(1,1,2), g(3,3,4), g(5,5,6), g(7,7,7), g(3,0,0), g(6,1,1), g(7,4,0), g(7,7,2),
+        g(1,3,1), g(3,6,2), g(5,2,6), g(0,3,5), g(1,6,7), g(5,7,7)]
+YY, XX = np.mgrid[0:16, 0:16].astype(np.float64) + 0.5
+
+def contorno(t):
+    m = t > 0
+    o = np.zeros_like(m)
+    o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+    t[o & ~m] = 1
+    return t
+
+def blanco(k):        # diana sobre un poste: 0 entera, 1 golpeada (destello), 2 rota
+    t = np.zeros((16, 16), np.uint8)
+    d = np.hypot(XX - 8, YY - 7)
+    if k < 2:
+        t[13:16, 7:9] = 3
+        t[d < 6.5] = 5 if k else 7
+        t[d < 4.8] = 5
+        t[d < 3.0] = 5 if k else 7
+        t[d < 1.3] = 9
+    else:
+        t[13:16, 7:9] = 3
+        for x, y, c in ((3, 9, 7), (12, 10, 5), (5, 13, 7), (10, 13, 3), (8, 11, 9)):
+            t[y:y + 2, x:x + 2] = c
+    return contorno(t)
+
+def rastreador(k):    # dron alienígena pequeño: cuerpo orgánico verde, ojo violeta, alas que vibran
+    t = np.zeros((16, 16), np.uint8)
+    e = ((XX - 8) / 6.0) ** 2 + ((YY - 9) / 4.5) ** 2
+    t[e < 1] = 11
+    t[(e < 1) & (YY > 10)] = 10
+    t[np.hypot(XX - 10, YY - 8.5) < 2.2] = 12
+    t[np.hypot(XX - 10.5, YY - 8) < 0.8] = 5
+    ala = (np.abs(YY - (3 + k)) < 1.2) & (np.abs(XX - 6) < 4 - k)
+    t[ala & (t == 0)] = 15 if k else 4
+    return contorno(t)
+
+def toma(k):          # 16x8: placa del techo con un conector de datos
+    t = np.zeros((8, 16), np.uint8)
+    t[0:3, 0:16] = 3; t[0, :] = 4; t[3:5, 3:13] = 2; t[5:7, 6:10] = 14 if k else 13
+    if k: t[7, 7:9] = 15
+    return contorno(t)
+
+def cable(k):         # 8x8: tramo vertical del cable de datos, con un pulso que baja
+    t = np.zeros((8, 8), np.uint8)
+    t[:, 3:5] = 14
+    t[(k * 4) % 8:(k * 4) % 8 + 2, 3:5] = 15
+    t[:, 2] = np.where(np.arange(8) % 4 == k * 2, 13, 0)
+    return t
+
+def electrico(k):     # 16x8: piso eléctrico con arcos que saltan
+    t = np.zeros((8, 16), np.uint8)
+    t[6:8, :] = 2; t[6, ::3] = 9
+    xs = range(1, 15, 4) if k else range(3, 15, 4)
+    for x in xs:
+        t[5, x] = 15; t[4, x + 1] = 14; t[3, x] = 9; t[2, x + 1] = 15 if k else 14
+    return t
+
+def hoja(fn, n): return np.concatenate([fn(k) for k in range(n)], axis=1)
+save_png(hoja(blanco, 3), PAL3, "res/sprite/blanco.png")
+save_png(hoja(rastreador, 2), PAL3, "res/sprite/rastreador.png")
+save_png(hoja(toma, 2), PAL3, "res/sprite/toma.png")
+save_png(hoja(cable, 2), PAL3, "res/sprite/cable.png")
+save_png(hoja(electrico, 2), PAL3, "res/sprite/electrico.png")
+
+# --- HUD (PAL1): tile 0 fondo opaco del menú; luego barras de 0 a 8 px para energía, verde, amarillo y rojo ---------
+hud = []
+fondo = np.full((8, 8), 6, np.uint8); fondo[7, :] = 7
+hud.append(fondo)
+for col in (15, 10, 9, 4):
+    for n in range(9):
+        t = np.full((8, 8), 6, np.uint8)
+        t[1, :] = 13; t[6, :] = 13
+        t[2:6, :n] = col
+        hud.append(t)
+save_png(np.concatenate(hud, axis=1), PAL1, "res/gfx/hud.png")
+
 # --- paletas para C ----------------------------------------------------------------------------------------------
 def vdp(c):   # 0000 BBB0 GGG0 RRR0
     r, gg, b = (L.index(v) for v in c)
     return (b << 9) | (gg << 5) | (r << 1)
 with open(os.path.join(ROOT, "inc/paletas_gen.h"), "w") as f:
     f.write("/* Generado por tools/art/gen_provisional.py: no editar a mano. */\n#pragma once\n#include <genesis.h>\n\n")
-    for n, p in (("pal_sala", PAL0), ("pal_ciudad", PAL1), ("pal_sera", PAL2), ("pal_sera_danada", PAL2B)):
+    for n, p in (("pal_sala", PAL0), ("pal_ciudad", PAL1), ("pal_sera", PAL2), ("pal_sera_danada", PAL2B),
+                 ("pal_objetos", PAL3)):
         f.write(f"static const u16 {n}[16] = {{" + ", ".join(f"0x{vdp(c):03X}" for c in p) + "};\n")
 print("listo")

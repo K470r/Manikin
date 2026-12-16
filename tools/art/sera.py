@@ -47,12 +47,13 @@ def at(p, ang, n):   # desde p, n píxeles en ángulo ang (0 = abajo, + = adelan
     return (p[0] + math.sin(a) * n, p[1] + math.cos(a) * n)
 
 def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, felb=10, barm=-8, belb=10,
-         head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=()):
+         head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=(), cabeza=(0, 0)):
     hip = (OX + fx, OY - hip_h + bob)
-    neck = at(hip, 180 + lean, 13.5)
-    mid = at(hip, 180 + lean, 6)
-    sh = at(neck, lean, 1.8)
-    headc = at(neck, 180 + lean + head, 5.8)
+    # lean > 0 inclina el torso hacia adelante (+x); head > 0 baja la cabeza hacia adelante
+    neck = at(hip, 180 - lean, 13.5)
+    mid = at(hip, 180 - lean, 6)
+    sh = at(neck, -lean, 1.8)
+    headc = at(neck, 180 - lean - head * 0.5, 5.8)
     P = {}
     bs, fs = -2.0 - 2.5 * frente, 2.0 + 3.0 * frente
     for side, th, kn, ar, el, dsh, dhp, pie in (
@@ -66,7 +67,9 @@ def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, 
         elb = at(shs, ar, 7.5)
         hand = at(elb, ar + el, 6.5)
         P[side] = dict(sh=shs, hip=hps, knee=knee, ank=ank, toe=toe, elb=elb, hand=hand, ang=ar + el)
-    d = dict(hip=hip, neck=neck, mid=mid, sh=sh, head=headc, lean=lean + head, canon=canon, extra=extra, **P)
+    if cabeza is not None: headc = (headc[0] + cabeza[0], headc[1] + cabeza[1])
+    d = dict(hip=hip, neck=neck, mid=mid, sh=sh, head=headc, lean=lean, lean_cabeza=lean + head, canon=canon, extra=extra,
+             con_cabeza=cabeza is not None, **P)
     f = P["f"]
     d["boca"] = at(f["hand"], f["ang"], 7.5) if canon else f["hand"]
     return d
@@ -126,7 +129,7 @@ def pierna(img, s, ramp):
 def dibujar(p):
     img = np.zeros((FH, FW), np.uint8)
     b, f = p["b"], p["f"]
-    up = 180 + p["lean"]
+    up = 180 - p["lean"]
     for fx in p["extra"]:
         fx(img, p, "atras")
     brazo(img, b, BACK)
@@ -138,25 +141,19 @@ def dibujar(p):
     capsula(img, at(hip, up, 4.0), at(hip, up, 6.5), 1.8, GRIS)
     disco(img, at(hip, up, 5.0), 0.7, G1)
     capo(img, at(hip, up, 9.0), at(hip, up, 11.5), 4.0, FRONT)
-    capo(img, at(p["sh"], -90 + p["lean"], 1.5), at(p["sh"], 90 + p["lean"], 2.5), 2.2, FRONT)   # hombros
+    capo(img, at(p["sh"], -90 - p["lean"], 1.5), at(p["sh"], 90 - p["lean"], 2.5), 2.2, FRONT)   # hombros
     capsula(img, p["neck"], at(p["neck"], up, 1.8), 1.3, GRIS)
-    # casco: crema, mentón gris, visor cian hacia adelante
-    hx, hy = p["head"]
-    a = math.radians(p["lean"] * 0.6)
-    ex = ((XX - hx) * math.cos(a) + (YY - hy) * math.sin(a)) / 4.0
-    ey = (-(XX - hx) * math.sin(a) + (YY - hy) * math.cos(a)) / 4.7
-    rr = ex * ex + ey * ey
-    img[rr < 1.55] = OUT
-    casco = rr < 1
-    img[casco] = CR
-    img[casco & ((ex + 0.3) ** 2 + (ey + 0.5) ** 2 < 0.2)] = CR_L
-    img[casco & (ex < -0.5) & (ey > -0.1)] = CR_D
-    img[casco & (ex > 0.15) & (ey > 0.38)] = G3                        # mentón
-    visor = casco & (ex > -0.05) & (ey > -0.48) & (ey <= 0.38)
-    img[visor] = CY
-    img[visor & (ey < -0.22)] = CY_L
-    img[visor & ((ex > 0.8) | (ey > 0.2))] = CY_D
-    disco(img, (hx - math.cos(a) * 1.4, hy + 0.3), 0.9, G2)            # unión de la oreja
+    if p["con_cabeza"]:
+        casco(img, p["head"], p["lean_cabeza"])
+    else:                                                               # cuello abierto: conector gris y luz cian
+        n = at(p["neck"], up, 1.6)
+        disco_o(img, n, 1.8, G2)
+        disco(img, n, 0.9, CY)
+        if p.get("chispas"):
+            for dx, dy in ((-2, -3), (2, -4), (0, -5)):
+                pixel(img, n[0] + dx, n[1] + dy, CY_L)
+    # pierna y brazo de adelante
+    pierna(img, f, FRONT)
     # pierna y brazo de adelante
     pierna(img, f, FRONT)
     disco_o(img, f["sh"], 2.2, CR)
@@ -164,7 +161,7 @@ def dibujar(p):
     disco(img, at(f["sh"], 0, 1.2), 1.0, G2)
     brazo(img, f, FRONT, p["canon"])
     # núcleo del pecho: marco gris y luz (se ve siempre, como en los dibujos)
-    c = at(at(hip, up, 10.0), 90 + p["lean"], 1.8)
+    c = at(at(hip, up, 10.0), 90 - p["lean"], 1.8)
     cx, cy = int(c[0]), int(c[1])
     img[cy - 1:cy + 3, cx - 1:cx + 3] = G1
     img[cy:cy + 2, cx:cx + 2] = CORE
@@ -177,6 +174,27 @@ def dibujar(p):
     o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
     img[o & ~m] = OUT
     return img
+
+def casco(img, c, lean, escala=1.0, yy=None, xx=None, borde=1.55):
+    """Casco de SERA: crema, mentón gris, visor cian hacia adelante. Sirve también para la cabeza dron."""
+    hx, hy = c
+    YYc = YY if yy is None else yy
+    XXc = XX if xx is None else xx
+    a = math.radians(lean * 0.6)
+    ex = ((XXc - hx) * math.cos(a) + (YYc - hy) * math.sin(a)) / (4.0 * escala)
+    ey = (-(XXc - hx) * math.sin(a) + (YYc - hy) * math.cos(a)) / (4.7 * escala)
+    rr = ex * ex + ey * ey
+    img[rr < borde] = OUT
+    casco = rr < 1
+    img[casco] = CR
+    img[casco & ((ex + 0.3) ** 2 + (ey + 0.5) ** 2 < 0.2)] = CR_L
+    img[casco & (ex < -0.5) & (ey > -0.1)] = CR_D
+    img[casco & (ex > 0.15) & (ey > 0.38)] = G3                        # mentón
+    visor = casco & (ex > -0.05) & (ey > -0.48) & (ey <= 0.38)
+    img[visor] = CY
+    img[visor & (ey < -0.22)] = CY_L
+    img[visor & ((ex > 0.8) | (ey > 0.2))] = CY_D
+    img[(np.hypot(XXc - (hx - math.cos(a) * 1.4 * escala), YYc - (hy + 0.3)) < 0.9 * escala)] = G2   # oreja
 
 # --- efectos (polvo, estela) ---------------------------------------------------------------------------------------
 def polvo(lado):
@@ -251,6 +269,121 @@ def dash(k):
     return pose(hip_h=17, lean=38, bob=0.5 * k, fthigh=55, fknee=70, bthigh=-50, bknee=40, farm=-50, felb=40,
                 barm=-70, belb=30, head=-12, extra=(estela,))
 
+def apunta_abajo(k):
+    # en el aire, piernas recogidas, el cañón hacia el suelo
+    return pose(hip_h=26, lean=4, fthigh=-12, fknee=75, bthigh=-34, bknee=70, farm=12, felb=0, barm=-60, belb=30,
+                head=24, canon=True, fx=-2)
+
+def pared(k):
+    p = pared_pose(k)
+    if k: p["extra"] = (chispa_pared,)
+    return p
+
+def chispa_pared(img, p, capa):
+    # roce contra la pared: puntitos crema bajo el pie de adelante
+    if capa != "adelante": return
+    x, y = p["f"]["toe"]
+    for dx, dy, c in ((1, 3, CR_L), (0, 6, CR), (2, 8, G3)):
+        pixel(img, x + dx, y + dy, c)
+
+def barrida(k):
+    # de panza y de cabeza hacia adelante, piernas estiradas atrás, rayas de velocidad
+    return pose(hip_h=7 + 0.5 * k, lean=64, fthigh=-78, fknee=-30, bthigh=-72, bknee=-50, farm=100, felb=-10,
+                barm=130, belb=10, head=-60, fx=-3, fpie=170, bpie=170, extra=(rayas,))
+
+def rayas(img, p, capa):
+    if capa != "atras": return
+    for y, x0, n, c in ((OY - 4, 2, 10, CR_L), (OY - 8, 6, 7, G3), (OY - 2, 0, 6, G3)):
+        for x in range(x0, x0 + n):
+            pixel(img, x, y, c)
+
+def bola(k):
+    # esfera cerrada: placas crema alrededor, engranajes grises a la vista y el núcleo cian; gira con k
+    img = np.zeros((FH, FW), np.uint8)
+    cx, cy, r = OX + 0.0, OY - 7.0, 7.0
+    d = np.hypot(XX - cx, YY - cy)
+    ang = np.degrees(np.arctan2(YY - cy, XX - cx)) + 45 * k
+    img[d < r + 1] = OUT
+    placa = (d < r) & (d >= r - 2.2)
+    junta = (np.abs(((ang % 90) - 45)) < 7) & placa
+    img[placa] = CR
+    img[placa & (YY - cy < -(XX - cx) * 0.6 - 2)] = CR_L
+    img[placa & (YY - cy > -(XX - cx) * 0.6 + 3)] = CR_D
+    img[junta] = G2
+    dentro = d < r - 2.2
+    img[dentro] = G1
+    # engranaje: dientes alrededor del centro
+    diente = dentro & (d > 2.5) & (np.abs(((ang * 2) % 60) - 30) < 12)
+    img[diente] = G3
+    img[dentro & (d < 2.6)] = G2
+    img[d < 1.4] = CORE
+    pixel(img, cx - 0.5, cy - 0.5, CY_L)
+    return img, (0, -7)
+
+def desacople(k):
+    # 0: se agacha un poco, 1: la cabeza salta con chispas, 2: cuerpo sin cabeza que se endereza
+    base = dict(hip_h=18 + 1.5 * k, lean=10 - 3 * k, fthigh=40, fknee=60, bthigh=-10, bknee=40, farm=30,
+                felb=40, barm=-20, belb=40)
+    if k == 0: return pose(**base)
+    if k == 1:
+        p = pose(cabeza=(1, -7), **base)
+        p["extra"] = (chispas_cuello,)
+        return p
+    p = pose(cabeza=None, **base); p["chispas"] = True
+    return p
+
+def chispas_cuello(img, p, capa):
+    if capa != "adelante": return
+    x, y = at(p["neck"], 180 - p["lean"], 2)
+    for dx, dy, c in ((-3, -2, CY_L), (3, -3, CY_L), (-1, -4, CY), (2, 0, CY)):
+        pixel(img, x + dx, y + dy, c)
+
+def inerte(k):
+    # de pie sin cabeza, brazos caídos, un poco encorvado; la luz del cuello parpadea
+    p = pose(hip_h=20.5, lean=9, fthigh=8, fknee=8, bthigh=-6, bknee=6, farm=8, felb=8, barm=-2, belb=10,
+             cabeza=None)
+    p["chispas"] = k == 1
+    return p
+
+def defensa(k):
+    # el cuerpo solo apunta y dispara (Guardia II)
+    p = pose(fthigh=14, fknee=8, bthigh=-14, bknee=4, farm=90, felb=0, barm=-12, belb=25, lean=4, canon=True,
+             cabeza=None)
+    p["chispas"] = True
+    return p
+
+def propulsor(img, p, capa):
+    if capa != "atras": return
+    for lado in ("f", "b"):
+        x, y = p[lado]["ank"]
+        for dy, r, c in ((2, 1.6, CY_L), (4, 1.4, CY), (6, 1.0, CY_D)):
+            disco(img, (x, y + dy), r, c)
+
+def ascenso(k):
+    # sube por el cable: brazos arriba, piernas juntas, chorros cian en los pies
+    p = pose(hip_h=26 - k * 0.5, lean=0, fthigh=4, fknee=6, bthigh=-4, bknee=6, farm=172, felb=4, barm=-172,
+             belb=-4, cabeza=None, fpie=60, bpie=60, extra=(propulsor,))
+    p["chispas"] = True
+    return p
+
+def colgado(k):
+    # colgada del riel con las dos manos; las piernas se balancean al avanzar
+    s = 6 if k else -6
+    return pose(hip_h=21, lean=0, fthigh=10 + s, fknee=14, bthigh=-6 + s, bknee=18, farm=175, felb=0,
+                barm=-175, belb=0, head=-6, fpie=50, bpie=50)
+
+def golpe(k):
+    # sacudida: echada hacia atrás, brazos abiertos
+    return pose(hip_h=20, lean=-18, fthigh=24, fknee=30, bthigh=-24, bknee=40, farm=120, felb=40, barm=-110,
+                belb=40, head=-14, fpie=110)
+
+def apagado(k):
+    if k == 0:   # cae de rodillas
+        return pose(hip_h=11, lean=20, fthigh=90, fknee=170, bthigh=70, bknee=165, farm=20, felb=10, barm=-10,
+                    belb=10, head=30, fx=-1)
+    return pose(hip_h=6, lean=60, fthigh=100, fknee=175, bthigh=85, bknee=172, farm=60, felb=20, barm=40,
+                belb=20, head=40, fx=-4)
+
 ANIMS = [   # nombre, función, cuadros
     ("QUIETO", quieto, 4),
     ("CAMINA", camina, 8),
@@ -268,9 +401,47 @@ ANIMS = [   # nombre, función, cuadros
     ("CORRE_DIAG_ARR", lambda k: corre(k, 135), 8),
     ("CORRE_DIAG_ABA", lambda k: corre(k, 45), 8),
     ("AGACHADO_APUNTA", lambda k: agachado(k, 90), 1),
-    ("PARED", pared_pose, 1),
+    ("PARED", pared, 2),
     ("DASH", dash, 2),
+    ("APUNTA_ABAJO", apunta_abajo, 1),
+    ("BARRIDA", barrida, 2),
+    ("BOLA", bola, 4),
+    ("DESACOPLE", desacople, 3),
+    ("INERTE", inerte, 2),
+    ("DEFENSA", defensa, 1),
+    ("ASCENSO", ascenso, 2),
+    ("COLGADO", colgado, 2),
+    ("GOLPE", golpe, 1),
+    ("APAGADO", apagado, 2),
 ]
+
+# --- cabeza dron (16x16, hoja aparte) ------------------------------------------------------------------------------
+DW = 16
+DYY, DXX = np.mgrid[0:DW, 0:DW].astype(np.float64) + 0.5
+
+def dron_cuadro(ang, llama, enganche=False):
+    img = np.zeros((DW, DW), np.uint8)
+    c = (8.0, 8.0)
+    if llama:   # propulsor detrás (a la izquierda cuando mira a la derecha), si no está girando
+        for x, r, col in ((3.2, 1.6, CY_L), (1.8, 1.2, CY), (0.8, 0.8, CY_D)):
+            img[np.hypot(DXX - x, DYY - (10.5 + (llama - 1) * 0.5)) < r] = col
+    casco(img, c, ang / 0.6, escala=1.38, yy=DYY, xx=DXX, borde=1.0)
+    # conector del cuello (gris) bajo el mentón, girado con la cabeza
+    a = math.radians(ang)
+    nx, ny = 8 - math.sin(a) * 6.6, 8 + math.cos(a) * 6.6
+    img[np.hypot(DXX - nx, DYY - ny) < 1.6] = G2
+    if enganche:  # luz del cable hacia abajo
+        img[13:16, 7:9] = CY_L
+    m = img > 0
+    o = np.zeros_like(m)
+    o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+    img[o & ~m] = OUT
+    return img
+
+def dron_hoja():
+    cuadros = [dron_cuadro(0, 1), dron_cuadro(0, 2), dron_cuadro(90, 0), dron_cuadro(180, 0),
+               dron_cuadro(270, 0), dron_cuadro(0, 0), dron_cuadro(0, 0, True)]
+    return np.concatenate(cuadros, axis=1)
 
 def _png(sheet, pal, path):
     im = Image.fromarray(sheet, "P"); im.putpalette([c for col in pal for c in col])
@@ -285,11 +456,18 @@ def build():
         fila = []
         for k in range(n):
             p = fn(k)
+            if isinstance(p, tuple):
+                img, boca = p
+                sheet[r*FH:(r+1)*FH, k*FW:(k+1)*FW] = img
+                fila.append(boca)
+                continue
             sheet[r*FH:(r+1)*FH, k*FW:(k+1)*FW] = dibujar(p)
             bx, by = p["boca"]
             fila.append((int(round(bx - OX)), int(round(by - OY))))
         bocas.append(fila)
     _png(sheet, PAL_A, os.path.join(ROOT, "res/sprite/sera.png"))
+    dron = dron_hoja()
+    _png(dron, PAL_A, os.path.join(ROOT, "res/sprite/dron.png"))
     # vista previa: paleta A y paleta B lado a lado, con el nombre de cada fila
     os.makedirs(os.path.join(ROOT, "docs/img"), exist_ok=True)
     fondo = (22, 30, 44)

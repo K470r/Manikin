@@ -40,7 +40,45 @@ entender cómo funciona una mecánica (aclaración de Edwin, 16 dic), pero las f
 se escriben desde cero con estructura propia: no se traducen línea a línea ni se copian sus
 tablas, constantes o estructuras.
 
-## Diseño de Edwin para más adelante (anotado, aún sin programar)
+## Mecánicas de SERA (descripción propia, se programan desde aquí)
+
+Controles de prueba [propuesta, Edwin decide]: cruceta mueve y apunta, **C** salta, **B** dispara, **A** es el
+botón especial (su efecto cambia con la dirección), **START** abre el menú de prueba.
+
+- **Caminar y correr.** La cruceta camina; si se mantiene medio segundo en la misma dirección, SERA acelera y corre.
+  Al dar la vuelta en el suelo derrapa unos cuadros, con polvo.
+- **Salto.** C salta; mientras se sostiene sube más, al soltarlo corta la subida. Tras una caída larga aterriza en
+  cuclillas un instante.
+- **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
+- **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
+  (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.
+- **Adherentes (pared).** En el aire, cayendo y empujando contra una pared, SERA se pega y resbala despacio.
+  C la despega con un salto hacia el otro lado; por un momento no se puede volver hacia la pared.
+- **Overclock (embestida).** A sin arriba ni abajo: una ráfaga horizontal muy rápida, con estela cian, que ignora la
+  gravedad mientras dura. Una por salto en el aire; en el suelo sin límite. Al terminar sigue corriendo.
+- **Barrida (slide).** Abajo + A en el suelo: se lanza a ras del piso y frena poco a poco. Pasa por huecos de tres
+  tiles de alto. Si al terminar no cabe de pie, sigue barriendo despacio hasta salir.
+- **Esfera (bola).** Abajo dos veces seguidas en el suelo: el cuerpo se cierra en una esfera con engranajes a la
+  vista. Rueda, hace saltitos con C, cabe en huecos de dos tiles. Arriba la abre si hay lugar.
+- **Desacople (cabeza dron).** Arriba + A en el suelo: la cabeza se suelta y vuela como un dron de 16×16. La cruceta la
+  mueve; C hace una vuelta completa (rápida, como esquive); A la llama de regreso. El cuerpo queda de pie, inerte.
+  - **Barra del cuerpo solo:** mide cuánto aguanta el cuerpo sin cabeza; se vacía con el tiempo y más rápido si algo
+    lo golpea. Verde, luego amarilla y roja. Si llega a cero, la cabeza vuelve sola a toda velocidad y el cuerpo
+    pierde energía.
+  - **Alcance:** la cabeza no puede alejarse más que su alcance del cuello.
+  - **Guardia del cuerpo** (mejoras de defensa): Guardia I blinda el cuerpo (dura el doble, alcance mayor, los golpes
+    le quitan menos); Guardia II además apunta y dispara solo a lo que se acerque. Más alcance = volver a zonas
+    viejas.
+- **Cable de datos (techo).** Con la cabeza fuera, si llega a una toma del techo se engancha y tiende un cable de luz.
+  C hace que el cuerpo suba por el cable hasta la toma; ahí la cabeza vuelve a su sitio y SERA queda colgada de un
+  riel del techo: se mueve a los lados por el riel, y abajo o C la sueltan.
+- **Daño y energía.** 99 de energía. Un golpe quita energía, empuja hacia atrás y deja unos cuadros de
+  invulnerabilidad (parpadeo). Con poca energía se usa la paleta B (dañado). En cero SERA se apaga y reinicia.
+
+Sala de prueba (no es un nivel): blancos que se rompen y reaparecen, un rastreador que patrulla y golpea, un piso
+eléctrico, dos columnas para la pared, un hueco de barrida, un hueco de esfera y un entrepiso con toma y riel.
+
+## Diseño de Edwin (cabeza dron y otros movimientos) (anotado, aún sin programar)
 
 **La cabeza se separa (mejora).** Separar la cabeza es una mejora que se consigue en el juego. La
 cabeza sale volando como un dron pequeño (16×16) y puede dar una vuelta completa en el aire; el
