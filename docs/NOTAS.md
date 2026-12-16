@@ -143,3 +143,13 @@ cian de las hojas de Edwin.
   agachada, salto, x3, con el SERA anterior al lado) y `docs/img/sera_estilo.gif`.
 - Pendiente tras la aprobación: afinar las poses una por una (barrida, pared, riel, cable, golpe, apagado), la
   esfera (sigue en 2D) y la cabeza dron 16x16 con la cabeza facetada nueva.
+
+## 2026-12-16 — Salto sentado y salto giratorio
+
+- Edwin: el salto normal estiraba demasiado brazos y piernas; ahora SUBE y CAE (y el segundo cuadro de DESPEGA) usan
+  una pose recogida, como si fuera a sentarse: muslos al frente, rodillas dobladas, antebrazos hacia adelante.
+- Edwin pidió un salto giratorio. Regla propia: `quizas_girar()` lo activa en cualquier salto que sale a más velocidad
+  que caminar (carrera, overclock, barrida, pared); `gira_aire` se apaga al tocar el suelo, chocar, apuntar,
+  disparar o cambiar de estado. Animación SALTO_GIRO: un ovillo que `sera.rotar()` gira 45° por cuadro (8 cuadros,
+  3 de espera); el giro rota todos los puntos de la pose alrededor de su centro y lo deja en el medio de la caja.
+- Prueba en `tests/test_core.c` (corriendo gira, caminando no, disparar lo corta) y escena "giro" con su GIF.

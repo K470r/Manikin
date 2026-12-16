@@ -92,6 +92,12 @@ def escenas():
     e.nada(30).junto(["left"], 2).foto("GIRA DE FRENTE").junto(["left"], 2).foto("GIRA TRES CUARTOS").nada(20)
     e.junto(["c"], 3).foto("DESPEGA").junto(["c"], 20).nada(TIERRA).foto("ATERRIZA SUAVE").nada(20)
     yield e
+    # 1c. Salto giratorio: a la carrera, el salto da vueltas; caminando es el salto sentado
+    e = Escena("giro").nada(10).junto(["right"], 40).junto(["right", "c"], 6).foto("SALTO GIRATORIO")
+    e.junto(["right", "c"], 6).foto("SALTO GIRATORIO 2").junto(["right", "c"], 6).foto("SALTO GIRATORIO 3")
+    e.junto(["right"], 30).nada(30).junto(["left"], 5).junto(["left", "c"], 8).foto("SALTO SENTADA (CAMINANDO)")
+    e.junto(["left", "c"], 12).nada(30)
+    yield e
     # 2. Apuntar y disparar en ocho direcciones
     e = Escena("apuntar").nada(10)
     e.junto(["b"], 2).nada(4).foto("DISPARO AL FRENTE").nada(10)
@@ -168,7 +174,7 @@ def main():
     hoja(todas, os.path.join(OUT, "mecanicas.png"))
     if not solo or "gif" in solo:
         for e in escenas():
-            if e.nombre in ("pared", "cable", "tuneles", "pasos"):
+            if e.nombre in ("pared", "cable", "tuneles", "pasos", "giro"):
                 e.gif(os.path.join(OUT, f"sera_{e.nombre}.gif"))
     print(f"{len(todas)} capturas en {OUT}/mecanicas.png")
 

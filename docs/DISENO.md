@@ -47,8 +47,14 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
 
 - **Caminar y correr.** La cruceta camina; si se mantiene medio segundo en la misma dirección, SERA acelera y corre.
   Al dar la vuelta en el suelo derrapa unos cuadros, con polvo.
-- **Salto.** C salta; mientras se sostiene sube más, al soltarlo corta la subida. Tras una caída larga aterriza en
+- **Salto.** C salta; mientras se sostiene sube más, al soltarlo corta la subida. En el aire recoge las piernas como si
+  fuera a sentarse, con los brazos cerca del cuerpo (pedido de Edwin, 16 dic). Tras una caída larga aterriza en
   cuclillas un instante.
+- **Salto giratorio** (pedido de Edwin, 16 dic). Si SERA salta yendo más rápido que caminando (corriendo, desde el
+  overclock, desde la barrida o con el salto de pared), se hace un ovillo y da vueltas hacia adelante hasta caer. Mismo
+  alto y alcance que el salto normal; conserva el impulso. Apuntar, disparar o chocar con una pared lo corta y vuelve a
+  la pose de salto normal. [propuesta] Más adelante una mejora podría darle filo al giro (dañar enemigos o romper
+  bloques blandos al girar); nombre y efecto los decide Edwin.
 - **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
 - **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
   (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.

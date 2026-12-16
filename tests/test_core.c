@@ -115,6 +115,22 @@ int main(void)
         CHECK(j.anim == ANIM_CORRE_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
     }
 
+    /* salto giratorio: saltar a la carrera da vueltas; caminando no; disparar lo corta */
+    {
+        int giro_corriendo = 0, giro_caminando = 0, cortado = 0;
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0);
+        pasos(&j, 50, BTN_DER);
+        for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_DER | BTN_SALTO); giro_corriendo |= j.anim == ANIM_SALTO_GIRO; }
+        jugador_paso(&j, &sala, BTN_DER | BTN_SALTO | BTN_DISPARO);
+        cortado = !j.gira_aire && j.anim != ANIM_SALTO_GIRO;
+        pasos(&j, 80, 0);
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0);
+        pasos(&j, 3, BTN_DER);
+        for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_DER | BTN_SALTO); giro_caminando |= j.anim == ANIM_SALTO_GIRO; }
+        CHECK(giro_corriendo && !giro_caminando && cortado, "giro corriendo %d, caminando %d, disparo lo corta %d",
+              giro_corriendo, giro_caminando, cortado);
+    }
+
     /* girar: al cambiar de dirección en el suelo se ve la animación de giro */
     jugador_init(&j, 300, 464);
     for (int i = 0; i < 5; i++) jugador_paso(&j, &sala, 0);

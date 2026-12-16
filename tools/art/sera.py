@@ -331,8 +331,9 @@ def despega(k):
     if k == 0:
         return pose(hip_h=18.5, lean=10, fthigh=26, fknee=46, bthigh=-4, bknee=34, bpie=70, bdedo=20,
                     farm=50, felb=30, barm=-30, belb=30, head=2)
-    return pose(hip_h=22, lean=6, fthigh=14, fknee=18, bthigh=-16, bknee=10, fpie=60, bpie=48, farm=100,
-                felb=26, barm=-48, belb=30, head=-2)
+    # ya en el aire: recoge las rodillas hacia la pose de sentada y acerca los brazos al cuerpo
+    return pose(hip_h=22, lean=8, fthigh=52, fknee=62, bthigh=34, bknee=58, fpie=66, bpie=60, farm=24,
+                felb=50, barm=-6, belb=56, head=2, fmun=10, bmun=10)
 
 def aterriza_suave(k):
     # cae sin golpe: dobla las rodillas para amortiguar y se endereza
@@ -343,14 +344,46 @@ def aterriza_suave(k):
                 belb=24, head=2)
 
 def sube(k):
-    # subiendo: rodilla de adelante arriba, el brazo sigue subiendo con retraso
-    return pose(hip_h=21, lean=8, fthigh=72 + 4 * k, fknee=100, bthigh=-12, bknee=45 + 8 * k, farm=105 + 8 * k,
-                felb=28 - 4 * k, barm=-45 - 4 * k, belb=35, bpie=50, fpie=70, head=-2 + k, fmun=-10)
+    # subiendo (16 dic, pedido de Edwin): pose recogida, como si fuera a sentarse; rodillas al frente y arriba,
+    # brazos pegados al cuerpo con los antebrazos hacia adelante
+    return pose(hip_h=22, lean=10 - k, fthigh=84 + 3 * k, fknee=96 + 4 * k, bthigh=70 + 3 * k, bknee=92 + 4 * k,
+                farm=18 + 2 * k, felb=58, barm=4, belb=62, fpie=74, bpie=70, head=4, fmun=10, bmun=10,
+                pelvis=2, frente=0.05)
 
 def cae(k):
-    # bajando: las piernas se estiran buscando el piso, los brazos se abren para equilibrar
-    return pose(hip_h=22, lean=2, fthigh=28 + 6 * k, fknee=46 - 4 * k, bthigh=-14 + 2 * k, bknee=30, farm=72 + 9 * k,
-                felb=18, barm=-55 - 7 * k, belb=26, fpie=74 + 4 * k, bpie=64, head=3 + k, fmun=15, bmun=15)
+    # bajando: sigue sentada en el aire y va soltando las piernas hacia el piso
+    return pose(hip_h=22, lean=8 - k, fthigh=76 - 8 * k, fknee=92 - 12 * k, bthigh=62 - 7 * k, bknee=88 - 10 * k,
+                farm=22 + 3 * k, felb=52 - 4 * k, barm=6, belb=56, fpie=80 + 4 * k, bpie=76, head=5, fmun=10,
+                bmun=10, pelvis=2, frente=0.05)
+
+# --- salto giratorio (16 dic, pedido de Edwin) ----------------------------------------------------------------------
+def rotar(p, rot, alto=28.0):
+    """Gira toda la pose rot grados en el plano de la pantalla (+ = vuelta hacia adelante) alrededor del centro
+    de sus articulaciones, y deja ese centro a 'alto' píxeles sobre los pies (el medio de la caja de 56)."""
+    puntos = [("", k) for k in ("hip", "neck", "mid", "sh", "head", "boca")]
+    puntos += [(lado, k) for lado in ("f", "b") for k in ("sh", "hip", "knee", "ank", "talon", "planta", "toe",
+                                                          "elb", "hand", "palma")]
+    def get(l, k): return p[l][k] if l else p[k]
+    def put(l, k, v):
+        if l: p[l][k] = v
+        else: p[k] = v
+    xs = [get(l, k) for l, k in puntos]
+    cx = sum(x for x, _ in xs) / len(xs); cy = sum(y for _, y in xs) / len(xs)
+    a = math.radians(rot); ca, sa = math.cos(a), math.sin(a)
+    for (l, k), (x, y) in zip(puntos, xs):
+        dx, dy = x - cx, y - cy
+        put(l, k, (OX + ca * dx - sa * dy, OY - alto + sa * dx + ca * dy))
+    # los ángulos que usa el dibujo (cabeza, hombreras, cañón) giran igual
+    p["rot"] = p.get("rot", 0) + rot
+    for l in ("f", "b"):
+        p[l]["ang"] -= rot; p[l]["brazo"] -= rot
+    return p
+
+def salto_giro(k):
+    # hecha un ovillo: rodillas al pecho y brazos abrazando las piernas; da una vuelta entera en 8 cuadros
+    p = pose(hip_h=22, lean=38, fthigh=128, fknee=158, bthigh=122, bknee=156, farm=34, felb=56, barm=22,
+             belb=60, fpie=40, bpie=40, head=12, fmun=30, bmun=30, pelvis=3)
+    return rotar(p, 45 * k)
 
 def aterriza(k):
     return pose(hip_h=13, lean=18, fthigh=78, fknee=128, bthigh=30, bknee=115, farm=40, felb=40, barm=-20,
@@ -528,6 +561,7 @@ ANIMS = [
     ("GIRA", gira, 2, [3, 3], "QUIETO"),
     ("DESPEGA", despega, 2, [2, 3], "SUBE"),
     ("ATERRIZA_SUAVE", aterriza_suave, 2, [3, 4], "QUIETO"),
+    ("SALTO_GIRO", salto_giro, 8, [3] * 8, "repite"),
 ]
 
 # --- cabeza dron (16x16, hoja aparte) ------------------------------------------------------------------------------

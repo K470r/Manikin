@@ -43,10 +43,11 @@ enum {
     ANIM_GIRA = 30,
     ANIM_DESPEGA = 31,
     ANIM_ATERRIZA_SUAVE = 32,
-    ANIM_TOTAL = 33
+    ANIM_SALTO_GIRO = 33,
+    ANIM_TOTAL = 34
 };
 
-static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2};
+static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 8};
 
 /* cuadros de pantalla que dura cada dibujo */
 static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
@@ -83,6 +84,7 @@ static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
     {3, 3},   /* GIRA */
     {2, 3},   /* DESPEGA */
     {3, 4},   /* ATERRIZA_SUAVE */
+    {3, 3, 3, 3, 3, 3, 3, 3},   /* SALTO_GIRO */
 };
 
 /* al terminar: SIG_REPITE, SIG_QUEDA o la animación que sigue */
@@ -120,6 +122,7 @@ static const unsigned char sera_sig[ANIM_TOTAL] = {
     ANIM_QUIETO,   /* GIRA */
     ANIM_SUBE,   /* DESPEGA */
     ANIM_QUIETO,   /* ATERRIZA_SUAVE */
+    SIG_REPITE,   /* SALTO_GIRO */
 };
 
 /* punto de disparo (boca del cañón, o la mano si no hay cañón) respecto de los pies,
@@ -129,8 +132,8 @@ static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
     {{8,-24}, {4,-23}, {1,-22}, {0,-22}, {1,-22}, {4,-23}, {7,-23}, {11,-24}, {14,-25}, {16,-26}, {15,-25}, {12,-25}},
     {{17,-27}, {12,-27}, {10,-29}, {10,-28}, {14,-28}, {18,-31}, {22,-36}, {24,-40}, {24,-37}, {22,-31}},
     {{18,-30}, {19,-30}},
-    {{23,-53}, {22,-55}, {21,-57}},
-    {{24,-43}, {24,-46}, {24,-49}},
+    {{20,-33}, {20,-34}, {20,-34}},
+    {{20,-33}, {20,-33}, {20,-33}},
     {{24,-24}},
     {{20,-18}},
     {{32,-44}},
@@ -156,6 +159,7 @@ static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
     {{6,-23}, {3,-22}},
     {{19,-30}, {15,-25}, {11,-23}},
     {{15,-24}, {12,-24}},
-    {{24,-32}, {23,-53}},
+    {{24,-32}, {20,-33}},
     {{22,-26}, {15,-24}},
+    {{18,-30}, {14,-17}, {2,-10}, {-11,-14}, {-18,-26}, {-14,-39}, {-2,-46}, {11,-42}},
 };

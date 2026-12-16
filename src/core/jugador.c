@@ -99,7 +99,10 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
     j->dist += (uint16_t)(d < 0 ? -d : d);
 }
 
-static void cambiar(Jugador *j, uint8_t e) { j->estado = e; j->t_estado = 0; }
+static void cambiar(Jugador *j, uint8_t e) { j->estado = e; j->t_estado = 0; j->gira_aire = 0; }
+
+/* salto giratorio: cualquier salto que sale a más velocidad que caminando da la vuelta en el aire */
+static void quizas_girar(Jugador *j) { j->gira_aire = j->vx > aj.vcamina || j->vx < -aj.vcamina; }
 
 /* frena hacia 0 */
 static void frenar(Jugador *j, int16_t f)
@@ -276,10 +279,12 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     /* saltar: alto variable según cuánto se sostiene el botón */
     if ((nuevo & BTN_SALTO) && j->en_suelo && cabe(s, j, J_ALTO)) {
         j->vy = -aj.salto; j->en_suelo = 0; j->agachado = 0; j->giro = 0; j->aterriza = 0;
+        quizas_girar(j);
     }
     if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
 
     fisica(j, s, 1);
+    if (j->en_suelo || j->apunta != DIR_ADELANTE || j->choco) j->gira_aire = 0;
 
     /* pegarse a la pared: en el aire, cayendo y empujando contra ella */
     if (!j->en_suelo && j->vy > 0 && tiene(M_ADHERENTES)) {
@@ -301,7 +306,7 @@ static void paso_pared(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
         j->mira_izq = j->pared_lado == 1;
         j->vx = dir(j) * aj.vcorre; j->vy = -aj.salto * 7 / 8;
         j->bloqueo = J_PARED_BLOQ; j->arranque = J_ARRANQUE;
-        cambiar(j, E_NORMAL);
+        cambiar(j, E_NORMAL); quizas_girar(j);
         fisica(j, s, 1);
         return;
     }
@@ -318,7 +323,7 @@ static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     j->vx = dir(j) * aj.vdash;
     if (j->en_suelo && (nuevo & BTN_SALTO)) {  /* saltar desde el overclock conserva el impulso */
         j->vy = -aj.salto; j->en_suelo = 0; j->arranque = J_ARRANQUE;
-        cambiar(j, E_NORMAL); fisica(j, s, 1); return;
+        cambiar(j, E_NORMAL); quizas_girar(j); fisica(j, s, 1); return;
     }
     fisica(j, s, j->en_suelo);
     if (!j->en_suelo) j->vy = 0;               /* en el aire la embestida no cae */
@@ -340,7 +345,7 @@ static void paso_barrida(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     if (v < J_BARRIDA_V1) v = J_BARRIDA_V1;
     j->vx = dir(j) * v;
     if ((nuevo & BTN_SALTO) && j->en_suelo && cabe(s, j, J_ALTO)) {
-        cambiar(j, E_NORMAL); j->vy = -aj.salto; j->en_suelo = 0; j->arranque = J_ARRANQUE;
+        cambiar(j, E_NORMAL); j->vy = -aj.salto; j->en_suelo = 0; j->arranque = J_ARRANQUE; quizas_girar(j);
         fisica(j, s, 1); return;
     }
     fisica(j, s, 1);
@@ -562,7 +567,8 @@ static void animar(Jugador *j)
             else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
             else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
             else if (j->apunta == DIR_ABAJO) a = ANIM_APUNTA_ABAJO;
-            else if (tiro) a = ANIM_APUNTA;
+            else if (tiro) { a = ANIM_APUNTA; j->gira_aire = 0; }
+            else if (j->gira_aire) { a = ANIM_SALTO_GIRO; por_tiempo = 1; }
             else { a = j->vy < 0 ? ANIM_SUBE : ANIM_CAE; por_tiempo = 1; }
         }
         else if (j->agachado) a = tiro ? ANIM_AGACHADO_APUNTA : ANIM_AGACHADO;
@@ -678,7 +684,7 @@ const char *jugador_nombre_estado(const Jugador *j)
     case E_GOLPE: return "GOLPE";
     case E_APAGADO: return "APAGADA";
     }
-    if (!j->en_suelo) return j->vy < 0 ? "SALTO" : "CAIDA";
+    if (!j->en_suelo) return j->gira_aire ? "SALTO GIRO" : j->vy < 0 ? "SALTO" : "CAIDA";
     if (j->agachado) return "AGACHADA";
     if (j->giro) return (j->vx > aj.vcamina || j->vx < -aj.vcamina) ? "DERRAPE" : "GIRA";
     if (j->aterriza) return "ATERRIZA";

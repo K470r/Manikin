@@ -198,7 +198,7 @@ def armar(p):
     # cabeza facetada: caja alta con biseles grandes, girada hacia la cámara según giro; visor cian adelante
     if p["con_cabeza"]:
         hc = p3(p["head"], 0)
-        a = math.radians(p["lean_cabeza"] * 0.6)
+        a = math.radians(p["lean_cabeza"] * 0.6 + p.get("rot", 0))
         hup = np.array([math.sin(a) * 0.0 - math.sin(a), -math.cos(a), 0.0])
         hup = _n(np.array([math.sin(a), -math.cos(a), 0.0]))
         hf0 = np.array([-hup[1], hup[0], 0.0])
@@ -237,7 +237,7 @@ def armar(p):
         P.append(articulacion(sh, 2.3, "hombro" + side, oscuro))
         P.append(segmento(sh, elb, 1.9, 2.0, lat, CARCASA, "brazo" + side, oscuro, extra=-1.7, bv=0.8))
         # hombrera: placa sobre el hombro, sigue parte del giro del brazo
-        aa = math.radians(s["brazo"] * 0.55)
+        aa = math.radians((s["brazo"] + p.get("rot", 0)) * 0.55 - p.get("rot", 0))
         dir_h = np.array([math.sin(aa), math.cos(aa), 0.0])
         P.append(segmento(sh - dir_h * 1.0, sh + dir_h * 2.6, 2.5, 2.6, lat, CARCASA, "hombrera" + side, oscuro,
                           bv=1.0))
