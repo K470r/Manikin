@@ -15,7 +15,7 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 - Sala de prueba de 160x64 tiles con desplazamiento: SERA camina, salta (alto variable) y dispara la Chispa.
 - Arte provisional generado por código (`tools/art/gen_provisional.py`).
 
-Controles provisionales: START empieza, cruceta camina, C salta, B dispara.
+Controles provisionales: START empieza, cruceta camina, abajo se agacha, arriba o diagonal apunta, C salta, B dispara.
 
 ## Compilar y probar
 

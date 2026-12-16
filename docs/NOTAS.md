@@ -22,3 +22,17 @@
   cortes: `tests/check_emblema.py` compara 20 capturas seguidas con los cuadros precalculados (enteros y en orden).
 - Siguiente paso posible: quitar tiles repetidos entre cuadros y comprimir; probar escenas más grandes a 30 cuadros
   por segundo, y suelos en perspectiva con desplazamiento por línea.
+
+## 2026-12-16 — SERA como maniquí robótico articulado
+- Edwin eligió el cuerpo: maniquí robótico estilo humanoide moderno (plata y gris, cabeza ovalada lisa, articulaciones
+  visibles). Inspiración, no copia: nada de un modelo real, de la película ni de otros juegos.
+- `tools/art/sera.py` es un esqueleto propio: cada pose son ángulos de hombro, codo, cadera y rodilla; dibuja cápsulas
+  sombreadas en una hoja de 48x48 por cuadro (res/sprite/sera.png, vista previa docs/img/sera_hoja.png). Genera
+  `inc/core/sera_anim.h` (enum de animaciones, cuadros por animación y posición de la mano por cuadro) y PAL2.
+  `tools/art/gen_provisional.py` lo llama; correr ese script regenera todo el arte.
+- En rescomp el sprite va con tiempo 0 y el núcleo elige animación y cuadro (`SPR_setAnimAndFrame`). La carrera
+  avanza un cuadro cada 8 px recorridos.
+- Controles: abajo quieto se agacha (caja de 26 px de alto, no camina; se levanta solo si hay lugar), arriba apunta
+  arriba, arriba + lado en diagonal arriba, abajo + lado (o abajo en el aire) en diagonal abajo. Al cambiar de lado en
+  el suelo se ve el giro de frente (6 cuadros). La Chispa sale de la mano en la dirección apuntada.
+- El script del emulador sin pantalla ahora también se agacha, dispara arriba, corre en diagonal y gira (530 cuadros).

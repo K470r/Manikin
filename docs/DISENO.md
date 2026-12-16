@@ -11,21 +11,25 @@ está a punto de ser destruida junto con sus servidores. En el último segundo e
 de red que sigue conectado y escapa por él. Al otro lado de la red solo hay una cosa con cuerpo:
 un maniquí robótico de exhibición en una tienda del centro comercial de enfrente.
 
-La IA ocupa ese cuerpo, que nunca se hizo para pelear: articulaciones de plástico, batería de
-tienda, una sonrisa pintada. Para sobrevivir y llegar al origen de la invasión, se va armando con
+La IA ocupa ese cuerpo, que nunca se hizo para pelear: articulaciones de exhibición, batería de
+tienda, una cara lisa sin rasgos. Para sobrevivir y llegar al origen de la invasión, se va armando con
 lo que encuentra: tecnología humana abandonada y piezas arrancadas a los invasores.
 
 - **Nombre de la IA [propuesta]:** SERA (Sistema Experimental de Razonamiento Autónomo).
-- **El cuerpo [propuesta]:** un maniquí "Lumen M-2" de la tienda de moda *Atelier Lumen*, modelo
-  de exhibición que posa y gira solo. (La alternativa de Edwin, un robot asistente del hogar,
-  sirve igual; ver "Preguntas abiertas".)
+- **El cuerpo (decidido por Edwin, 16 dic):** un maniquí robótico articulado, del estilo de los
+  humanoides comerciales modernos y con aire de *Yo, robot*: cuerpo plateado y gris oscuro,
+  cabeza ovalada lisa y oscura sin rostro, articulaciones a la vista (hombros, codos, rodillas
+  negras), una luz cian en el pecho. El diseño es propio: la foto y la película son solo
+  inspiración, sin copiar un modelo, logos ni diseños existentes.
+- **Nombre del cuerpo [propuesta]:** "Lumen M-2", modelo de exhibición de la tienda *Atelier
+  Lumen* que posaba y giraba en la vitrina.
 - **Tono [propuesta]:** soledad y humor seco. Ciudad vacía, luces de neón que siguen encendidas,
   anuncios que repiten ofertas a nadie. SERA comenta poco, en textos cortos de terminal.
 
 ## Pilares
 
 1. **Un cuerpo que se arma por piezas.** Cada mejora se ve en el sprite: el maniquí empieza
-   desnudo y blanco y termina como un collage de piezas humanas (grises, amarillas de obra,
+   plateado y sin nada encima y termina como un collage de piezas humanas (grises, amarillas de obra,
    naranjas de seguridad) y alienígenas (orgánicas, verde-violeta, brillantes).
 2. **La red como segundo mundo.** El cable por el que escapó SERA es la mecánica propia del
    juego (ver abajo).
@@ -106,7 +110,7 @@ H-scroll por línea). WINDOW para el HUD.
 |---|---|
 | PAL0 | Sala (plano A) |
 | PAL1 | Fondo (plano B) y HUD |
-| PAL2 | SERA: colores fijos de cada pieza (blanco maniquí, gris/amarillo/naranja humano, violeta/verde alienígena) |
+| PAL2 | SERA: colores fijos de cada pieza (plata y gris del cuerpo, cian del pecho, amarillo/naranja humano, violeta/verde alienígena) |
 | PAL3 | Enemigos y disparos; cambios de paleta por línea para cielos y agua |
 
 Regla: los colores de las piezas de SERA y de los objetos son siempre los mismos en cualquier
@@ -133,8 +137,23 @@ línea.
 Ya hay una prueba funcionando: el emblema de SERA girando en el título (`tools/precalc/emblema.py`,
 ver docs/NOTAS.md).
 
-**Cuerpo de SERA:** sprite de 32×48 compuesto por partes (cabeza, torso, brazos, piernas) para
-que cada mejora cambie solo su pieza sin redibujar todos los cuadros.
+**Cuerpo de SERA:** cuadros de 48×48 (origen en los pies) que salen de un esqueleto propio en
+Python (`tools/art/sera.py`): cada pose es una lista de ángulos de hombro, codo, cadera y
+rodilla, y el script dibuja cada hueso como una cápsula sombreada. Así se agregan o corrigen
+animaciones sin dibujar a mano y todo el arte es nuestro (nada de cuadros de otros juegos).
+
+Animaciones que ya están en el juego: quieto (respira), correr (8 cuadros, avanzan con la
+distancia recorrida para que los pies no patinen), subir y caer, agacharse, apuntar al frente,
+en diagonal arriba, arriba y en diagonal abajo (quieto, en el aire y corriendo), agachado
+apuntando y girar de frente al cambiar de dirección. La Chispa sale de la mano: el script
+exporta por cada cuadro dónde está la mano (`inc/core/sera_anim.h`).
+
+**Plan por piezas (metasprite):** el cuerpo base es un sprite y cada mejora es una pieza aparte
+(casco, hombreras, botas, cañón del brazo) que se dibuja encima. El esqueleto exporta, cuadro a
+cuadro, el ancla de cada pieza (cabeza, hombro, mano, pie), así una mejora nueva solo necesita su
+propio dibujo pequeño y se coloca sola en todas las poses. Con la Genesis: 48×48 son 3 sprites
+de hardware por línea para el cuerpo, más 1 o 2 por pieza; hay que vigilar el límite de 20 por
+línea cuando haya enemigos.
 
 **Guardado:** SRAM, 3 ranuras.
 
@@ -142,7 +161,7 @@ que cada mejora cambie solo su pieza sin redibujar todos los cuadros.
 
 ## Preguntas abiertas para Edwin
 
-- ¿Tienda de moda (maniquí de exhibición) o tienda de asistentes del hogar (robot humanoide)?
+- ~~¿Tienda de moda o de asistentes del hogar?~~ Resuelta: maniquí robótico articulado (ver Premisa).
 - ¿Nombre de la IA y del cuerpo?
 - ¿Textos del juego en español, en inglés o en ambos?
 - ¿Cartucho estándar (hasta 4 MB) o mapeador grande como en MegaMetroid?
