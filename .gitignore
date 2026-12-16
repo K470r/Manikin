@@ -1,0 +1,5 @@
+out/
+tests/.tmp/
+tests/artifacts/
+third_party/
+__pycache__/
