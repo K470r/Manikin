@@ -97,3 +97,28 @@ quedarse en el último cuadro o pasar a otra animación). `animar()` decide la a
 si viene de otra, intercala una de paso (arrancar, frenar, girar, despegar, aterrizar). Caminar y correr siguen
 atados a la distancia recorrida para que los pies no patinen. No partí el dibujo en mitades: el esqueleto ya genera
 cada combinación de brazo y piernas.
+
+## 2026-12-16 — SERA más grande, con más articulaciones y transiciones
+
+Pedido de Edwin: SERA era muy pequeña; la quiere más grande que el personaje de referencia y con mejores
+articulaciones y movimientos.
+
+- Medidas. Referencia del decomp: caja de 10x42 en una pantalla de 256 de ancho. SERA antes: caja 12x42, cuadros
+  48x56. SERA ahora: caja 16x56 (agachada 34, barrida 26, esfera 18), cuadros 64x72 (sprite de 8x9 tiles). La
+  pantalla nuestra es de 320x224, así que SERA ocupa la cuarta parte del alto de la pantalla.
+- Física escalada por 4/3 (velocidades, salto, gravedad, dash, barrida, esfera, riel, cable, alcances de la cabeza y
+  de los disparos), con valores redondeados a mano. El salto llega a ~100-118 px.
+- Aterrizaje pesado solo cuando cae más rápido que `J_PESADO` (7,5 px por cuadro, más alto que un salto normal); un
+  salto normal aterriza con `ATERRIZA_SUAVE`.
+- Sala de prueba: columnas hasta la fila 46, hueco de barrida de 32 px y de esfera de 24 px, blancos y rastreador a
+  la altura nueva del disparo (de pie -44, agachada -31).
+- Esqueleto (`tools/art/sera.py`): muñeca y palma con pulgar, hombrera que gira con el brazo, pie en dos piezas
+  (talón-planta crema y punta gris) que se dobla, tobillo, pelvis que se inclina, cintura segmentada, pecho que
+  respira, cabeza que puede girar hacia la cámara. Las poses siguen escritas en las medidas viejas y `pose()` las
+  escala por 4/3.
+- Ciclos: quieta 8 cuadros (respira), camina 12 (pelvis, brazos con retraso, cabeceo), corre 10, sube y cae 3 cada
+  uno. Transiciones nuevas: ARRANCA, FRENA, GIRA (de frente y tres cuartos), DESPEGA, ATERRIZA_SUAVE. Disparar o
+  cambiar de familia corta la transición.
+- Comparación: `tools/art/comparar_tamano.py` hace `docs/img/sera_tamano.png` (pantalla antes y ahora, y cuadros a
+  escala x3 con las cajas) y `docs/img/sera_ciclos.gif`. La caja de referencia va como rectángulo gris, sin arte.
+- La cabeza dron sigue de 16x16.

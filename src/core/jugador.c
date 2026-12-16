@@ -93,7 +93,7 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
     int16_t vy0 = j->vy;
     mover_x(j, s);
     mover_y(j, s);
-    if (!estaba && j->en_suelo && vy0 >= 1365 && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
+    if (!estaba && j->en_suelo && vy0 >= J_PESADO && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
     if (j->en_suelo) j->dash_usado = 0;
     int32_t d = j->x - x0;
     j->dist += (uint16_t)(d < 0 ? -d : d);
@@ -680,7 +680,7 @@ const char *jugador_nombre_estado(const Jugador *j)
     }
     if (!j->en_suelo) return j->vy < 0 ? "SALTO" : "CAIDA";
     if (j->agachado) return "AGACHADA";
-    if (j->giro) return "DERRAPE";
+    if (j->giro) return (j->vx > aj.vcamina || j->vx < -aj.vcamina) ? "DERRAPE" : "GIRA";
     if (j->aterriza) return "ATERRIZA";
     if (j->vx > aj.vcamina || j->vx < -aj.vcamina) return "CORRE";
     if (j->vx) return "CAMINA";

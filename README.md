@@ -13,6 +13,7 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 
 - Título con el emblema de SERA girando: escena precalculada en el PC con numpy (`tools/precalc/emblema.py`).
 - SERA completo en una sala de prueba plana: todos sus estados y mecánicas (lista abajo), sin niveles todavía.
+- SERA mide 16x56 de caja y se dibuja en cuadros de 64x72, con transiciones entre animaciones. Antes y ahora, a escala: [docs/img/sera_tamano.png](docs/img/sera_tamano.png); ciclos: [docs/img/sera_ciclos.gif](docs/img/sera_ciclos.gif).
 - Núcleo portable (`src/core/`, máquina de estados) probado en el PC; la capa de la Genesis está en `src/main.c`.
 - Arte provisional generado por código (`tools/art/sera.py`, `tools/art/gen_provisional.py`).
 

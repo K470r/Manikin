@@ -41,13 +41,18 @@ int main(void)
     CHECK(h >= 96 && h <= 118, "salto de %ld px", (long)h);
     CHECK(j.en_suelo && j.y == suelo, "no volvió al suelo");
 
-    /* después de un salto completo aterriza con la pose de aterrizaje */
+    /* un salto normal aterriza suave; una caída más alta que un salto aterriza pesado */
     jugador_paso(&j, &sala, 0);
-    { /* volver a saltar y mirar el cuadro en que toca el suelo */
-        int vio = 0;
+    {
+        int suave = 0, pesado = 0;
         jugador_paso(&j, &sala, BTN_SALTO);
-        for (int i = 0; i < 80; i++) { jugador_paso(&j, &sala, BTN_SALTO); if (j.anim == ANIM_ATERRIZA) vio = 1; }
-        CHECK(vio, "no se vio el aterrizaje");
+        for (int i = 0; i < 80; i++) { jugador_paso(&j, &sala, BTN_SALTO); suave |= j.anim == ANIM_ATERRIZA_SUAVE; pesado |= j.anim == ANIM_ATERRIZA; }
+        CHECK(suave && !pesado, "salto: suave %d, pesado %d", suave, pesado);
+        int32_t x = j.x >> 8;
+        jugador_init(&j, x, 464 - 160); pesado = 0;
+        for (int i = 0; i < 80; i++) { jugador_paso(&j, &sala, 0); pesado |= j.anim == ANIM_ATERRIZA; }
+        CHECK(pesado, "no se vio el aterrizaje pesado");
+        jugador_init(&j, x, 464);
     }
 
     /* salto corto: soltar el botón enseguida */

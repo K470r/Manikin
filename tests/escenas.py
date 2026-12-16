@@ -20,6 +20,7 @@ MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guard
           energia=9, defecto=16, ir=17)
 MI_TOTAL = 18
 LUGAR = dict(inicio=0, columnas=1, tuneles=2, toma=3)
+TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretado) hasta que toca el piso
 
 
 class Escena:
@@ -85,6 +86,12 @@ def escenas():
     e.nada(10).junto(["c"], 10).foto("SALTO").junto(["c"], 12).nada(8).foto("CAIDA").nada(30)
     e.junto(["down"], 8).foto("AGACHADA")
     yield e
+    # 1b. Animaciones de paso entre estados: arrancar, frenar, darse vuelta, despegar y aterrizar
+    e = Escena("pasos").nada(12).foto("RESPIRA (QUIETA)").nada(14).foto("RESPIRA (QUIETA) 2")
+    e.junto(["right"], 4).foto("ARRANCA").junto(["right"], 56).foto("CORRIENDO").nada(10).foto("FRENA")
+    e.nada(30).junto(["left"], 2).foto("GIRA DE FRENTE").junto(["left"], 2).foto("GIRA TRES CUARTOS").nada(20)
+    e.junto(["c"], 3).foto("DESPEGA").junto(["c"], 20).nada(TIERRA).foto("ATERRIZA SUAVE").nada(20)
+    yield e
     # 2. Apuntar y disparar en ocho direcciones
     e = Escena("apuntar").nada(10)
     e.junto(["b"], 2).nada(4).foto("DISPARO AL FRENTE").nada(10)
@@ -104,7 +111,7 @@ def escenas():
             e.foto("SALTO DE PARED")
         e.junto([lado, "c"], 13).junto([lado], 14)
         lado = "right" if lado == "left" else "left"
-    e.foto("ZIGZAG ARRIBA").nada(70).foto("ATERRIZAJE PESADO")
+    e.foto("ZIGZAG ARRIBA").nada(60).foto("ATERRIZAJE PESADO")
     yield e
     # 4. Overclock en el piso y en el aire
     e = Escena("overclock").nada(10).junto(["right"], 10).junto(["right", "a"], 2).nada(3).foto("OVERCLOCK")
@@ -161,7 +168,7 @@ def main():
     hoja(todas, os.path.join(OUT, "mecanicas.png"))
     if not solo or "gif" in solo:
         for e in escenas():
-            if e.nombre in ("pared", "cable", "tuneles"):
+            if e.nombre in ("pared", "cable", "tuneles", "pasos"):
                 e.gif(os.path.join(OUT, f"sera_{e.nombre}.gif"))
     print(f"{len(todas)} capturas en {OUT}/mecanicas.png")
 

@@ -20,6 +20,7 @@
 #define J_FRENO     128
 #define J_ARRANQUE  30          /* cuadros caminando en la misma dirección antes de echar a correr */
 #define J_ATERRIZA  6           /* cuadros de la pose de aterrizaje tras una caída larga */
+#define J_PESADO    1920        /* cae a más de 7.5 px/cuadro (más alto que un salto): aterrizaje pesado */
 #define J_CORTE     512         /* al soltar el salto subiendo, la velocidad baja a esto */
 #define J_GIRO      6           /* cuadros del derrape al dar la vuelta */
 #define J_POSE_TIRO 30          /* cuadros que mantiene el brazo apuntando después de disparar */
