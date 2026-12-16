@@ -60,21 +60,69 @@ def _cil(o, d, c):
     return tc, n
 
 
+def _limites(c):
+    if isinstance(c, Caja): return c.a, c.b
+    return np.array([c.cx - c.r, c.y0, c.cz - c.r]), np.array([c.cx + c.r, c.y1, c.cz + c.r])
+
+
+class _Grupo:
+    """Caja que envuelve varios objetos: un rayo que no la toca no prueba ninguno de ellos."""
+    def __init__(self, idx, objs):
+        self.idx = idx
+        lim = [_limites(objs[i]) for i in idx]
+        self.a = np.min([l[0] for l in lim], 0) - 0.01
+        self.b = np.max([l[1] for l in lim], 0) + 0.01
+
+
+_grupos = {}
+
+
+def grupos(objs, n=10):
+    k = id(objs)
+    if k in _grupos and _grupos[k][0] == len(objs): return _grupos[k][1]
+    grandes = [i for i, c in enumerate(objs) if np.prod(np.maximum(_limites(c)[1] - _limites(c)[0], 1)) > 4e6]
+    resto = [i for i in range(len(objs)) if i not in grandes]
+    centro = lambda i: (_limites(objs[i])[0] + _limites(objs[i])[1]) / 2
+    resto.sort(key=lambda i: (centro(i)[0], centro(i)[1]))
+    gs = [_Grupo([i], objs) for i in grandes] + [_Grupo(resto[j:j + n], objs) for j in range(0, len(resto), n)]
+    _grupos[k] = (len(objs), gs)
+    return gs
+
+
+def _prueba(o, d, c):
+    return _caja(o, d, c) if isinstance(c, Caja) else _cil(o, d, c)
+
+
+def _toca(o, d, g, hasta):
+    inv = 1.0 / np.where(np.abs(d) < 1e-12, 1e-12, d)
+    t1 = (g.a - o) * inv; t2 = (g.b - o) * inv
+    tn = np.minimum(t1, t2).max(1); tf = np.maximum(t1, t2).min(1)
+    return (tf >= np.maximum(tn, 0)) & (tn < hasta)
+
+
 def intersecar(o, d, objs):
     t = np.full(len(o), np.inf); n = np.zeros_like(o); k = np.full(len(o), -1)
-    for i, c in enumerate(objs):
-        ti, ni = _caja(o, d, c) if isinstance(c, Caja) else _cil(o, d, c)
-        m = ti < t
-        t[m] = ti[m]; n[m] = ni[m]; k[m] = i
+    for g in grupos(objs):
+        sel = np.nonzero(_toca(o, d, g, t))[0]
+        if not len(sel): continue
+        os_, ds = o[sel], d[sel]
+        for i in g.idx:
+            ti, ni = _prueba(os_, ds, objs[i])
+            m = ti < t[sel]
+            if m.any():
+                s2 = sel[m]; t[s2] = ti[m]; n[s2] = ni[m]; k[s2] = i
     return t, n, k
 
 
 def ocluido(o, d, dist, objs):
     """True donde algo corta el rayo antes de dist."""
     oc = np.zeros(len(o), bool)
-    for c in objs:
-        ti, _ = _caja(o, d, c) if isinstance(c, Caja) else _cil(o, d, c)
-        oc |= ti < dist
+    for g in grupos(objs):
+        sel = np.nonzero(~oc & _toca(o, d, g, dist))[0]
+        if not len(sel): continue
+        for i in g.idx:
+            ti, _ = _prueba(o[sel], d[sel], objs[i])
+            oc[sel[ti < dist[sel]]] = True
     return oc
 
 
@@ -225,8 +273,15 @@ def render(esc, o, d, w, h, ss=2, alfa=False):
     return img
 
 
-def tono(img, exp=1.0, gamma=1 / 2.2):
-    """Exposición y curva suave (como película) para que las luces fuertes no se quemen de golpe."""
+def tono(img, exp=1.0, gamma=1 / 2.2, contraste=0.0, sat=1.0):
+    """Exposición y curva suave (como película) para que las luces fuertes no se quemen de golpe; contraste en S
+    y saturación."""
     x = img * exp
     x = x / (1 + x * 0.25)
-    return np.clip(x, 0, 1) ** gamma
+    x = np.clip(x, 0, 1) ** gamma
+    if contraste:
+        x = x + contraste * (x - 0.5) * (1 - np.abs(2 * x - 1))     # S suave alrededor de los medios
+    if sat != 1.0:
+        g = x.mean(-1, keepdims=True)
+        x = g + (x - g) * sat
+    return np.clip(x, 0, 1)

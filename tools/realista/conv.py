@@ -16,14 +16,27 @@ PESO = np.array([0.55, 1.0, 0.4])           # el ojo distingue más el verde
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 - 15 / 32
 
 
+def oklab(rgb):
+    """sRGB [0,1] -> OKLab (distancias parecidas a lo que ve el ojo)."""
+    c = np.asarray(rgb, float).clip(0, 1)
+    l = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566],
+                   [0.0883024619, 0.2817188376, 0.6299787005]])
+    M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099],
+                   [0.0259040371, 0.7827717662, -0.8086757660]])
+    lms = np.cbrt(l @ M1.T)
+    o = lms @ M2.T
+    return o * np.array([1.25, 1.0, 1.0])         # la luminosidad pesa un poco más: conserva el sombreado
+
+
 def ajustar(c):
     """Color -> el nivel de la Genesis más cercano por canal."""
     return LV[np.abs(np.asarray(c)[..., None] - LV).argmin(-1)]
 
 
-def _d2(a, b):
-    """Distancia ponderada al cuadrado entre filas de a (n,3) y b (k,3) -> (n,k)."""
-    a = a * np.sqrt(PESO); b = b * np.sqrt(PESO)
+def _d2(a, b, lab=True):
+    """Distancia al cuadrado (en OKLab) entre filas de a (n,3) y b (k,3) -> (n,k)."""
+    if lab: a, b = oklab(a), oklab(b)
     return (a * a).sum(1)[:, None] + (b * b).sum(1)[None, :] - 2 * a @ b.T
 
 
@@ -167,3 +180,60 @@ def a_rgb(idx, pals, fondo=None):
 
 def png(rgb):
     return (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2):
+    """Paletas compartidas por varios planos: cada tile de 8x8 usa la que mejor le queda (así la escena tiene
+    n x 15 colores). planos: lista de (img, alfa o None). Devuelve la lista de paletas."""
+    tiles, pes = [], []
+    for img, al in planos:
+        h, w = img.shape[:2]
+        t = img.reshape(h // 8, 8, w // 8, 8, 3).swapaxes(1, 2).reshape(-1, 64, 3)
+        if al is not None:
+            a = al.reshape(h // 8, 8, w // 8, 8).swapaxes(1, 2).reshape(-1, 64)
+            keep = a.mean(1) > 0.02
+            t, a = t[keep], a[keep]
+        else:
+            a = np.ones(t.shape[:2])
+        tiles.append(t); pes.append(a)
+    T = np.vstack(tiles); A = np.vstack(pes)
+    L = oklab(T)
+    # grupo inicial: k-medias del color medio del tile
+    med = (L * A[..., None]).sum(1) / A.sum(1, keepdims=True).clip(1e-6)
+    rng = np.random.default_rng(seed)
+    c = med[rng.choice(len(med), n, replace=False)]
+    for _ in range(8):
+        g = ((med[:, None] - c[None]) ** 2).sum(-1).argmin(1)
+        for j in range(n):
+            if (g == j).any(): c[j] = med[g == j].mean(0)
+    pals = None
+    for it in range(iters):
+        pals = []
+        for j in range(n):
+            pix = T[g == j][A[g == j] > 0.5]
+            if len(pix) < k: pix = T.reshape(-1, 3)
+            # los píxeles de bordes y brillos pesan más: se repiten en la muestra
+            pals.append(paleta(pix, k, seed=seed + j))
+        err = []
+        for p in pals:
+            q = _d2(T.reshape(-1, 3), p).min(1).reshape(T.shape[:2])
+            err.append((q * A).sum(1))
+        g = np.argmin(err, 0)
+    return pals
+
+
+def plano_multi(img, pals, presupuesto, fuerza=0.08, alfa=None, quietos=None):
+    """Como plano(), pero cada tile elige entre todas las paletas."""
+    h, w = img.shape[:2]
+    cand, err = [], []
+    for i, p in enumerate(pals):
+        q = tramar(img, p, fuerza)
+        lut = np.zeros((16, 3)); lut[1:1 + len(p)] = p
+        e = ((oklab(lut[q]) - oklab(img)) ** 2).sum(-1)
+        if alfa is not None: e = e * alfa
+        cand.append(q + 16 * i); err.append(e.reshape(h // 8, 8, w // 8, 8).sum((1, 3)))
+    sel = np.kron(np.argmin(err, 0), np.ones((8, 8), int))
+    idx = np.choose(sel, cand)
+    if alfa is not None: idx = np.where(alfa > 0.5, idx, 0)
+    idx, nt = reducir(idx, pals, presupuesto, quietos=quietos)
+    return idx.astype(np.uint8), nt
