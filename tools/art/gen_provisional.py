@@ -78,10 +78,10 @@ rect(0, 58, W - 1, 59, "#"); rect(0, 60, W - 1, 63, "=")           # piso de aba
 rect(0, 0, 1, 63, "|"); rect(W - 2, 0, W - 1, 63, "|")              # muros de los lados
 rect(0, 0, W - 1, 1, "=")                                           # techo
 # Sala de prueba de mecánicas (no es un nivel): todo sobre un piso plano en la fila 58 (y = 464).
-rect(48, 12, 49, 50, "|"); rect(56, 12, 57, 50, "|")                # columnas para la pared (abajo se pasa)
+rect(48, 12, 49, 46, "|"); rect(56, 12, 57, 46, "|")                # columnas para la pared (abajo se pasa)
 rect(58, 12, 68, 12, "_")                                           # repisa arriba de las columnas
-rect(70, 48, 83, 54, "#")                                           # hueco de barrida: 3 tiles de alto
-rect(90, 48, 101, 55, "#")                                          # hueco de esfera: 2 tiles de alto
+rect(70, 47, 83, 53, "#")                                           # hueco de barrida: 4 tiles (32 px)
+rect(90, 47, 101, 54, "#")                                          # hueco de esfera: 3 tiles (24 px)
 rect(110, 30, 146, 31, "#")                                         # entrepiso con la toma de datos y el riel
 sala[57][8] = "t"                                                   # toma de red (decorativa)
 

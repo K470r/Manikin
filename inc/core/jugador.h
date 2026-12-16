@@ -8,37 +8,37 @@
 #include "core/sera_anim.h"
 
 #define SUB 256
-#define J_ANCHO     12          /* caja de colisión en píxeles */
-#define J_ALTO      42
-#define J_ALTO_AGA  26          /* agachado */
-#define J_ALTO_BAR  20          /* barrida */
-#define J_ALTO_BOLA 14          /* esfera */
-#define J_COLGADO   50          /* de las manos a los pies, colgado del riel */
-#define J_CUELLO    46          /* altura del cuello sobre los pies (donde se suelta la cabeza) */
-#define J_CAIDA     1536        /* caída máxima: 6 px/cuadro */
-#define J_ACEL      64
-#define J_FRENO     96
+#define J_ANCHO     16          /* caja de colisión en píxeles (era 12x42; el personaje de referencia mide 10x42) */
+#define J_ALTO      56
+#define J_ALTO_AGA  34          /* agachado */
+#define J_ALTO_BAR  26          /* barrida */
+#define J_ALTO_BOLA 18          /* esfera */
+#define J_COLGADO   66          /* de las manos a los pies, colgado del riel */
+#define J_CUELLO    61          /* altura del cuello sobre los pies (donde se suelta la cabeza) */
+#define J_CAIDA     2048        /* caída máxima: 8 px/cuadro */
+#define J_ACEL      85
+#define J_FRENO     128
 #define J_ARRANQUE  30          /* cuadros caminando en la misma dirección antes de echar a correr */
 #define J_ATERRIZA  6           /* cuadros de la pose de aterrizaje tras una caída larga */
-#define J_CORTE     384         /* al soltar el salto subiendo, la velocidad baja a esto */
+#define J_CORTE     512         /* al soltar el salto subiendo, la velocidad baja a esto */
 #define J_GIRO      6           /* cuadros del derrape al dar la vuelta */
 #define J_POSE_TIRO 30          /* cuadros que mantiene el brazo apuntando después de disparar */
-#define J_PARED_VY  224         /* resbalar por la pared: 0.875 px/cuadro como mucho */
+#define J_PARED_VY  300         /* resbalar por la pared: 1.17 px/cuadro como mucho */
 #define J_PARED_BLOQ 10         /* cuadros sin control horizontal tras saltar de la pared */
 #define J_DASH_T    14          /* cuadros del overclock */
 #define J_BARRIDA_T 26          /* cuadros de la barrida a toda velocidad */
-#define J_BARRIDA_V0 1152       /* 4.5 px/cuadro al empezar */
-#define J_BARRIDA_V1 320        /* sigue a 1.25 px/cuadro si no cabe de pie */
+#define J_BARRIDA_V0 1536       /* 6 px/cuadro al empezar */
+#define J_BARRIDA_V1 427        /* sigue a 1.67 px/cuadro si no cabe de pie */
 #define J_DOBLE_ABAJO 14        /* cuadros entre dos toques de abajo para cerrar la esfera */
-#define J_BOLA_SALTO 900        /* saltito de la esfera (~33 px) */
+#define J_BOLA_SALTO 1200       /* saltito de la esfera (~44 px) */
 #define J_DESACOPLE_T 18
 #define J_ACOPLE_T  12
 #define J_GOLPE_T   18
 #define J_INVULN    70
 #define J_APAGADO_T 120
-#define J_RIEL_V    320         /* colgado del riel: 1.25 px/cuadro */
-#define J_ASCENSO_V 640         /* sube por el cable a 2.5 px/cuadro */
-#define J_CABLE_DX  96          /* el cuerpo tiene que estar a esta distancia horizontal de la toma para subir */
+#define J_RIEL_V    427         /* colgado del riel: 1.67 px/cuadro */
+#define J_ASCENSO_V 853         /* sube por el cable a 3.33 px/cuadro */
+#define J_CABLE_DX  128         /* el cuerpo tiene que estar a esta distancia horizontal de la toma para subir */
 #define ENERGIA_MAX 99
 
 #define DRON_V      512         /* 2 px/cuadro */
@@ -48,8 +48,8 @@
 #define DRON_LADO   12          /* caja del dron */
 
 #define CHISPA_MAX   4
-#define CHISPA_VEL   (6 * SUB)
-#define CHISPA_DIAG  1086       /* 6 px * 0.707 */
+#define CHISPA_VEL   (8 * SUB)
+#define CHISPA_DIAG  1448       /* 8 px * 0.707 */
 #define CHISPA_VIDA  40
 
 enum { BTN_IZQ = 1, BTN_DER = 2, BTN_SALTO = 4, BTN_DISPARO = 8, BTN_ARRIBA = 16, BTN_ABAJO = 32, BTN_ESP = 64 };
@@ -87,6 +87,11 @@ typedef struct {
     uint16_t t, t_estado, t_abajo;
     uint8_t estado, en_suelo, mira_izq, agachado, apunta;
     uint8_t anim, cuadro, giro, pose_tiro, recarga, arranque, aterriza;
+    uint8_t reloj;              /* cuadros que le quedan al dibujo actual */
+    uint8_t fam;                /* familia de la animación anterior (quieta, andando, en el aire), para las de paso */
+    uint8_t meta;               /* animación a la que lleva la de paso que se está viendo (255 = ninguna) */
+    uint8_t corria;             /* 1 si venía corriendo (para frenar con su animación) */
+    uint16_t t_anim;            /* cuadro en el que se avanzó la animación por última vez */
     uint8_t dash_usado, pared_lado, bloqueo, choco;   /* pared_lado / choco: 1 = derecha, 2 = izquierda */
     uint8_t energia, invuln;
     uint8_t prev;               /* botones del cuadro anterior */

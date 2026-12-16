@@ -38,7 +38,7 @@ int main(void)
     jugador_paso(&j, &sala, BTN_SALTO);
     for (int i = 0; i < 80; i++) { jugador_paso(&j, &sala, BTN_SALTO); if (j.y < alto) alto = j.y; }
     int32_t h = (suelo - alto) >> 8;
-    CHECK(h >= 72 && h <= 90, "salto de %ld px", (long)h);
+    CHECK(h >= 96 && h <= 118, "salto de %ld px", (long)h);
     CHECK(j.en_suelo && j.y == suelo, "no volvió al suelo");
 
     /* después de un salto completo aterriza con la pose de aterrizaje */
@@ -91,11 +91,30 @@ int main(void)
     jugador_paso(&j, &sala, BTN_ARRIBA | BTN_DER | BTN_DISPARO);
     { int k = j.chispa[1].vida ? 1 : 0; CHECK(j.chispa[k].vida && j.chispa[k].vy < 0 && j.chispa[k].vx > 0, "chispa diagonal mal: vx=%d vy=%d", j.chispa[k].vx, j.chispa[k].vy); }
 
+    /* animaciones de paso: arrancar, frenar tras correr, despegar y aterrizar */
+    {
+        int vio_arranca = 0, vio_frena = 0, vio_despega = 0, vio_aterriza = 0, quieto = 0;
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0);
+        for (int i = 0; i < 8; i++) { jugador_paso(&j, &sala, BTN_DER); vio_arranca |= j.anim == ANIM_ARRANCA; }
+        pasos(&j, 60, BTN_DER);
+        for (int i = 0; i < 40; i++) { jugador_paso(&j, &sala, 0); vio_frena |= j.anim == ANIM_FRENA; }
+        quieto = j.anim == ANIM_QUIETO;
+        for (int i = 0; i < 6; i++) { jugador_paso(&j, &sala, BTN_SALTO); vio_despega |= j.anim == ANIM_DESPEGA; }
+        for (int i = 0; i < 60; i++) { jugador_paso(&j, &sala, 0); vio_aterriza |= j.anim == ANIM_ATERRIZA_SUAVE; }
+        CHECK(vio_arranca && vio_frena && quieto, "arrancar %d, frenar %d, quieta al final %d", vio_arranca, vio_frena, quieto);
+        CHECK(vio_despega && vio_aterriza, "despegar %d, aterrizar %d", vio_despega, vio_aterriza);
+        /* disparar corta la animación de paso: el brazo apunta enseguida */
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0);
+        jugador_paso(&j, &sala, BTN_DER);
+        jugador_paso(&j, &sala, BTN_DER | BTN_DISPARO);
+        CHECK(j.anim == ANIM_CORRE_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
+    }
+
     /* girar: al cambiar de dirección en el suelo se ve la animación de giro */
     jugador_init(&j, 300, 464);
     for (int i = 0; i < 5; i++) jugador_paso(&j, &sala, 0);
     jugador_paso(&j, &sala, BTN_IZQ);
-    CHECK(j.mira_izq && j.anim == ANIM_DERRAPE, "no giró (anim %d)", j.anim);
+    CHECK(j.mira_izq && j.anim == ANIM_GIRA, "no giró (anim %d)", j.anim);
 
     /* correr: los cuadros de la carrera avanzan con la distancia */
     for (int i = 0; i < 40; i++) jugador_paso(&j, &sala, BTN_IZQ);
@@ -181,7 +200,7 @@ int main(void)
     uint16_t b0 = j.barra;
     pasos(&j, 120, BTN_DER);
     CHECK(j.barra < b0 && j.barra > 0, "la barra no baja");
-    { int32_t dx = (j.dron.x - j.x) >> 8; CHECK(dx > 60 && dx <= 97, "alcance del dron: %ld", (long)dx); }
+    { int32_t dx = (j.dron.x - j.x) >> 8; CHECK(dx > 80 && dx <= 129, "alcance del dron: %ld", (long)dx); }
     CHECK(j.x >> 8 == 200, "el cuerpo se movió");
     jugador_paso(&j, &sala, BTN_ESP);
     pasos(&j, 60, 0);
@@ -195,7 +214,7 @@ int main(void)
     aj.guardia = 2;
     jugador_paso(&j, &sala, BTN_ARRIBA | BTN_ESP);
     pasos(&j, J_DESACOPLE_T + 1, 0);
-    CHECK(j.barra_max == aj.autonomia * 7 / 2 && j.alcance == 300, "guardia II: barra %d alcance %d", j.barra_max, j.alcance);
+    CHECK(j.barra_max == aj.autonomia * 7 / 2 && j.alcance == 400, "guardia II: barra %d alcance %d", j.barra_max, j.alcance);
     jugador_paso(&j, &sala, BTN_ESP); pasos(&j, 60, 0);
 
     /* cable de datos: la cabeza se engancha a la toma, el cuerpo sube, queda colgada y avanza por el riel */

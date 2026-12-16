@@ -2,7 +2,7 @@
  * rastreador golpea a SERA o a su cuerpo solo, el piso eléctrico quema, y Guardia II dispara sola. */
 #include "core/mundo.h"
 
-static const int16_t blancos_pos[BLANCOS][2] = { {176, 444}, {240, 360}, {208, 300}, {336, 444} };
+static const int16_t blancos_pos[BLANCOS][2] = { {176, 433}, {240, 352}, {208, 290}, {336, 433} };
 
 void mundo_init(Mundo *m)
 {
@@ -18,7 +18,7 @@ void mundo_init(Mundo *m)
     }
     m->con_rastreador = 1;
     Rastreador *r = &m->ras;
-    r->x0 = 480; r->x1 = 552; r->y = PISO_Y - 30; r->x = (int32_t)r->x0 * SUB; r->dir = 1; r->vida = 4; r->activo = 1;
+    r->x0 = 480; r->x1 = 552; r->y = PISO_Y - 38; r->x = (int32_t)r->x0 * SUB; r->dir = 1; r->vida = 4; r->activo = 1;
 }
 
 static int dentro(int32_t px, int32_t py, int32_t cx, int32_t cy, int32_t r)

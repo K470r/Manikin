@@ -5,7 +5,7 @@ import os, sys, numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__)); import sera
 ROOT = sera.ROOT
-fila = {n: i for i, (n, _, _) in enumerate(sera.ANIMS)}
+fila = {a[0]: i for i, a in enumerate(sera.ANIMS)}
 GRUPOS = [
     ("QUIETO Y MOVIMIENTO", [("QUIETO", 0, "quieto"), ("CAMINA", 1, "caminar"), ("CAMINA", 5, ""),
                              ("CORRE", 1, "correr"), ("CORRE", 6, ""), ("DERRAPE", 0, "derrape / giro")]),
@@ -25,7 +25,7 @@ W = 6 * CW + 20
 for sufijo, pal, titulo in (("", sera.PAL_A, "PALETA A (normal)"), ("_danada", sera.PAL_B, "PALETA B (dañado)")):
     im = Image.new("RGB", (W, 40 + len(GRUPOS) * (CH + 24)), (12, 18, 30))
     d = ImageDraw.Draw(im)
-    d.text((10, 10), f"SERA - Manikin: poses del sprite ({titulo}), 48x56 por cuadro, ampliado x{Z}", fill=(150, 230, 255))
+    d.text((10, 10), f"SERA - Manikin: poses del sprite ({titulo}), 64x72 por cuadro, ampliado x{Z}", fill=(150, 230, 255))
     y = 40
     for nombre, items in GRUPOS:
         d.text((10, y), nombre, fill=(230, 230, 230)); y += 18

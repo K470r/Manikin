@@ -8,11 +8,11 @@ void ajustes_defecto(Ajustes *a)
 {
     a->mejoras = M_TODAS;
     a->guardia = 0;
-    a->vcamina = 384;       /* 1.5 px/cuadro */
-    a->vcorre = 640;        /* 2.5 */
-    a->salto = 1400;        /* ~80 px de alto */
-    a->grav = 48;           /* 0.1875 px/cuadro^2 */
-    a->vdash = 1280;        /* 5 */
+    a->vcamina = 512;       /* 2 px/cuadro (todo creció 4/3 con SERA) */
+    a->vcorre = 853;        /* 3.33 */
+    a->salto = 1867;        /* ~107 px de alto */
+    a->grav = 64;           /* 0.25 px/cuadro^2 */
+    a->vdash = 1707;        /* 6.67 */
     a->autonomia = 180;     /* 3 s */
 }
 
@@ -24,6 +24,7 @@ void jugador_init(Jugador *j, int32_t px, int32_t py)
     j->x = j->x0 = px * SUB; j->y = j->y0 = py * SUB;
     j->energia = ENERGIA_MAX;
     j->t_abajo = 0x8000;
+    j->meta = 255;
 }
 
 static int tiene(uint16_t m) { return (aj.mejoras & m) != 0; }
@@ -92,7 +93,7 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
     int16_t vy0 = j->vy;
     mover_x(j, s);
     mover_y(j, s);
-    if (!estaba && j->en_suelo && vy0 >= 4 * SUB && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
+    if (!estaba && j->en_suelo && vy0 >= 1365 && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
     if (j->en_suelo) j->dash_usado = 0;
     int32_t d = j->x - x0;
     j->dist += (uint16_t)(d < 0 ? -d : d);
@@ -200,7 +201,7 @@ void jugador_dano(Jugador *j, uint8_t cantidad, int32_t desde_x)
     /* el cuerpo solo, la esfera, la barrida y SERA colgada no salen despedidos */
     if (j->estado != E_NORMAL && j->estado != E_PARED && j->estado != E_DASH) return;
     int16_t lado = desde_x > j->x ? -1 : 1;
-    j->vx = lado * 2 * SUB; j->vy = -2 * SUB; j->en_suelo = 0;
+    j->vx = lado * 683; j->vy = -683; j->en_suelo = 0;
     j->mira_izq = lado > 0;
     j->agachado = 0;
     cambiar(j, E_GOLPE);
@@ -219,7 +220,7 @@ static void empezar_desacople(Jugador *j)
     cambiar(j, E_DESACOPLE);
     j->barra_max = aj.guardia == 0 ? aj.autonomia : aj.guardia == 1 ? aj.autonomia * 2 : aj.autonomia * 7 / 2;
     j->barra = j->barra_max;
-    j->alcance = aj.guardia == 0 ? 96 : aj.guardia == 1 ? 200 : 300;
+    j->alcance = aj.guardia == 0 ? 128 : aj.guardia == 1 ? 260 : 400;
 }
 
 static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
@@ -353,7 +354,7 @@ static void paso_barrida(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
 static void paso_bola(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
 {
     if (b & BTN_IZQ) j->mira_izq = 1; else if (b & BTN_DER) j->mira_izq = 0;
-    acelerar(j, b, aj.vcamina + 128);
+    acelerar(j, b, aj.vcamina + 171);
     if ((nuevo & BTN_SALTO) && j->en_suelo) { j->vy = -J_BOLA_SALTO; j->en_suelo = 0; }
     fisica(j, s, 1);
     if ((nuevo & BTN_ARRIBA) && j->en_suelo && cabe(s, j, J_ALTO_AGA)) {
@@ -514,48 +515,108 @@ static void paso_apagado(Jugador *j, const Sala *s)
 }
 
 /* --- animación ------------------------------------------------------------------------------------------------- */
+/* La animación va aparte de los estados. Primero se elige el dibujo que corresponde a lo que hace SERA; después, si
+ * pasó de un grupo a otro (quieta, andando, en el aire), se intercala una animación de paso (arrancar, frenar,
+ * despegar, aterrizar). Las esperas de cada cuadro y qué hacer al terminar vienen de tools/art/sera.py. Caminar,
+ * correr, la esfera y el riel avanzan con la distancia, para que los pies no patinen. */
+enum { FAM_OTRA = 0, FAM_QUIETA, FAM_ANDA, FAM_AIRE };
+
+static uint8_t paso_entre(const Jugador *j, uint8_t de, uint8_t a_fam, uint8_t a)
+{
+    if (de == FAM_QUIETA && a_fam == FAM_ANDA && (a == ANIM_CAMINA || a == ANIM_CORRE)) return ANIM_ARRANCA;
+    if (de == FAM_ANDA && a_fam == FAM_QUIETA && a == ANIM_QUIETO && j->corria) return ANIM_FRENA;
+    if ((de == FAM_QUIETA || de == FAM_ANDA) && a == ANIM_SUBE) return ANIM_DESPEGA;
+    if (de == FAM_AIRE && (a == ANIM_QUIETO || a == ANIM_CAMINA || a == ANIM_CORRE)) return ANIM_ATERRIZA_SUAVE;
+    return 255;
+}
+
 static void animar(Jugador *j)
 {
-    uint8_t a = ANIM_QUIETO, c = 0;
+    uint8_t a = ANIM_QUIETO, c = 0, fam = FAM_OTRA, por_tiempo = 0;
     uint8_t tiro = j->pose_tiro > 0;
+    uint8_t nuevo = j->t != j->t_anim;          /* animar() puede llamarse más de una vez por cuadro */
+    j->t_anim = j->t;
     switch (j->estado) {
-    case E_PARED:     a = ANIM_PARED; c = (j->t >> 3) & 1; break;
-    case E_DASH:      a = ANIM_DASH; c = (j->t >> 2) & 1; break;
-    case E_BARRIDA:   a = ANIM_BARRIDA; c = (j->t >> 2) & 1; break;
+    case E_PARED:     a = ANIM_PARED; por_tiempo = 1; break;
+    case E_DASH:      a = ANIM_DASH; por_tiempo = 1; break;
+    case E_BARRIDA:   a = ANIM_BARRIDA; por_tiempo = 1; break;
     case E_BOLA:      a = ANIM_BOLA; c = (j->dist >> 11) & 3; break;
     case E_DESACOPLE: a = ANIM_DESACOPLE; c = j->t_estado * 3 / J_DESACOPLE_T; break;
     case E_ACOPLE:    a = ANIM_DESACOPLE; c = 2 - j->t_estado * 3 / J_ACOPLE_T; break;
-    case E_SOLO:      if (tiro) a = ANIM_DEFENSA; else { a = ANIM_INERTE; c = (j->t >> 5) & 1; } break;
-    case E_ASCENSO:   a = ANIM_ASCENSO; c = (j->t >> 2) & 1; break;
+    case E_SOLO:      if (tiro) a = ANIM_DEFENSA; else { a = ANIM_INERTE; por_tiempo = 1; } break;
+    case E_ASCENSO:   a = ANIM_ASCENSO; por_tiempo = 1; break;
     case E_COLGADO:   a = ANIM_COLGADO; c = (j->dist >> 11) & 1; break;
     case E_GOLPE:     a = ANIM_GOLPE; break;
     case E_APAGADO:   a = ANIM_APAGADO; c = j->t_estado < 12 ? 0 : 1; break;
     default:
-        if (j->giro) { a = ANIM_DERRAPE; c = j->giro > J_GIRO / 2 ? 0 : 1; }
+        if (j->giro) {
+            /* darse vuelta: a la carrera derrapa; despacio gira el cuerpo (de frente y tres cuartos) */
+            int16_t v = j->vx < 0 ? -j->vx : j->vx;
+            a = v > aj.vcamina ? ANIM_DERRAPE : ANIM_GIRA;
+            c = j->giro > J_GIRO / 2 ? 0 : 1;
+            fam = a == ANIM_DERRAPE ? FAM_ANDA : FAM_QUIETA;
+        }
         else if (!j->en_suelo) {
+            fam = FAM_AIRE;
             if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
             else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
             else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
             else if (j->apunta == DIR_ABAJO) a = ANIM_APUNTA_ABAJO;
             else if (tiro) a = ANIM_APUNTA;
-            else { a = j->vy < 0 ? ANIM_SUBE : ANIM_CAE; c = (j->t >> 3) & 1; }
+            else { a = j->vy < 0 ? ANIM_SUBE : ANIM_CAE; por_tiempo = 1; }
         }
         else if (j->agachado) a = tiro ? ANIM_AGACHADO_APUNTA : ANIM_AGACHADO;
         else if (j->vx) {
+            fam = FAM_ANDA;
             if (j->apunta == DIR_DIAG_ARR) a = ANIM_CORRE_DIAG_ARR;
             else if (j->apunta == DIR_DIAG_ABA) a = ANIM_CORRE_DIAG_ABA;
             else if (tiro) a = ANIM_CORRE_APUNTA;
             else if (j->vx > aj.vcamina || j->vx < -aj.vcamina) a = ANIM_CORRE;
             else a = ANIM_CAMINA;
-            /* la zancada sigue al suelo: un cuadro cada 8 px corriendo, cada 4 px caminando */
-            c = (a == ANIM_CAMINA ? (j->dist >> 10) : (j->dist >> 11)) & 7;
+            /* la zancada sigue al suelo: un cuadro cada 4 px caminando, cada 8 px corriendo */
+            c = a == ANIM_CAMINA ? (j->dist >> 10) % sera_cuadros[a] : (j->dist >> 11) % sera_cuadros[a];
+            if (a != ANIM_CAMINA) j->corria = 1;
         }
-        else if (j->aterriza && !tiro && j->apunta == DIR_ADELANTE) a = ANIM_ATERRIZA;
-        else if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
-        else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
-        else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
-        else if (tiro) a = ANIM_APUNTA;
-        else { a = ANIM_QUIETO; c = (j->t >> 4) & 3; }
+        else {
+            fam = FAM_QUIETA;
+            if (j->aterriza && !tiro && j->apunta == DIR_ADELANTE) a = ANIM_ATERRIZA;
+            else if (j->apunta == DIR_ARRIBA) a = ANIM_APUNTA_ARRIBA;
+            else if (j->apunta == DIR_DIAG_ARR) a = ANIM_APUNTA_DIAG_ARR;
+            else if (j->apunta == DIR_DIAG_ABA) a = ANIM_APUNTA_DIAG_ABA;
+            else if (tiro) a = ANIM_APUNTA;
+            else { a = ANIM_QUIETO; por_tiempo = 1; }
+        }
+    }
+    /* animación de paso en curso: sigue mientras SERA no cambie de grupo ni dispare */
+    if (j->meta != 255) {
+        if (fam != j->fam || tiro) j->meta = 255;
+        else {
+            if (nuevo && --j->reloj == 0) {
+                if (++j->cuadro >= sera_cuadros[j->anim]) j->meta = 255;
+                else j->reloj = sera_espera[j->anim][j->cuadro];
+            }
+            if (j->meta != 255) return;
+        }
+    }
+    /* cambio de grupo: ¿hay una de paso entre los dos? */
+    if (nuevo && fam != j->fam && !tiro) {
+        uint8_t p = paso_entre(j, j->fam, fam, a);
+        j->fam = fam;
+        if (p != 255) { j->meta = a; j->anim = p; j->cuadro = 0; j->reloj = sera_espera[p][0]; j->corria = 0; return; }
+    }
+    j->fam = fam;
+    if (fam != FAM_ANDA) j->corria = 0;
+
+    /* las que van por tiempo: cada cuadro dura lo que dice su espera; al terminar repiten o se quedan */
+    if (por_tiempo) {
+        if (a != j->anim) { c = 0; j->reloj = sera_espera[a][0]; }
+        else {
+            c = j->cuadro;
+            if (nuevo && --j->reloj == 0) {
+                if (++c >= sera_cuadros[a]) c = sera_sig[a] == SIG_REPITE ? 0 : sera_cuadros[a] - 1;
+                j->reloj = sera_espera[a][c];
+            }
+        }
     }
     if (c >= sera_cuadros[a]) c = sera_cuadros[a] - 1;
     j->anim = a; j->cuadro = c;

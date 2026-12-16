@@ -9,9 +9,10 @@ arte copiado de ningún otro juego.
 Cada pose es una lista de ángulos de articulaciones. El script dibuja las piezas con sombreado según el lado y
 exporta:
 
-  res/sprite/sera.png     hoja de 48x56 por cuadro: una fila por animación, hasta 8 cuadros por fila
-  inc/core/sera_anim.h    números de animación, cuadros por animación y el punto de disparo (boca del cañón)
-                          de cada cuadro, respecto de los pies
+  res/sprite/sera.png     hoja de 64x72 por cuadro: una fila por animación, hasta 12 cuadros por fila
+  inc/core/sera_anim.h    números de animación, cuadros por animación, espera de cada cuadro, qué sigue al
+                          terminar (repetir, quedarse o pasar a otra animación) y el punto de disparo (boca del
+                          cañón) de cada cuadro, respecto de los pies
   docs/img/sera_hoja.png  la hoja ampliada para revisar, con las paletas A y B
 
 Ángulos en grados: 0 = hacia abajo, positivo = hacia adelante (el sprite mira a la derecha).
@@ -38,40 +39,53 @@ BACK = (G3, CR_D, CR)          # las de atrás, más apagadas
 GRIS = (G1, G2, G3)
 ORO = (GD_D, GD, CR_L)
 
-FW, FH = 48, 56
-OX, OY = 24, 55                # pies (centro) dentro del cuadro
+FW, FH = 64, 72
+OX, OY = 32, 71                # pies (centro) dentro del cuadro
+S = 4 / 3                      # escala del esqueleto: SERA creció de 42 a 56 px de alto (16 dic, pedido de Edwin)
+MAXC = 12                      # cuadros por fila como mucho
 
 # --- pose -> puntos ------------------------------------------------------------------------------------------------
+# Las poses se escriben en las medidas de antes (SERA de 42 px); pose() las multiplica por S. Así las 28 poses que
+# ya estaban siguen valiendo y el cuerpo nuevo sale en proporción.
 def at(p, ang, n):   # desde p, n píxeles en ángulo ang (0 = abajo, + = adelante)
     a = math.radians(ang)
     return (p[0] + math.sin(a) * n, p[1] + math.cos(a) * n)
 
 def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, felb=10, barm=-8, belb=10,
-         head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=(), cabeza=(0, 0)):
-    hip = (OX + fx, OY - hip_h + bob)
+         head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=(), cabeza=(0, 0),
+         fmun=0, bmun=0, fdedo=0, bdedo=0, pelvis=0.0, resp=0.0, giro=0.0):
+    """Articulaciones: cadera, rodilla, tobillo (talón y planta), dedos; hombro (con hombrera), codo, muñeca y mano.
+    pelvis inclina la cadera (grados, + baja la cadera de adelante), resp (0..1) infla el pecho y sube los hombros,
+    frente (0..1) gira el torso hacia la cámara, giro (0..1) gira el casco hacia la cámara, *mun dobla la muñeca,
+    *dedo dobla los dedos del pie respecto de la planta."""
+    hip = (OX + fx * S, OY - hip_h * S + bob * S)
     # lean > 0 inclina el torso hacia adelante (+x); head > 0 baja la cabeza hacia adelante
-    neck = at(hip, 180 - lean, 13.5)
-    mid = at(hip, 180 - lean, 6)
-    sh = at(neck, -lean, 1.8)
-    headc = at(neck, 180 - lean - head * 0.5, 5.8)
+    neck = at(hip, 180 - lean, (13.5 + 0.45 * resp) * S)
+    mid = at(hip, 180 - lean, 6 * S)
+    sh = at(neck, -lean, (1.8 - 0.5 * resp) * S)
+    headc = at(neck, 180 - lean - head * 0.5, 5.8 * S)
     P = {}
     bs, fs = -2.0 - 2.5 * frente, 2.0 + 3.0 * frente
-    for side, th, kn, ar, el, dsh, dhp, pie in (
-            ("b", bthigh, bknee, barm, belb, (bs, 0.5 * (1 - frente)), -1.5 - frente, bpie),
-            ("f", fthigh, fknee, farm, felb, (fs, 0.0), 1.5 + frente, fpie)):
-        shs = (sh[0] + dsh[0], sh[1] + dsh[1])
-        hps = (hip[0] + dhp, hip[1])
-        knee = at(hps, th, 10.5)
-        ank = at(knee, th - kn, 9.5)
-        toe = at(ank, pie, 3.6)
-        elb = at(shs, ar, 7.5)
-        hand = at(elb, ar + el, 6.5)
-        P[side] = dict(sh=shs, hip=hps, knee=knee, ank=ank, toe=toe, elb=elb, hand=hand, ang=ar + el)
-    if cabeza is not None: headc = (headc[0] + cabeza[0], headc[1] + cabeza[1])
+    for side, th, kn, ar, el, dsh, dhp, pie, mun, dedo in (
+            ("b", bthigh, bknee, barm, belb, (bs, 0.5 * (1 - frente)), -1.5 - frente, bpie, bmun, bdedo),
+            ("f", fthigh, fknee, farm, felb, (fs, 0.0), 1.5 + frente, fpie, fmun, fdedo)):
+        shs = (sh[0] + dsh[0] * S, sh[1] + dsh[1] * S)
+        hps = at(hip, 90 + pelvis, dhp * S)
+        knee = at(hps, th, 10.5 * S)
+        ank = at(knee, th - kn, 9.0 * S)
+        talon = at(ank, pie + 180, 1.1 * S)
+        planta = at(ank, pie, 2.4 * S)
+        toe = at(planta, pie + dedo, 1.5 * S)
+        elb = at(shs, ar, 7.5 * S)
+        hand = at(elb, ar + el, 6.3 * S)
+        palma = at(hand, ar + el + mun, 2.1 * S)
+        P[side] = dict(sh=shs, hip=hps, knee=knee, ank=ank, talon=talon, planta=planta, toe=toe, elb=elb,
+                       hand=hand, palma=palma, ang=ar + el, brazo=ar, mun=mun)
+    if cabeza is not None: headc = (headc[0] + cabeza[0] * S, headc[1] + cabeza[1] * S)
     d = dict(hip=hip, neck=neck, mid=mid, sh=sh, head=headc, lean=lean, lean_cabeza=lean + head, canon=canon, extra=extra,
-             con_cabeza=cabeza is not None, **P)
+             con_cabeza=cabeza is not None, resp=resp, giro=giro, frente=frente, pelvis=pelvis, **P)
     f = P["f"]
-    d["boca"] = at(f["hand"], f["ang"], 7.5) if canon else f["hand"]
+    d["boca"] = at(f["hand"], f["ang"], 7.5 * S) if canon else f["palma"]
     return d
 
 # --- dibujo --------------------------------------------------------------------------------------------------------
@@ -106,25 +120,37 @@ def disco_o(img, c, r, col):
     disco(img, c, r + 1, OUT); disco(img, c, r, col)
 
 def brazo(img, s, ramp, canon=False):
-    capo(img, s["sh"], s["elb"], 1.7, ramp)
-    capo(img, s["elb"], s["hand"], 1.6, ramp)
-    disco(img, s["elb"], 1.3, G2)
+    # brazo, hombrera que acompaña la mitad del giro del brazo, antebrazo, muñeca gris y mano (o cañón)
+    capo(img, s["sh"], s["elb"], 1.7 * S, ramp)
+    ah = s["brazo"] * 0.55
+    capo(img, at(s["sh"], ah + 180, 0.5 * S), at(s["sh"], ah, 1.7 * S), 2.25 * S, ramp)
+    pixel(img, *at(at(s["sh"], ah + 180, 0.2 * S), ah - 90, 1.2 * S), ramp[2])
+    capo(img, s["elb"], s["hand"], 1.55 * S, ramp)
+    disco_o(img, s["elb"], 1.2 * S, G2)
+    pixel(img, s["elb"][0] - 0.5, s["elb"][1] - 0.8, G3)
     if canon:
         a = s["ang"]
-        base = at(s["hand"], a, -2.0); punta = at(s["hand"], a, 6.5)
-        capo(img, base, punta, 2.2, ORO)
-        capsula(img, at(s["hand"], a, 3.0), at(s["hand"], a, 3.8), 2.3, (G1, G2, G2))    # aro
-        disco(img, punta, 1.6, G1)
-        disco(img, at(punta, a, 0.5), 1.1, CY)
-        pixel(img, *at(punta, a, 0.5), CY_L)
-    disco_o(img, s["hand"], 1.5, G2)
+        base = at(s["hand"], a, -2.0 * S); punta = at(s["hand"], a, 6.5 * S)
+        capo(img, base, punta, 2.2 * S, ORO)
+        capsula(img, at(s["hand"], a, 3.0 * S), at(s["hand"], a, 3.9 * S), 2.35 * S, (G1, G2, G2))    # aro
+        disco(img, punta, 1.6 * S, G1)
+        disco(img, at(punta, a, 0.6), 1.1 * S, CY)
+        pixel(img, *at(punta, a, 0.6), CY_L)
+        return
+    # mano: palma gris con el pulgar marcado; la muñeca dobla respecto del antebrazo
+    disco_o(img, s["hand"], 0.9 * S, G2)
+    capo(img, s["hand"], s["palma"], 1.25 * S, (G1, G2, G3))
+    pixel(img, *at(s["palma"], s["ang"] + s["mun"] + 90, 1.2 * S), G3)
 
 def pierna(img, s, ramp):
-    capo(img, s["hip"], s["knee"], 2.5, ramp)
-    capo(img, s["knee"], s["ank"], 2.0, ramp)
-    capo(img, s["ank"], s["toe"], 1.6, (G2, ramp[1], ramp[2]))
-    disco_o(img, s["knee"], 1.6, G2)
-    pixel(img, s["knee"][0] - 0.5, s["knee"][1] - 0.8, G3)
+    capo(img, s["hip"], s["knee"], 2.5 * S, ramp)
+    capo(img, s["knee"], s["ank"], 2.0 * S, ramp)
+    # pie en dos piezas: talón-planta crema y puntera gris que dobla
+    capo(img, s["talon"], s["planta"], 1.5 * S, (ramp[0], ramp[1], ramp[2]))
+    capo(img, s["planta"], s["toe"], 1.1 * S, (G2, G3, G3))
+    disco_o(img, s["ank"], 0.9 * S, G2)
+    disco_o(img, s["knee"], 1.6 * S, G2)
+    pixel(img, s["knee"][0] - 0.5, s["knee"][1] - 1.0, G3)
 
 def dibujar(p):
     img = np.zeros((FH, FW), np.uint8)
@@ -134,38 +160,40 @@ def dibujar(p):
         fx(img, p, "atras")
     brazo(img, b, BACK)
     pierna(img, b, BACK)
-    # pelvis crema, cintura gris angosta y segmentada, pecho crema ancho
+    # pelvis crema (se inclina con la cadera), cintura gris angosta y segmentada, pecho crema ancho que respira
     hip = p["hip"]
-    capo(img, at(hip, up, 1.0), at(hip, up, 2.5), 3.4, FRONT)
-    capsula(img, at(hip, up, 4.0), at(hip, up, 6.5), 2.4, (OUT, OUT, OUT))
-    capsula(img, at(hip, up, 4.0), at(hip, up, 6.5), 1.8, GRIS)
-    disco(img, at(hip, up, 5.0), 0.7, G1)
-    capo(img, at(hip, up, 9.0), at(hip, up, 11.5), 4.0, FRONT)
-    capo(img, at(p["sh"], -90 - p["lean"], 1.5), at(p["sh"], 90 - p["lean"], 2.5), 2.2, FRONT)   # hombros
-    capsula(img, p["neck"], at(p["neck"], up, 1.8), 1.3, GRIS)
+    pl = at(hip, 90 + p["pelvis"], -1.6 * S); pr = at(hip, 90 + p["pelvis"], 1.6 * S)
+    capo(img, at(pl, up, 1.6 * S), at(pr, up, 1.6 * S), 3.0 * S, FRONT)
+    capsula(img, at(hip, up, 4.0 * S), at(hip, up, 6.5 * S), 2.4 * S, (OUT, OUT, OUT))
+    capsula(img, at(hip, up, 4.0 * S), at(hip, up, 6.5 * S), 1.8 * S, GRIS)
+    for k in (4.4, 5.6):
+        c = at(hip, up, k * S)
+        capsula(img, at(c, up - 90, 1.2 * S), at(c, up + 90, 1.2 * S), 0.45, (G1, G1, G1))
+    rp = 4.0 + 0.35 * p["resp"] + 0.5 * p["frente"]
+    capo(img, at(hip, up, 9.0 * S), at(hip, up, (11.6 + 0.3 * p["resp"]) * S), rp * S, FRONT)
+    # costura del pecho
+    for k in (7.6, 8.2):
+        pixel(img, *at(at(hip, up, 9.2 * S), up - 90, k), G3)
+    capo(img, at(p["sh"], -90 - p["lean"], (1.5 + 2 * p["frente"]) * S),
+         at(p["sh"], 90 - p["lean"], (2.5 + 2 * p["frente"]) * S), 2.2 * S, FRONT)   # hombros
+    capsula(img, p["neck"], at(p["neck"], up, 1.8 * S), 1.3 * S, GRIS)
     if p["con_cabeza"]:
-        casco(img, p["head"], p["lean_cabeza"])
+        casco(img, p["head"], p["lean_cabeza"], escala=S, giro=p["giro"])
     else:                                                               # cuello abierto: conector gris y luz cian
-        n = at(p["neck"], up, 1.6)
-        disco_o(img, n, 1.8, G2)
-        disco(img, n, 0.9, CY)
+        n = at(p["neck"], up, 1.6 * S)
+        disco_o(img, n, 1.8 * S, G2)
+        disco(img, n, 0.9 * S, CY)
         if p.get("chispas"):
             for dx, dy in ((-2, -3), (2, -4), (0, -5)):
-                pixel(img, n[0] + dx, n[1] + dy, CY_L)
+                pixel(img, n[0] + dx * S, n[1] + dy * S, CY_L)
     # pierna y brazo de adelante
     pierna(img, f, FRONT)
-    # pierna y brazo de adelante
-    pierna(img, f, FRONT)
-    disco_o(img, f["sh"], 2.2, CR)
-    pixel(img, f["sh"][0] - 0.8, f["sh"][1] - 1.2, CR_L)
-    disco(img, at(f["sh"], 0, 1.2), 1.0, G2)
     brazo(img, f, FRONT, p["canon"])
     # núcleo del pecho: marco gris y luz (se ve siempre, como en los dibujos)
-    c = at(at(hip, up, 10.0), 90 - p["lean"], 1.8)
-    cx, cy = int(c[0]), int(c[1])
-    img[cy - 1:cy + 3, cx - 1:cx + 3] = G1
-    img[cy:cy + 2, cx:cx + 2] = CORE
-    pixel(img, cx, cy, CY_L)
+    c = at(at(hip, up, 10.0 * S), 90 - p["lean"], (1.8 - 1.8 * p["frente"]) * S)
+    disco_o(img, c, 2.0 * S, G1)
+    disco(img, c, 1.25 * S, CORE)
+    pixel(img, c[0] - 1, c[1] - 1, CY_L)
     for fx in p["extra"]:
         fx(img, p, "adelante")
     # contorno exterior
@@ -175,8 +203,9 @@ def dibujar(p):
     img[o & ~m] = OUT
     return img
 
-def casco(img, c, lean, escala=1.0, yy=None, xx=None, borde=1.55):
-    """Casco de SERA: crema, mentón gris, visor cian hacia adelante. Sirve también para la cabeza dron."""
+def casco(img, c, lean, escala=1.0, yy=None, xx=None, borde=1.55, giro=0.0):
+    """Casco de SERA: crema, mentón gris, visor cian hacia adelante (giro 1 = mirando a la cámara).
+    Sirve también para la cabeza dron."""
     hx, hy = c
     YYc = YY if yy is None else yy
     XXc = XX if xx is None else xx
@@ -188,13 +217,16 @@ def casco(img, c, lean, escala=1.0, yy=None, xx=None, borde=1.55):
     casco = rr < 1
     img[casco] = CR
     img[casco & ((ex + 0.3) ** 2 + (ey + 0.5) ** 2 < 0.2)] = CR_L
-    img[casco & (ex < -0.5) & (ey > -0.1)] = CR_D
-    img[casco & (ex > 0.15) & (ey > 0.38)] = G3                        # mentón
-    visor = casco & (ex > -0.05) & (ey > -0.48) & (ey <= 0.38)
+    img[casco & (ex < -0.5 - 0.4 * giro) & (ey > -0.1)] = CR_D
+    lo, hi = -0.05 - 0.8 * giro, 2.0 - 1.2 * giro
+    img[casco & (ex > 0.15 - 0.6 * giro) & (ex < hi) & (ey > 0.38)] = G3              # mentón
+    visor = casco & (ex > lo) & (ex < hi) & (ey > -0.48) & (ey <= 0.38)
     img[visor] = CY
     img[visor & (ey < -0.22)] = CY_L
-    img[visor & ((ex > 0.8) | (ey > 0.2))] = CY_D
-    img[(np.hypot(XXc - (hx - math.cos(a) * 1.4 * escala), YYc - (hy + 0.3)) < 0.9 * escala)] = G2   # oreja
+    img[visor & ((ex > 0.8 - 0.1 * giro) | (ey > 0.2))] = CY_D
+    if giro < 0.7:                                                                     # oreja
+        ox = hx - math.cos(a) * (1.4 - 1.2 * giro) * escala
+        img[(np.hypot(XXc - ox, YYc - (hy + 0.3)) < 0.9 * escala)] = G2
 
 # --- efectos (polvo, estela) ---------------------------------------------------------------------------------------
 def polvo(lado):
@@ -202,77 +234,151 @@ def polvo(lado):
         if capa != "adelante": return
         x0 = p[lado]["toe"][0]
         for dx, dy, r, c in ((-3, -1, 1.3, G3), (-6, -2, 1.0, CR_L), (-1, -2.5, 0.8, CR), (-8, 0, 0.7, G3)):
-            disco(img, (x0 + dx, OY - 0.5 + dy), r, c)
+            disco(img, (x0 + dx * S, OY - 0.5 + dy * S), r * S, c)
     return fx
 
 def estela(img, p, capa):
     if capa != "atras": return
     y0 = p["mid"][1]
-    for dy, n, c in ((-3, 12, CY_L), (-1, 16, CY), (1, 14, CY), (3, 9, CY_D)):
-        x1 = int(p["hip"][0]) - 4
+    for dy, n, c in ((-4, 16, CY_L), (-1, 21, CY), (2, 18, CY), (5, 12, CY_D)):
+        x1 = int(p["hip"][0]) - 5
         for x in range(max(0, x1 - n), x1):
             pixel(img, x, y0 + dy, c)
 
 # --- animaciones ---------------------------------------------------------------------------------------------------
+# Ciclos de paso por fase u (0..1) de cada pierna: la pierna de adelante va en u, la de atrás en u + 0.5.
+# u = 0.25: pie más adelante (apoya el talón); 0.25-0.75: apoyo (la pierna va hacia atrás, rodilla casi recta);
+# 0.75-1.25: vuelo de la pierna (rodilla doblada, la puntera mira abajo y después sube para apoyar).
+def tramo(u, puntos):
+    xs = [x for x, _ in puntos]; ys = [y for _, y in puntos]
+    return float(np.interp(u % 1.0, xs + [1.0 + xs[0]], ys + [ys[0]]))
+
+def paso_pierna(u, amp, rod_vuelo, apoyo=(0.25, 0.75)):
+    a0, a1 = apoyo
+    th = amp * math.sin(2 * math.pi * u)
+    rod = tramo(u, [(0.0, rod_vuelo), (a0, 5), (a0 + 0.1, 13), ((a0 + a1) / 2, 7), (a1, 14),
+                    (a1 + 0.12, rod_vuelo * 0.8)])
+    pie = tramo(u, [(0.0, 80), (a0, 104), (a0 + 0.08, 90), (a1 - 0.12, 90), (a1, 58), (a1 + 0.1, 52)])
+    dedo = tramo(u, [(0.0, 0), (a1 - 0.12, 0), (a1, 30), (a1 + 0.06, 30), (a1 + 0.14, 0)])
+    return th, rod, pie, dedo
+
 def quieto(k):
-    s = math.sin(k * math.pi / 2)
-    return pose(bob=0.4 * (k % 2), fthigh=8, fknee=5, bthigh=-8, bknee=3, farm=6 + s, barm=-4 - s, felb=14,
-                belb=14)
+    # respira: el pecho sube y baja, los hombros acompañan, la cabeza sigue con un poco de retraso
+    t = 2 * math.pi * k / 8
+    r = 0.5 - 0.5 * math.cos(t)
+    return pose(bob=0.25 * r, fthigh=8, fknee=6 + 2 * r, bthigh=-8, bknee=4 + 2 * r, farm=6 + 2 * r,
+                barm=-5 - 2 * r, felb=14 - 3 * r, belb=14 - 3 * r, resp=r, head=-2 * math.sin(t - 0.9),
+                fmun=10, bmun=10, pelvis=1.0)
 
 def camina(k):
-    t = 2 * math.pi * k / 8
-    s, c = math.sin(t), math.cos(t)
-    return pose(lean=4, bob=-0.6 * abs(c), fthigh=22 * s, bthigh=-22 * s, fknee=8 + 28 * max(0, -c),
-                bknee=8 + 28 * max(0, c), farm=-18 * s, felb=16, barm=18 * s, belb=16)
+    u = k / 12
+    th, kn, pf, df = paso_pierna(u, 22, 48)
+    tb, kb, pb, db = paso_pierna(u + 0.5, 22, 48)
+    s = math.sin(2 * math.pi * u)
+    # la cadera baja cuando las piernas están abiertas y sube al cruzarse; el brazo opuesto acompaña con retraso
+    bob = 0.7 * abs(s) - 0.3
+    return pose(lean=4 + abs(s), bob=bob, fthigh=th, fknee=kn, bthigh=tb, bknee=kb, fpie=pf, bpie=pb,
+                fdedo=df, bdedo=db, farm=-20 * s, felb=14 + 10 * max(0, -math.sin(2 * math.pi * u - 0.7)),
+                barm=20 * s, belb=14 + 10 * max(0, math.sin(2 * math.pi * u - 0.7)),
+                fmun=8, bmun=8, pelvis=4 * s, frente=0.12 * abs(s), head=1.5 * math.cos(4 * math.pi * u - 1.0))
 
 def corre(k, brazo=None):
-    t = 2 * math.pi * k / 8
-    s, c = math.sin(t), math.cos(t)
-    fa, fe = (-34 * s, 70 + 10 * s) if brazo is None else (brazo, 0)
-    return pose(hip_h=20, lean=14, bob=-1.3 * abs(c), fthigh=42 * s, bthigh=-42 * s,
-                fknee=18 + 62 * max(0, -c), bknee=18 + 62 * max(0, c),
-                farm=fa, felb=fe, barm=34 * s, belb=70, canon=brazo is not None)
+    u = k / 10
+    ap = (0.28, 0.6)
+    th, kn, pf, df = paso_pierna(u, 44, 105, ap)
+    tb, kb, pb, db = paso_pierna(u + 0.5, 44, 105, ap)
+    th += 6; tb += 6
+    s = math.sin(2 * math.pi * u)
+    # baja al apoyar cada pie (u = 0.44 y 0.94) y vuela entre pasos
+    bob = 1.4 * math.cos(4 * math.pi * (u - 0.44))
+    fa, fe = (-38 * s, 80 + 14 * math.sin(2 * math.pi * u - 0.8)) if brazo is None else (brazo, 0)
+    return pose(hip_h=20.5, lean=15, bob=bob, fthigh=th, bthigh=tb, fknee=kn, bknee=kb, fpie=pf, bpie=pb,
+                fdedo=df, bdedo=db, farm=fa, felb=fe, barm=38 * s, belb=80 - 14 * math.sin(2 * math.pi * u - 0.8),
+                fmun=-10, bmun=-10, canon=brazo is not None, pelvis=6 * s, frente=0.18 * abs(s),
+                head=-3 + 3 * math.cos(4 * math.pi * u - 1.2))
 
 def derrape(k):
     # frena con el pie de adelante plantado, cuerpo echado hacia atrás, polvo levantado
     return pose(hip_h=18, lean=-12 + 6 * k, fthigh=40, fknee=14, bthigh=-20, bknee=60, farm=50, felb=30,
-                barm=-30, belb=40, fpie=100, extra=(polvo("f"),))
+                barm=-30, belb=40, fpie=106, bpie=60, bdedo=30, extra=(polvo("f"),), fmun=-20, head=6 - 4 * k)
+
+# --- animaciones de paso entre estados ------------------------------------------------------------------------------
+def arranca(k):
+    # de quieta a andar: el peso se va adelante y el pie de atrás despega el talón
+    return pose(lean=7 + 4 * k, bob=0.3 * k, fthigh=8 + 12 * k, fknee=10 + 20 * k, bthigh=-10 - 10 * k,
+                bknee=8 + 6 * k, bpie=72 - 14 * k, bdedo=18 + 12 * k, farm=-6 - 10 * k, felb=16,
+                barm=6 + 10 * k, belb=16, fmun=8, bmun=8, head=2 + k, pelvis=2)
+
+def frena(k):
+    # de correr a quieta: planta el pie, el cuerpo se va atrás y vuelve
+    if k == 0:
+        return pose(hip_h=19, lean=-4, fthigh=34, fknee=16, bthigh=-22, bknee=40, fpie=104, bpie=60, bdedo=28,
+                    farm=40, felb=34, barm=-24, belb=40, fmun=-10, head=6, extra=(polvo("f"),))
+    if k == 1:
+        return pose(hip_h=19.5, lean=2, fthigh=20, fknee=22, bthigh=-12, bknee=30, bpie=76, bdedo=12,
+                    farm=22, felb=26, barm=-14, belb=30, head=3)
+    return pose(hip_h=20.5, lean=4, fthigh=10, fknee=12, bthigh=-9, bknee=10, farm=10, felb=18, barm=-7,
+                belb=16, fmun=10, bmun=10, head=-1)
+
+def gira(k):
+    # se da vuelta: primero de frente a la cámara, después tres cuartos; el sprite ya mira al lado nuevo
+    f = (1.0, 0.5)[k]
+    return pose(frente=f, giro=f, fthigh=6 - 4 * f, bthigh=-6 + 4 * f, fknee=6, bknee=6, farm=8 + 8 * f,
+                barm=-8 - 8 * f, felb=10, belb=10, fmun=6, bmun=6, lean=3 - 2 * f, head=0)
+
+def despega(k):
+    # del suelo al aire: empuja con las piernas y sube los brazos
+    if k == 0:
+        return pose(hip_h=18.5, lean=10, fthigh=26, fknee=46, bthigh=-4, bknee=34, bpie=70, bdedo=20,
+                    farm=50, felb=30, barm=-30, belb=30, head=2)
+    return pose(hip_h=22, lean=6, fthigh=14, fknee=18, bthigh=-16, bknee=10, fpie=60, bpie=48, farm=100,
+                felb=26, barm=-48, belb=30, head=-2)
+
+def aterriza_suave(k):
+    # cae sin golpe: dobla las rodillas para amortiguar y se endereza
+    if k == 0:
+        return pose(hip_h=17, lean=10, fthigh=44, fknee=72, bthigh=8, bknee=60, farm=36, felb=36, barm=-24,
+                    belb=36, head=5, fmun=-10)
+    return pose(hip_h=19.5, lean=6, fthigh=24, fknee=36, bthigh=-4, bknee=26, farm=18, felb=24, barm=-12,
+                belb=24, head=2)
 
 def sube(k):
-    return pose(hip_h=21, lean=8, fthigh=75, fknee=100, bthigh=-12, bknee=45 + 10 * k, farm=110 + 10 * k,
-                felb=25, barm=-45, belb=35)
+    # subiendo: rodilla de adelante arriba, el brazo sigue subiendo con retraso
+    return pose(hip_h=21, lean=8, fthigh=72 + 4 * k, fknee=100, bthigh=-12, bknee=45 + 8 * k, farm=105 + 8 * k,
+                felb=28 - 4 * k, barm=-45 - 4 * k, belb=35, bpie=50, fpie=70, head=-2 + k, fmun=-10)
 
 def cae(k):
-    return pose(hip_h=22, lean=2, fthigh=30 + 8 * k, fknee=45, bthigh=-14, bknee=30, farm=70 + 10 * k, felb=15,
-                barm=-55 - 8 * k, belb=25, fpie=70)
+    # bajando: las piernas se estiran buscando el piso, los brazos se abren para equilibrar
+    return pose(hip_h=22, lean=2, fthigh=28 + 6 * k, fknee=46 - 4 * k, bthigh=-14 + 2 * k, bknee=30, farm=72 + 9 * k,
+                felb=18, barm=-55 - 7 * k, belb=26, fpie=74 + 4 * k, bpie=64, head=3 + k, fmun=15, bmun=15)
 
 def aterriza(k):
     return pose(hip_h=13, lean=18, fthigh=78, fknee=128, bthigh=30, bknee=115, farm=40, felb=40, barm=-20,
-                belb=40, fx=-1, extra=(polvo("f"), polvo("b")))
+                belb=40, fx=-1, extra=(polvo("f"), polvo("b")), head=8, fmun=20, bpie=70, bdedo=20)
 
 def agachado(k, brazo=None):
     fa, fe = (brazo, 0) if brazo is not None else (30, 35)
     return pose(hip_h=12, lean=12, fthigh=82, fknee=140, bthigh=38, bknee=125, farm=fa, felb=fe,
-                barm=0, belb=40, fx=-1, canon=brazo is not None)
+                barm=0, belb=40, fx=-1, canon=brazo is not None, bpie=70, bdedo=20, fmun=10)
 
 def apunta(ang):
     return lambda k: pose(fthigh=14, fknee=8, bthigh=-14, bknee=4, farm=ang, felb=0, barm=-12, belb=25,
-                          lean=-2 if ang >= 135 else (6 if ang < 90 else 2),
+                          lean=-2 if ang >= 135 else (6 if ang < 90 else 2), bmun=10, pelvis=1,
                           head=-10 if ang >= 135 else (8 if ang < 90 else 0), canon=True)
 
 def pared_pose(k):
     # se desliza contra una pared a la derecha: mano y pie apoyados, la otra pierna suelta
-    return pose(hip_h=22, lean=6, fthigh=60, fknee=70, bthigh=10, bknee=35, farm=150, felb=-20, barm=-40,
-                belb=30, fpie=120)
+    return pose(hip_h=22, lean=6, fthigh=60, fknee=70, bthigh=10 + 4 * k, bknee=35, farm=150, felb=-20, barm=-40,
+                belb=30, fpie=120, fmun=40, bpie=60, head=-4)
 
 def dash(k):
     return pose(hip_h=17, lean=38, bob=0.5 * k, fthigh=55, fknee=70, bthigh=-50, bknee=40, farm=-50, felb=40,
-                barm=-70, belb=30, head=-12, extra=(estela,))
+                barm=-70, belb=30, head=-12, extra=(estela,), bpie=40, fpie=70, fmun=-20, bmun=-20)
 
 def apunta_abajo(k):
     # en el aire, piernas recogidas, el cañón hacia el suelo
     return pose(hip_h=26, lean=4, fthigh=-12, fknee=75, bthigh=-34, bknee=70, farm=12, felb=0, barm=-60, belb=30,
-                head=24, canon=True, fx=-2)
+                head=24, canon=True, fx=-2, fpie=60, bpie=55)
 
 def pared(k):
     p = pared_pose(k)
@@ -283,7 +389,7 @@ def chispa_pared(img, p, capa):
     # roce contra la pared: puntitos crema bajo el pie de adelante
     if capa != "adelante": return
     x, y = p["f"]["toe"]
-    for dx, dy, c in ((1, 3, CR_L), (0, 6, CR), (2, 8, G3)):
+    for dx, dy, c in ((1, 4, CR_L), (0, 8, CR), (2, 11, G3), (1, 14, G3)):
         pixel(img, x + dx, y + dy, c)
 
 def barrida(k):
@@ -293,37 +399,38 @@ def barrida(k):
 
 def rayas(img, p, capa):
     if capa != "atras": return
-    for y, x0, n, c in ((OY - 4, 2, 10, CR_L), (OY - 8, 6, 7, G3), (OY - 2, 0, 6, G3)):
+    for y, x0, n, c in ((OY - 5, 2, 13, CR_L), (OY - 11, 7, 9, G3), (OY - 2, 0, 8, G3)):
         for x in range(x0, x0 + n):
             pixel(img, x, y, c)
 
 def bola(k):
     # esfera cerrada: placas crema alrededor, engranajes grises a la vista y el núcleo cian; gira con k
     img = np.zeros((FH, FW), np.uint8)
-    cx, cy, r = OX + 0.0, OY - 7.0, 7.0
+    r = 7.0 * S
+    cx, cy = OX + 0.0, OY + 1 - r
     d = np.hypot(XX - cx, YY - cy)
     ang = np.degrees(np.arctan2(YY - cy, XX - cx)) + 45 * k
     img[d < r + 1] = OUT
-    placa = (d < r) & (d >= r - 2.2)
-    junta = (np.abs(((ang % 90) - 45)) < 7) & placa
+    placa = (d < r) & (d >= r - 2.2 * S)
+    junta = (np.abs(((ang % 90) - 45)) < 6) & placa
     img[placa] = CR
-    img[placa & (YY - cy < -(XX - cx) * 0.6 - 2)] = CR_L
-    img[placa & (YY - cy > -(XX - cx) * 0.6 + 3)] = CR_D
+    img[placa & (YY - cy < -(XX - cx) * 0.6 - 3)] = CR_L
+    img[placa & (YY - cy > -(XX - cx) * 0.6 + 4)] = CR_D
     img[junta] = G2
-    dentro = d < r - 2.2
+    dentro = d < r - 2.2 * S
     img[dentro] = G1
     # engranaje: dientes alrededor del centro
-    diente = dentro & (d > 2.5) & (np.abs(((ang * 2) % 60) - 30) < 12)
+    diente = dentro & (d > 2.5 * S) & (np.abs(((ang * 2) % 60) - 30) < 12)
     img[diente] = G3
-    img[dentro & (d < 2.6)] = G2
-    img[d < 1.4] = CORE
+    img[dentro & (d < 2.6 * S)] = G2
+    img[d < 1.4 * S] = CORE
     pixel(img, cx - 0.5, cy - 0.5, CY_L)
-    return img, (0, -7)
+    return img, (0, int(round(cy - OY - 1)))
 
 def desacople(k):
     # 0: se agacha un poco, 1: la cabeza salta con chispas, 2: cuerpo sin cabeza que se endereza
     base = dict(hip_h=18 + 1.5 * k, lean=10 - 3 * k, fthigh=40, fknee=60, bthigh=-10, bknee=40, farm=30,
-                felb=40, barm=-20, belb=40)
+                felb=40, barm=-20, belb=40, fmun=20)
     if k == 0: return pose(**base)
     if k == 1:
         p = pose(cabeza=(1, -7), **base)
@@ -334,14 +441,14 @@ def desacople(k):
 
 def chispas_cuello(img, p, capa):
     if capa != "adelante": return
-    x, y = at(p["neck"], 180 - p["lean"], 2)
-    for dx, dy, c in ((-3, -2, CY_L), (3, -3, CY_L), (-1, -4, CY), (2, 0, CY)):
+    x, y = at(p["neck"], 180 - p["lean"], 2 * S)
+    for dx, dy, c in ((-4, -3, CY_L), (4, -4, CY_L), (-1, -5, CY), (3, 0, CY)):
         pixel(img, x + dx, y + dy, c)
 
 def inerte(k):
     # de pie sin cabeza, brazos caídos, un poco encorvado; la luz del cuello parpadea
     p = pose(hip_h=20.5, lean=9, fthigh=8, fknee=8, bthigh=-6, bknee=6, farm=8, felb=8, barm=-2, belb=10,
-             cabeza=None)
+             cabeza=None, fmun=25, bmun=25, pelvis=2)
     p["chispas"] = k == 1
     return p
 
@@ -356,13 +463,13 @@ def propulsor(img, p, capa):
     if capa != "atras": return
     for lado in ("f", "b"):
         x, y = p[lado]["ank"]
-        for dy, r, c in ((2, 1.6, CY_L), (4, 1.4, CY), (6, 1.0, CY_D)):
-            disco(img, (x, y + dy), r, c)
+        for dy, r, c in ((3, 1.6, CY_L), (5, 1.4, CY), (8, 1.0, CY_D)):
+            disco(img, (x, y + dy), r * S, c)
 
 def ascenso(k):
     # sube por el cable: brazos arriba, piernas juntas, chorros cian en los pies
     p = pose(hip_h=26 - k * 0.5, lean=0, fthigh=4, fknee=6, bthigh=-4, bknee=6, farm=172, felb=4, barm=-172,
-             belb=-4, cabeza=None, fpie=60, bpie=60, extra=(propulsor,))
+             belb=-4, cabeza=None, fpie=60, bpie=60, extra=(propulsor,), fmun=-10, bmun=10)
     p["chispas"] = True
     return p
 
@@ -375,44 +482,52 @@ def colgado(k):
 def golpe(k):
     # sacudida: echada hacia atrás, brazos abiertos
     return pose(hip_h=20, lean=-18, fthigh=24, fknee=30, bthigh=-24, bknee=40, farm=120, felb=40, barm=-110,
-                belb=40, head=-14, fpie=110)
+                belb=40, head=-14, fpie=110, fmun=-30, bmun=-30)
 
 def apagado(k):
     if k == 0:   # cae de rodillas
         return pose(hip_h=11, lean=20, fthigh=90, fknee=170, bthigh=70, bknee=165, farm=20, felb=10, barm=-10,
-                    belb=10, head=30, fx=-1)
+                    belb=10, head=30, fx=-1, fmun=30, bmun=30)
     return pose(hip_h=6, lean=60, fthigh=100, fknee=175, bthigh=85, bknee=172, farm=60, felb=20, barm=40,
-                belb=20, head=40, fx=-4)
+                belb=20, head=40, fx=-4, fmun=30, bmun=30)
 
-ANIMS = [   # nombre, función, cuadros
-    ("QUIETO", quieto, 4),
-    ("CAMINA", camina, 8),
-    ("CORRE", corre, 8),
-    ("DERRAPE", derrape, 2),
-    ("SUBE", sube, 2),
-    ("CAE", cae, 2),
-    ("ATERRIZA", aterriza, 1),
-    ("AGACHADO", agachado, 1),
-    ("APUNTA", apunta(90), 1),
-    ("APUNTA_DIAG_ARR", apunta(135), 1),
-    ("APUNTA_ARRIBA", apunta(170), 1),
-    ("APUNTA_DIAG_ABA", apunta(45), 1),
-    ("CORRE_APUNTA", lambda k: corre(k, 90), 8),
-    ("CORRE_DIAG_ARR", lambda k: corre(k, 135), 8),
-    ("CORRE_DIAG_ABA", lambda k: corre(k, 45), 8),
-    ("AGACHADO_APUNTA", lambda k: agachado(k, 90), 1),
-    ("PARED", pared, 2),
-    ("DASH", dash, 2),
-    ("APUNTA_ABAJO", apunta_abajo, 1),
-    ("BARRIDA", barrida, 2),
-    ("BOLA", bola, 4),
-    ("DESACOPLE", desacople, 3),
-    ("INERTE", inerte, 2),
-    ("DEFENSA", defensa, 1),
-    ("ASCENSO", ascenso, 2),
-    ("COLGADO", colgado, 2),
-    ("GOLPE", golpe, 1),
-    ("APAGADO", apagado, 2),
+# Cada animación: nombre, función, cuadros, espera de cada cuadro (en cuadros de pantalla) y qué hace al terminar:
+# "repite", "queda" (se queda en el último) o el nombre de la animación que sigue. Las esperas de caminar, correr,
+# la esfera y el riel no se usan: esos cuadros los marca la distancia recorrida para que los pies no patinen.
+ANIMS = [
+    ("QUIETO", quieto, 8, [10, 8, 8, 10, 12, 8, 8, 12], "repite"),
+    ("CAMINA", camina, 12, [3] * 12, "repite"),
+    ("CORRE", corre, 10, [3] * 10, "repite"),
+    ("DERRAPE", derrape, 2, [3, 3], "queda"),
+    ("SUBE", sube, 3, [5, 6, 8], "queda"),
+    ("CAE", cae, 3, [6, 7, 8], "repite"),
+    ("ATERRIZA", aterriza, 1, [6], "queda"),
+    ("AGACHADO", agachado, 1, [1], "queda"),
+    ("APUNTA", apunta(90), 1, [1], "queda"),
+    ("APUNTA_DIAG_ARR", apunta(135), 1, [1], "queda"),
+    ("APUNTA_ARRIBA", apunta(170), 1, [1], "queda"),
+    ("APUNTA_DIAG_ABA", apunta(45), 1, [1], "queda"),
+    ("CORRE_APUNTA", lambda k: corre(k, 90), 10, [3] * 10, "repite"),
+    ("CORRE_DIAG_ARR", lambda k: corre(k, 135), 10, [3] * 10, "repite"),
+    ("CORRE_DIAG_ABA", lambda k: corre(k, 45), 10, [3] * 10, "repite"),
+    ("AGACHADO_APUNTA", lambda k: agachado(k, 90), 1, [1], "queda"),
+    ("PARED", pared, 2, [8, 8], "repite"),
+    ("DASH", dash, 2, [4, 4], "repite"),
+    ("APUNTA_ABAJO", apunta_abajo, 1, [1], "queda"),
+    ("BARRIDA", barrida, 2, [4, 4], "repite"),
+    ("BOLA", bola, 4, [4] * 4, "repite"),
+    ("DESACOPLE", desacople, 3, [6, 6, 6], "queda"),
+    ("INERTE", inerte, 2, [32, 32], "repite"),
+    ("DEFENSA", defensa, 1, [1], "queda"),
+    ("ASCENSO", ascenso, 2, [4, 4], "repite"),
+    ("COLGADO", colgado, 2, [8, 8], "repite"),
+    ("GOLPE", golpe, 1, [1], "queda"),
+    ("APAGADO", apagado, 2, [12, 1], "queda"),
+    ("ARRANCA", arranca, 2, [4, 4], "CAMINA"),
+    ("FRENA", frena, 3, [4, 5, 6], "QUIETO"),
+    ("GIRA", gira, 2, [3, 3], "QUIETO"),
+    ("DESPEGA", despega, 2, [2, 3], "SUBE"),
+    ("ATERRIZA_SUAVE", aterriza_suave, 2, [3, 4], "QUIETO"),
 ]
 
 # --- cabeza dron (16x16, hoja aparte) ------------------------------------------------------------------------------
@@ -450,9 +565,12 @@ def _png(sheet, pal, path):
 
 def build():
     rows = len(ANIMS)
-    sheet = np.zeros((rows * FH, 8 * FW), np.uint8)
+    sheet = np.zeros((rows * FH, MAXC * FW), np.uint8)
     bocas = []
-    for r, (nombre, fn, n) in enumerate(ANIMS):
+    nombres = [a[0] for a in ANIMS]
+    for r, (nombre, fn, n, esperas, sig) in enumerate(ANIMS):
+        assert n <= MAXC and len(esperas) == n, nombre
+        assert sig in ("repite", "queda") or sig in nombres, nombre
         fila = []
         for k in range(n):
             p = fn(k)
@@ -468,34 +586,45 @@ def build():
     _png(sheet, PAL_A, os.path.join(ROOT, "res/sprite/sera.png"))
     dron = dron_hoja()
     _png(dron, PAL_A, os.path.join(ROOT, "res/sprite/dron.png"))
-    # vista previa: paleta A y paleta B lado a lado, con el nombre de cada fila
+    # vista previa: paleta A y paleta B una debajo de la otra, con el nombre de cada fila
     os.makedirs(os.path.join(ROOT, "docs/img"), exist_ok=True)
     fondo = (22, 30, 44)
     def rgb(pal):
         lut = np.array([fondo] + pal[1:], np.uint8)
         return Image.fromarray(lut[sheet])
-    z = 3
+    z = 2
     a, bimg = rgb(PAL_A), rgb(PAL_B)
     W, H = sheet.shape[1] * z, sheet.shape[0] * z
-    prev = Image.new("RGB", (120 + W * 2 + 24, H + 28), (10, 14, 22))
-    prev.paste(a.resize((W, H), Image.NEAREST), (120, 28))
-    prev.paste(bimg.resize((W, H), Image.NEAREST), (120 + W + 24, 28))
+    prev = Image.new("RGB", (140 + W * 2 + 24, H + 28), (10, 14, 22))
+    prev.paste(a.resize((W, H), Image.NEAREST), (140, 28))
+    prev.paste(bimg.resize((W, H), Image.NEAREST), (140 + W + 24, 28))
     d = ImageDraw.Draw(prev)
-    d.text((120, 8), "PALETA A (normal)", fill=(200, 240, 255))
-    d.text((120 + W + 24, 8), "PALETA B (danado)", fill=(255, 200, 190))
-    for r, (nombre, _, n) in enumerate(ANIMS):
-        d.text((6, 28 + r * FH * z + FH * z // 2 - 6), nombre, fill=(200, 210, 220))
+    d.text((140, 8), "PALETA A (normal)", fill=(200, 240, 255))
+    d.text((140 + W + 24, 8), "PALETA B (danado)", fill=(255, 200, 190))
+    for r, an in enumerate(ANIMS):
+        d.text((6, 28 + r * FH * z + FH * z // 2 - 6), an[0], fill=(200, 210, 220))
     prev.save(os.path.join(ROOT, "docs/img/sera_hoja.png"))
     with open(os.path.join(ROOT, "inc/core/sera_anim.h"), "w") as f:
         f.write("/* Generado por tools/art/sera.py: no editar a mano. */\n#pragma once\n\n")
-        f.write(f"#define SERA_FW {FW}\n#define SERA_FH {FH}\n#define SERA_OX {OX}\n#define SERA_OY {OY + 1}\n\n")
-        f.write("enum {\n" + "".join(f"    ANIM_{n} = {i},\n" for i, (n, _, _) in enumerate(ANIMS)) +
+        f.write(f"#define SERA_FW {FW}\n#define SERA_FH {FH}\n#define SERA_OX {OX}\n#define SERA_OY {OY + 1}\n")
+        f.write(f"#define SERA_MAXC {MAXC}\n#define SIG_REPITE 255\n#define SIG_QUEDA 254\n\n")
+        f.write("enum {\n" + "".join(f"    ANIM_{a[0]} = {i},\n" for i, a in enumerate(ANIMS)) +
                 f"    ANIM_TOTAL = {len(ANIMS)}\n}};\n\n")
         f.write("static const unsigned char sera_cuadros[ANIM_TOTAL] = {" +
-                ", ".join(str(n) for _, _, n in ANIMS) + "};\n\n")
+                ", ".join(str(a[2]) for a in ANIMS) + "};\n\n")
+        f.write("/* cuadros de pantalla que dura cada dibujo */\n")
+        f.write("static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {\n")
+        for a in ANIMS:
+            f.write("    {" + ", ".join(str(x) for x in a[3]) + f"}},   /* {a[0]} */\n")
+        f.write("};\n\n/* al terminar: SIG_REPITE, SIG_QUEDA o la animación que sigue */\n")
+        f.write("static const unsigned char sera_sig[ANIM_TOTAL] = {\n")
+        for a in ANIMS:
+            s = {"repite": "SIG_REPITE", "queda": "SIG_QUEDA"}.get(a[4], f"ANIM_{a[4]}")
+            f.write(f"    {s},   /* {a[0]} */\n")
+        f.write("};\n\n")
         f.write("/* punto de disparo (boca del cañón, o la mano si no hay cañón) respecto de los pies,\n"
                 "   mirando a la derecha: {dx, dy} */\n")
-        f.write("static const signed char sera_mano[ANIM_TOTAL][8][2] = {\n")
+        f.write("static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {\n")
         for fila in bocas:
             f.write("    {" + ", ".join(f"{{{x},{y}}}" for x, y in fila) + "},\n")
         f.write("};\n")

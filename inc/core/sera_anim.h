@@ -1,10 +1,13 @@
 /* Generado por tools/art/sera.py: no editar a mano. */
 #pragma once
 
-#define SERA_FW 48
-#define SERA_FH 56
-#define SERA_OX 24
-#define SERA_OY 56
+#define SERA_FW 64
+#define SERA_FH 72
+#define SERA_OX 32
+#define SERA_OY 72
+#define SERA_MAXC 12
+#define SIG_REPITE 255
+#define SIG_QUEDA 254
 
 enum {
     ANIM_QUIETO = 0,
@@ -35,40 +38,124 @@ enum {
     ANIM_COLGADO = 25,
     ANIM_GOLPE = 26,
     ANIM_APAGADO = 27,
-    ANIM_TOTAL = 28
+    ANIM_ARRANCA = 28,
+    ANIM_FRENA = 29,
+    ANIM_GIRA = 30,
+    ANIM_DESPEGA = 31,
+    ANIM_ATERRIZA_SUAVE = 32,
+    ANIM_TOTAL = 33
 };
 
-static const unsigned char sera_cuadros[ANIM_TOTAL] = {4, 8, 8, 2, 2, 2, 1, 1, 1, 1, 1, 1, 8, 8, 8, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2};
+static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2};
+
+/* cuadros de pantalla que dura cada dibujo */
+static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
+    {10, 8, 8, 10, 12, 8, 8, 12},   /* QUIETO */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE */
+    {3, 3},   /* DERRAPE */
+    {5, 6, 8},   /* SUBE */
+    {6, 7, 8},   /* CAE */
+    {6},   /* ATERRIZA */
+    {1},   /* AGACHADO */
+    {1},   /* APUNTA */
+    {1},   /* APUNTA_DIAG_ARR */
+    {1},   /* APUNTA_ARRIBA */
+    {1},   /* APUNTA_DIAG_ABA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_APUNTA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_DIAG_ARR */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_DIAG_ABA */
+    {1},   /* AGACHADO_APUNTA */
+    {8, 8},   /* PARED */
+    {4, 4},   /* DASH */
+    {1},   /* APUNTA_ABAJO */
+    {4, 4},   /* BARRIDA */
+    {4, 4, 4, 4},   /* BOLA */
+    {6, 6, 6},   /* DESACOPLE */
+    {32, 32},   /* INERTE */
+    {1},   /* DEFENSA */
+    {4, 4},   /* ASCENSO */
+    {8, 8},   /* COLGADO */
+    {1},   /* GOLPE */
+    {12, 1},   /* APAGADO */
+    {4, 4},   /* ARRANCA */
+    {4, 5, 6},   /* FRENA */
+    {3, 3},   /* GIRA */
+    {2, 3},   /* DESPEGA */
+    {3, 4},   /* ATERRIZA_SUAVE */
+};
+
+/* al terminar: SIG_REPITE, SIG_QUEDA o la animación que sigue */
+static const unsigned char sera_sig[ANIM_TOTAL] = {
+    SIG_REPITE,   /* QUIETO */
+    SIG_REPITE,   /* CAMINA */
+    SIG_REPITE,   /* CORRE */
+    SIG_QUEDA,   /* DERRAPE */
+    SIG_QUEDA,   /* SUBE */
+    SIG_REPITE,   /* CAE */
+    SIG_QUEDA,   /* ATERRIZA */
+    SIG_QUEDA,   /* AGACHADO */
+    SIG_QUEDA,   /* APUNTA */
+    SIG_QUEDA,   /* APUNTA_DIAG_ARR */
+    SIG_QUEDA,   /* APUNTA_ARRIBA */
+    SIG_QUEDA,   /* APUNTA_DIAG_ABA */
+    SIG_REPITE,   /* CORRE_APUNTA */
+    SIG_REPITE,   /* CORRE_DIAG_ARR */
+    SIG_REPITE,   /* CORRE_DIAG_ABA */
+    SIG_QUEDA,   /* AGACHADO_APUNTA */
+    SIG_REPITE,   /* PARED */
+    SIG_REPITE,   /* DASH */
+    SIG_QUEDA,   /* APUNTA_ABAJO */
+    SIG_REPITE,   /* BARRIDA */
+    SIG_REPITE,   /* BOLA */
+    SIG_QUEDA,   /* DESACOPLE */
+    SIG_REPITE,   /* INERTE */
+    SIG_QUEDA,   /* DEFENSA */
+    SIG_REPITE,   /* ASCENSO */
+    SIG_REPITE,   /* COLGADO */
+    SIG_QUEDA,   /* GOLPE */
+    SIG_QUEDA,   /* APAGADO */
+    ANIM_CAMINA,   /* ARRANCA */
+    ANIM_QUIETO,   /* FRENA */
+    ANIM_QUIETO,   /* GIRA */
+    ANIM_SUBE,   /* DESPEGA */
+    ANIM_QUIETO,   /* ATERRIZA_SUAVE */
+};
 
 /* punto de disparo (boca del cañón, o la mano si no hay cañón) respecto de los pies,
    mirando a la derecha: {dx, dy} */
-static const signed char sera_mano[ANIM_TOTAL][8][2] = {
-    {{6,-19}, {6,-19}, {6,-19}, {5,-19}},
-    {{5,-20}, {2,-19}, {0,-19}, {2,-19}, {5,-20}, {8,-20}, {9,-20}, {8,-20}},
-    {{11,-23}, {7,-22}, {5,-21}, {7,-22}, {11,-23}, {14,-25}, {16,-26}, {14,-25}},
-    {{12,-23}, {13,-24}},
-    {{15,-40}, {14,-42}},
-    {{16,-31}, {16,-33}},
-    {{16,-17}},
-    {{13,-14}},
-    {{24,-33}},
-    {{17,-48}},
-    {{5,-54}},
-    {{18,-17}},
-    {{26,-33}, {26,-32}, {26,-31}, {26,-32}, {26,-33}, {26,-32}, {26,-31}, {26,-32}},
-    {{20,-48}, {20,-47}, {20,-47}, {20,-47}, {20,-48}, {20,-47}, {20,-47}, {20,-47}},
-    {{20,-17}, {20,-17}, {20,-16}, {20,-17}, {20,-17}, {20,-17}, {20,-16}, {20,-17}},
-    {{25,-23}},
-    {{12,-44}, {12,-44}},
-    {{2,-15}, {2,-14}},
-    {{5,-17}},
-    {{23,-13}, {23,-14}},
-    {{0,-7}, {0,-7}, {0,-7}, {0,-7}},
-    {{14,-21}, {13,-22}, {13,-24}},
-    {{7,-18}, {7,-18}},
-    {{24,-33}},
-    {{3,-52}, {3,-51}},
-    {{3,-47}, {3,-47}},
-    {{7,-41}},
-    {{11,-9}, {21,-7}},
+static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
+    {{9,-23}, {9,-23}, {9,-24}, {9,-24}, {9,-24}, {9,-24}, {9,-24}, {9,-23}},
+    {{8,-24}, {4,-23}, {1,-22}, {0,-22}, {1,-22}, {4,-23}, {7,-23}, {11,-24}, {14,-25}, {16,-26}, {15,-25}, {12,-25}},
+    {{17,-27}, {12,-27}, {10,-29}, {10,-28}, {14,-28}, {18,-31}, {22,-36}, {24,-40}, {24,-37}, {22,-31}},
+    {{18,-30}, {19,-30}},
+    {{23,-53}, {22,-55}, {21,-57}},
+    {{24,-43}, {24,-46}, {24,-49}},
+    {{24,-24}},
+    {{20,-18}},
+    {{32,-44}},
+    {{22,-64}},
+    {{7,-72}},
+    {{24,-23}},
+    {{35,-41}, {36,-43}, {36,-44}, {36,-43}, {36,-41}, {35,-41}, {36,-43}, {36,-44}, {36,-43}, {36,-41}},
+    {{27,-61}, {27,-63}, {27,-64}, {27,-63}, {27,-61}, {27,-61}, {27,-63}, {27,-64}, {27,-63}, {27,-61}},
+    {{27,-21}, {27,-23}, {27,-24}, {27,-23}, {27,-21}, {27,-21}, {27,-23}, {27,-24}, {27,-23}, {27,-21}},
+    {{33,-31}},
+    {{16,-62}, {16,-62}},
+    {{2,-18}, {2,-17}},
+    {{7,-22}},
+    {{34,-18}, {34,-19}},
+    {{0,-9}, {0,-9}, {0,-9}, {0,-9}},
+    {{21,-28}, {20,-30}, {19,-32}},
+    {{11,-23}, {11,-23}},
+    {{32,-44}},
+    {{5,-71}, {5,-71}},
+    {{5,-65}, {5,-65}},
+    {{12,-56}},
+    {{17,-11}, {30,-10}},
+    {{6,-23}, {3,-22}},
+    {{19,-30}, {15,-25}, {11,-23}},
+    {{15,-24}, {12,-24}},
+    {{24,-32}, {23,-53}},
+    {{22,-26}, {15,-24}},
 };
