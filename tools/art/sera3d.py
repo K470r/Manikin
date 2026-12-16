@@ -319,7 +319,12 @@ def render(p):
     return img
 
 
-def dibujar(p):
+CONTORNO = sera.G2   # color del contorno exterior de 1 px (None: sin contorno). Lo usa la ROM.
+
+
+def dibujar(p, contorno="defecto"):
+    if contorno == "defecto":
+        contorno = CONTORNO
     img = np.zeros((FH, FW), np.uint8)
     for fx in p["extra"]:
         fx(img, p, "atras")
@@ -333,8 +338,9 @@ def dibujar(p):
                 sera.pixel(img, n[0] + dx * S, n[1] + dy * S, CY_L)
     for fx in p["extra"]:
         fx(img, p, "adelante")
-    m = img > 0
-    o = np.zeros_like(m)
-    o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
-    img[o & ~m] = OUT
+    if contorno:
+        m = img > 0
+        o = np.zeros_like(m)
+        o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+        img[o & ~m] = contorno
     return img

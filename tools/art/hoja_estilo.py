@@ -15,8 +15,9 @@ Z = 3
 FONDO = (22, 30, 44)
 FW, FH = sera.FW, sera.FH
 
-def lut(pal): return np.array([FONDO] + list(pal[1:]), np.uint8)
-def grande(img, pal=sera.PAL_A): return Image.fromarray(lut(pal)[img]).resize((FW * Z, FH * Z), Image.NEAREST)
+def lut(pal, fondo=FONDO): return np.array([fondo] + list(pal[1:]), np.uint8)
+def grande(img, pal=sera.PAL_A, fondo=FONDO):
+    return Image.fromarray(lut(pal, fondo)[img]).resize((FW * Z, FH * Z), Image.NEAREST)
 
 vieja = np.array(Image.open(io.BytesIO(subprocess.run(
     ["git", "-C", ROOT, "show", "6fd9883:res/sprite/sera.png"], capture_output=True, check=True).stdout)))
@@ -60,9 +61,25 @@ def colores():
         out.append((nom, grande(img, pal)))
     return out
 
+CLARO = sera.g(6, 6, 5)                      # el peor caso: fondo del mismo tono que la carcasa
+OSCURO = sera.g(1, 1, 2)
+CONTORNOS = [("sin contorno", None), ("contorno negro", sera.G1), ("contorno gris (ROM)", sera.G2)]
+
+def contornos(d, im, y):
+    """Quieta y giro con y sin contorno exterior, sobre fondo claro y oscuro."""
+    for fondo, rot in ((CLARO, "CONTORNO\nfondo claro"), (OSCURO, "CONTORNO\nfondo oscuro")):
+        d.text((10, y + FH * Z // 2), rot, fill=(230, 230, 230))
+        x = 150 + FW * Z + 30
+        for nom, c in CONTORNOS:
+            for p in (sera.quieto(0), sera.salto_giro(3)):
+                im.paste(grande(sera3d.dibujar(p, contorno=c), fondo=fondo), (x, y)); x += FW * Z
+            d.text((x - 2 * FW * Z + 6, y + FH * Z + 2), nom, fill=(200, 210, 220))
+        y += FH * Z + 20
+    return y
+
 def hoja():
     ancho = 150 + FW * Z + 30 + 8 * FW * Z
-    alto = 40 + (len(FILAS) + 1) * (FH * Z + 20)
+    alto = 40 + (len(FILAS) + 3) * (FH * Z + 20)
     im = Image.new("RGB", (ancho, alto), FONDO)
     d = ImageDraw.Draw(im)
     d.text((10, 10), "SERA - Manikin: estilo maniqui articulado (x3). Izquierda: el SERA anterior en la misma pose.",
@@ -75,6 +92,7 @@ def hoja():
         for i, (n, k) in enumerate(cuadros):
             im.paste(grande(render(n, k)), (150 + FW * Z + 30 + i * FW * Z, y))
         y += FH * Z + 20
+    y = contornos(d, im, y)
     d.text((10, y + FH * Z // 2), "COLORES DE\nCARCASA\n(paleta)", fill=(230, 230, 230))
     for i, (nom, g) in enumerate(colores()):
         x = 150 + FW * Z + 30 + i * FW * Z
