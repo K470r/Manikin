@@ -166,20 +166,32 @@ zonas es el de Edwin:
 | # | Zona | Pantallas | Qué se gana | Cómo se pasa a la siguiente |
 |---|---|---|---|---|
 | 1 | Centro comercial (inicio en la estación de recarga de la tienda) | 32 | Chispa, Barrida | El jefe abre el estacionamiento |
-| 2 | Ciudad destruida | 46 | Overclock, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
-| 3 | Base militar destruida (lluvia y humo) | 42 | Granizo, Adherentes, Guardia I | Los cohetes del Granizo rompen el muro sellado |
-| 4 | Selva | 46 | Esfera, Cable de datos, Salto sierra | La Esfera entra al sumidero entre las raíces |
-| 5 | Cuevas | 40 | Lanza, Guardia II | Bajar al agua (sin traje SERA va lenta) |
-| 6 | Cuevas inundadas | 42 | Lastre, Celda | Con Lastre se cruza la corriente del fondo |
-| 7 | Cavernas de magma | 40 | Refrigerante, Ancla | Con Refrigerante el lago de magma deja de dañar |
-| 8 | Núcleo abisal | 51 | Fase, Celda | Fase atraviesa la membrana de la nave |
+| 2 | Ciudad destruida | 53 | Overclock, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
+| 3 | Base militar destruida (lluvia y humo) | 55 | Granizo, Adherentes, Guardia I | Los cohetes del Granizo rompen el muro sellado |
+| 4 | Selva | 50 | Esfera, Cable de datos, Salto sierra | La Esfera entra al sumidero entre las raíces |
+| 5 | Cuevas | 49 | Lanza, Guardia II | Bajar al agua (sin traje SERA va lenta) |
+| 6 | Cuevas inundadas | 50 | Lastre, Celda | Con Lastre se cruza la corriente del fondo |
+| 7 | Cavernas de magma | 53 | Refrigerante, Ancla | Con Refrigerante el lago de magma deja de dañar |
+| 8 | Núcleo abisal | 68 | Fase, Celda | Fase atraviesa la membrana de la nave |
 | 9 | Nave nodriza (final) | 32 | Corona de enlace | — |
 
-Total: **371 pantallas** (una pantalla = 320×224, 20×14 metatiles de 16×16).
+Total: **442 pantallas** (una pantalla = 320×224, 20×14 metatiles de 16×16).
 
 **Atajos de vuelta** (se abren desde abajo): desagüe de las cuevas inundadas a la ciudad (Lastre),
 montacargas de servicio del magma al centro comercial (Cable de datos), pozo del ascensor
 militar del núcleo a la base (Ancla).
+
+**Recorrido principal aprobado** (Edwin, 16 dic): el orden de las 9 zonas queda como camino
+principal. Sobre él van caminos alternativos y secretos, y **cada paso bloqueado se abre solo
+con una mejora** [propuesta de cuáles]:
+
+- **Caminos alternativos** (otra ruta entre zonas): ducto del cine, centro comercial → ciudad
+  (Barrida); metro inundado, ciudad → cuevas inundadas (Lastre); silo de misiles, base → cuevas
+  (Salto sierra corta la reja); río bajo las raíces, selva → cuevas (Lanza); grieta profunda,
+  cuevas → núcleo (Ancla); río de lava, magma → núcleo (Refrigerante).
+- **Secretos** (salas escondidas con Celdas, guardia o atajos): bodega tras una pared falsa
+  (Chispa), azotea (Adherentes), búnker bajo la pista (Granizo), nido en la copa del árbol
+  (Cable de datos), gruta sin aire (Esfera), cámara del eco (Fase), bodega de la nave (Overclock).
 
 **Vueltas con la cabeza dron** (piden más alcance de vuelo, es decir más Guardia en el cuerpo):
 sala de seguridad con cámaras que revela el mapa (Guardia I), subestación que enciende el
@@ -192,7 +204,7 @@ un esquema y se dibuja al construirla.
 ## Tamaño de los niveles [propuesta]
 
 - **Mapa en ROM:** cada pantalla son 20×14 metatiles = 280 bytes, más ~64 bytes de objetos
-  (puertas, enemigos, mejoras). 371 pantallas ≈ **125 KB**. El mapa no es el límite.
+  (puertas, enemigos, mejoras). 442 pantallas ≈ **148 KB**. El mapa no es el límite.
 - **Arte por zona:** un tileset de sala (plano A, ≤ 640 tiles = 20 KB) y uno o dos fondos
   (plano B, ≤ 480 tiles = 15 KB) por zona, más tiles animados: ≈ 40–60 KB por zona,
   ≈ 0,5 MB para las 9.

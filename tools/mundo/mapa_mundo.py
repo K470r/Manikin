@@ -45,6 +45,21 @@ PASOS = [
     (5, 1, (20, 13), (20, 9), "atajo", "Desagüe: se abre desde abajo con Lastre"),
     (6, 0, (5, 15), (5, 10), "atajo", "Montacargas de servicio: se enciende con Cable de datos"),
     (7, 2, (36, 27), (36, 10), "atajo", "Pozo del ascensor militar: se abre con Ancla"),
+    # caminos alternativos: otra ruta entre zonas, bloqueada hasta tener la mejora
+    (0, 1, (10, 4), (11, 4), "alterno", "Ducto del cine: Barrida"),
+    (1, 5, (24, 9), (24, 13), "alterno", "Metro inundado: Lastre"),
+    (2, 4, (42, 10), (43, 12), "alterno", "Silo de misiles: Salto sierra corta la reja"),
+    (3, 4, (57, 11), (57, 12), "alterno", "Río bajo las raíces: Lanza"),
+    (4, 7, (46, 20), (46, 27), "alterno", "Grieta profunda: Ancla"),
+    (6, 7, (3, 27), (13, 28), "alterno", "Río de lava: Refrigerante"),
+    # secretos: salas escondidas con Celdas, guardia o atajos; también se abren con una mejora
+    (0, 0, (2, 4), (2, 3), "secreto", "Bodega tras la pared falsa: Chispa"),
+    (1, 1, (12, 2), (12, 1), "secreto", "Azotea: Adherentes (rebote en pared)"),
+    (2, 2, (30, 9), (30, 10), "secreto", "Búnker bajo la pista: Granizo"),
+    (3, 3, (59, 4), (59, 3), "secreto", "Nido en la copa: Cable de datos"),
+    (5, 5, (33, 21), (34, 21), "secreto", "Gruta sin aire: Esfera"),
+    (7, 7, (40, 34), (41, 35), "secreto", "Cámara del eco: Fase"),
+    (8, 8, (36, 42), (37, 42), "secreto", "Bodega de la nave: Overclock"),
 ]
 
 # Mejoras [propuesta]: zona, celda aproximada, nombre.
@@ -128,7 +143,7 @@ def fuente(t):
 
 def main():
     M = 20
-    LEY = 470
+    LEY = 900
     W, H = MW * C + 2 * M + LEY, MH * C + 2 * M + 120
     im = Image.new("RGB", (W, H), (14, 14, 22))
     d = ImageDraw.Draw(im)
@@ -166,15 +181,18 @@ def main():
 
     def centro(c): p = px(c); return (p[0] + C // 2, p[1] + C // 2)
     for (a, b, ca, cb, tipo, _) in PASOS:
-        col = {"camino": (255, 255, 255), "atajo": (255, 210, 60)}[tipo]
+        col = {"camino": (255, 255, 255), "atajo": (255, 210, 60), "alterno": (120, 255, 120),
+               "secreto": (255, 90, 220)}[tipo]
         pa, pb = centro(ca), centro(cb)
-        if tipo == "atajo":
-            n = 12
+        if tipo != "camino":
+            n = 12 if tipo != "secreto" else 6
             for k in range(n):
                 if k % 2 == 0:
                     t0, t1 = k / n, (k + 1) / n
                     d.line([pa[0] + (pb[0] - pa[0]) * t0, pa[1] + (pb[1] - pa[1]) * t0,
                             pa[0] + (pb[0] - pa[0]) * t1, pa[1] + (pb[1] - pa[1]) * t1], fill=col, width=3)
+            if tipo == "secreto":
+                d.ellipse([pb[0] - 4, pb[1] - 4, pb[0] + 4, pb[1] + 4], outline=col, width=2)
         else:
             d.line([pa, pb], fill=col, width=4)
             d.ellipse([pb[0] - 4, pb[1] - 4, pb[0] + 4, pb[1] + 4], fill=col)
@@ -203,16 +221,22 @@ def main():
     for k, (zi, c, que, req) in enumerate(VUELTAS):
         d.text((lx, ly), f"{k + 1}  {que}  [{req}]", fill=(60, 230, 240), font=f12); ly += 15
     ly += 8
-    d.text((lx, ly), "Pasos entre zonas", fill=(255, 255, 255), font=f14); ly += 20
-    for (a, b, _, _, tipo, que) in PASOS:
-        col = (255, 255, 255) if tipo == "camino" else (255, 210, 60)
-        sig = "->" if tipo == "camino" else "<-"
-        d.text((lx, ly), f"{a + 1}{sig}{b + 1}  {que}", fill=col, font=f12); ly += 15
-    ly += 8
-    d.text((lx, ly), "línea blanca: camino principal", fill=(255, 255, 255), font=f12); ly += 15
-    d.text((lx, ly), "punteada amarilla: atajo de vuelta", fill=(255, 210, 60), font=f12); ly += 15
     d.text((lx, ly), "cuadro azul: toma de red (guardar y recargar)", fill=(60, 200, 255), font=f12); ly += 15
     d.text((lx, ly), f"Total: {total} pantallas", fill=(255, 255, 255), font=f14)
+    lx, ly = lx + 430, M + 30
+    cols = {"camino": (255, 255, 255), "atajo": (255, 210, 60), "alterno": (120, 255, 120), "secreto": (255, 90, 220)}
+    titulos = {"camino": "Recorrido principal (línea blanca)", "atajo": "Atajos de vuelta (punteado amarillo)",
+               "alterno": "Caminos alternativos (punteado verde)", "secreto": "Secretos (punteado rosa)"}
+    for tipo in ("camino", "atajo", "alterno", "secreto"):
+        d.text((lx, ly), titulos[tipo], fill=(255, 255, 255), font=f14); ly += 20
+        for (a, b, _, _, t, que) in PASOS:
+            if t != tipo: continue
+            sig = "->" if t in ("camino", "alterno") else "<-" if t == "atajo" else "  "
+            zz = f"{a + 1}{sig}{b + 1}" if t != "secreto" else f"{a + 1}"
+            d.text((lx, ly), f"{zz}  {que}", fill=cols[t], font=f12); ly += 15
+        ly += 8
+    d.text((lx, ly), "Cada paso bloqueado se abre con la mejora\nque nombra; sin ella no se puede pasar.",
+           fill=(200, 200, 200), font=f12)
     d.text((M, top + MH * C + 8), "Corte del planeta: la superficie arriba y la nave nodriza en el centro.\n"
            "La forma de las salas es un esquema; el tamaño, los pasos y las mejoras son la propuesta.", fill=(170, 170, 170), font=f12)
 
