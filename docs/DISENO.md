@@ -8,6 +8,10 @@ Lo que no está marcado sale de la idea y los dibujos de Edwin (16 dic 2026).
 
 ## Premisa
 
+> Lore e historia escritos por Edwin (16 dic): [LORE.md](LORE.md) (el universo y el guion de la
+> introducción) e [HISTORIA.md](HISTORIA.md) (los 8 niveles, qué piensa la IA y por qué baja al siguiente).
+> Mandan sobre esta premisa donde no coincidan. La historia no tiene selva: falta decidir dónde va.
+
 Una invasión alienígena arrasa la ciudad. En un laboratorio de robótica, una IA experimental
 está a punto de ser destruida junto con sus servidores. En el último segundo encuentra un cable
 de red que sigue conectado y escapa por él. Al otro lado de la red solo hay una cosa con cuerpo:
