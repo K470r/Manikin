@@ -1,6 +1,6 @@
 /* Sala: mapa de colisión por tiles de 8x8 (código portable: compila en el PC y en la Genesis). */
 #pragma once
-#include <stdint.h>
+#include "core/tipos.h"
 
 #define SALA_PRUEBA_W 160
 #define SALA_PRUEBA_H 64

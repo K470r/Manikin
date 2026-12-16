@@ -19,7 +19,7 @@
 # Inject a define for one build (the flag below is appended, not replaced):
 #   make EXTRA_FLAGS=-DSELFTEST
 
-GDK ?= /opt/sgdk
+GDK ?= $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))/third_party/SGDK
 
 # Must be set BEFORE the include: makefile.gen folds EXTRA_FLAGS into
 # DEFAULT_FLAGS with a simply-expanded (:=) assignment, so a later value is

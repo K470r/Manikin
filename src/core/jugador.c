@@ -24,10 +24,10 @@ static int choca(const Sala *s, int32_t x, int32_t y)
 static void mover_x(Jugador *j, const Sala *s)
 {
     int32_t nx = j->x + j->vx;
-    int32_t px = nx >> 8, py = j->y >> 8;
+    int32_t px = a_px(nx), py = a_px(j->y);
     if (!choca(s, px, py)) { j->x = nx; return; }
     /* acercarse píxel a píxel hasta tocar */
-    int32_t paso = j->vx > 0 ? 1 : -1, cx = j->x >> 8;
+    int32_t paso = j->vx > 0 ? 1 : -1, cx = a_px(j->x);
     while (cx != px && !choca(s, cx + paso, py)) cx += paso;
     j->x = (cx << 8) | (j->vx > 0 ? 0xFF : 0);
     j->vx = 0;
@@ -36,14 +36,14 @@ static void mover_x(Jugador *j, const Sala *s)
 static void mover_y(Jugador *j, const Sala *s)
 {
     int32_t ny = j->y + j->vy;
-    int32_t px = j->x >> 8, py = ny >> 8;
+    int32_t px = a_px(j->x), py = a_px(ny);
     j->en_suelo = 0;
     if (!choca(s, px, py)) {
         j->y = ny;
-        if (j->vy >= 0 && choca(s, px, (j->y >> 8) + 1)) j->en_suelo = 1;
+        if (j->vy >= 0 && choca(s, px, a_px(j->y) + 1)) j->en_suelo = 1;
         return;
     }
-    int32_t paso = j->vy > 0 ? 1 : -1, cy = j->y >> 8;
+    int32_t paso = j->vy > 0 ? 1 : -1, cy = a_px(j->y);
     while (cy != py && !choca(s, px, cy + paso)) cy += paso;
     if (j->vy > 0) { j->en_suelo = 1; j->y = (cy << 8) | 0xFF; }
     else j->y = cy << 8;
@@ -93,7 +93,7 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
         if (!c->vida) continue;
         c->x += c->vx;
         c->vida--;
-        if (sala_solida(s, c->x >> 8, c->y >> 8)) c->vida = 0;
+        if (sala_solida(s, a_px(c->x), a_px(c->y))) c->vida = 0;
     }
 
     j->anim = !j->en_suelo ? ANIM_SALTA : (j->vx ? ANIM_CAMINA : ANIM_QUIETO);

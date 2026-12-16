@@ -1,7 +1,7 @@
 /* SERA en el maniquí: física y disparos. Código portable (sin SGDK): se prueba en el PC (tests/test_core.c).
  * Posiciones en 1/256 de píxel. (x, y) = centro de los pies. */
 #pragma once
-#include <stdint.h>
+#include "core/tipos.h"
 #include "core/sala.h"
 
 #define SUB 256

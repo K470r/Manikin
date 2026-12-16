@@ -8,7 +8,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${GDK:?Set GDK to your SGDK dir (or run inside the doragasu docker image).}"
 TMP="$ROOT/tests/.tmp"; ART="$ROOT/tests/artifacts"; mkdir -p "$TMP" "$ART"
-CORE="${GPGX_CORE:-$TMP/genesis_plus_gx_libretro.so}"
+CORE="${GPGX_CORE:-$ROOT/third_party/genesis_plus_gx_libretro.so}"
+[[ -f "$CORE" ]] || CORE="$TMP/genesis_plus_gx_libretro.so"
 
 # 1. Build (or reuse) the Genesis Plus GX libretro core.
 if [[ ! -f "$CORE" ]]; then
@@ -19,7 +20,7 @@ fi
 
 # 2. Build the headless harness. It needs libretro.h: use LIBRETRO_INC if set,
 #    else the GPGX checkout (cloned here even when GPGX_CORE was supplied).
-LIBRETRO_INC="${LIBRETRO_INC:-$TMP/gpgx/libretro/libretro-common/include}"
+LIBRETRO_INC="${LIBRETRO_INC:-$ROOT/third_party/gpgx/libretro/libretro-common/include}"
 if [[ ! -f "$LIBRETRO_INC/libretro.h" ]]; then
   [[ -d "$TMP/gpgx" ]] || git clone --depth 1 https://github.com/ekeeke/Genesis-Plus-GX.git "$TMP/gpgx"
   LIBRETRO_INC="$TMP/gpgx/libretro/libretro-common/include"
@@ -35,16 +36,19 @@ test -f "$ROOT/out/rom.bin" || { echo "FAIL: out/rom.bin not produced"; exit 1; 
 #     Add --strict to fail on a ROM-end mismatch instead of warning.
 python3 "$ROOT/tests/rom_sanity.py" "$ROOT/out/rom.bin"
 
+# 4. Recorrido: C salta, B dispara (Chispa), START entra desde el título.
+SCRIPT="${SCRIPT:-shot@30,60-200:right,100-115:c,150-152:b,shot@155,shot@250,ram@250}"
 # 4. Smoke playthrough: snapshot the title, press START, hold RIGHT, snapshot.
 #    Tune the frame ranges/buttons to your game's real states. Also dumps work
 #    RAM at the end (inspect with tests/ramsym.py) and prints audio energy at
 #    two checkpoints; add HARNESS_WAV=file.wav to keep what was played.
 "$TMP/harness" "$CORE" "$ROOT/out/rom.bin" 300 \
-  "shot@30,audiostat@100,120-160:start,200-260:right,shot@250,ram@250,audiostat@250" \
+  "$SCRIPT" \
   "$ART/frame_" | tee "$TMP/harness.out"
 
 # 5. Assert on the dumped frames: lit, colourful, changed over time, and not
 #    SGDK's exception (crash) screen.
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_30.ppm" "$ART/frame_155.ppm"
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_30.ppm" "$ART/frame_250.ppm"
 
 # 5b. (Optional) prove sound actually plays, not just links: assert the energy

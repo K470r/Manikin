@@ -1,0 +1,118 @@
+/* Manikin — entrada y bucle principal (capa de la Genesis). La lógica está en src/core/ (sin SGDK). */
+#include <genesis.h>
+#include "resources.h"
+#include "paletas_gen.h"
+#include "core/jugador.h"
+
+#define PANTALLA_W 320
+#define PANTALLA_H 224
+#define HUD_FILAS  2
+
+static Sala sala;
+static Jugador jug;
+static Map *mapa;
+static Sprite *spr_j, *spr_c[CHISPA_MAX];
+static s32 cam_x, cam_y;
+
+static uint8_t leer_botones(void)
+{
+    u16 p = JOY_readJoypad(JOY_1);
+    uint8_t b = 0;
+    if (p & BUTTON_LEFT)  b |= BTN_IZQ;
+    if (p & BUTTON_RIGHT) b |= BTN_DER;
+    if (p & BUTTON_UP)    b |= BTN_ARRIBA;
+    if (p & BUTTON_DOWN)  b |= BTN_ABAJO;
+    if (p & BUTTON_C)     b |= BTN_SALTO;
+    if (p & BUTTON_B)     b |= BTN_DISPARO;
+    return b;
+}
+
+static void camara(void)
+{
+    s32 px = a_px(jug.x), py = a_px(jug.y);
+    s32 tx = px - PANTALLA_W / 2, ty = py - 24 - PANTALLA_H / 2;
+    cam_x += (tx - cam_x) / 4;     /* sigue con algo de suavidad */
+    cam_y += (ty - cam_y) / 4;
+    s32 mx = sala.w * 8 - PANTALLA_W, my = sala.h * 8 - PANTALLA_H;
+    if (cam_x < 0) cam_x = 0;
+    if (cam_x > mx) cam_x = mx;
+    if (cam_y < -HUD_FILAS * 8) cam_y = -HUD_FILAS * 8;
+    if (cam_y > my) cam_y = my;
+}
+
+static void hud(void)
+{
+    VDP_setTextPlane(WINDOW);
+    VDP_setTextPalette(PAL1);
+    VDP_clearTextLine(0); VDP_clearTextLine(1);
+    VDP_drawText("SERA", 1, 0);
+    VDP_drawText("BATERIA", 7, 0);
+    VDP_fillTileMapRect(WINDOW, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_SYSTEM_INDEX + 10), 15, 0, 12, 1);
+    VDP_drawText("SALA DE PRUEBA - ATELIER", 1, 1);
+}
+
+int main(bool hardReset)
+{
+    (void)hardReset;
+    JOY_init();
+    VDP_setScreenWidth320();
+    SPR_init();
+
+    PAL_setPalette(PAL0, pal_sala, DMA);
+    PAL_setPalette(PAL1, pal_ciudad, DMA);
+    PAL_setPalette(PAL2, pal_sera, DMA);
+    PAL_setPalette(PAL3, pal_sera, DMA);
+
+    /* VRAM: tiles de la sala y luego los de la ciudad; comprobar que caben antes de seguir */
+    u16 idx = TILE_USER_INDEX;
+    u16 t_sala = ts_sala.numTile, t_ciudad = img_ciudad.tileset->numTile;
+    if (idx + t_sala + t_ciudad > TILE_USER_MAX_INDEX) {
+        char m[40];
+        sprintf(m, "VRAM: %u+%u > %u", t_sala, t_ciudad, TILE_USER_MAX_INDEX - idx);
+        SYS_die(m);
+    }
+    VDP_loadTileSet(&ts_sala, idx, DMA);
+    mapa = MAP_create(&map_sala, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
+    idx += t_sala;
+    VDP_drawImageEx(BG_B, &img_ciudad, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, idx), 0, 0, FALSE, TRUE);
+    idx += t_ciudad;
+
+    VDP_setWindowVPos(FALSE, HUD_FILAS);
+    hud();
+
+    sala.col = &sala_prueba_col[0][0];
+    sala.w = SALA_PRUEBA_W;
+    sala.h = SALA_PRUEBA_H;
+    jugador_init(&jug, 64, 440);
+    cam_x = 0; cam_y = sala.h * 8 - PANTALLA_H;
+
+    spr_j = SPR_addSprite(&spr_sera, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
+    for (int i = 0; i < CHISPA_MAX; i++) {
+        spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
+        SPR_setVisibility(spr_c[i], HIDDEN);
+    }
+
+    while (TRUE) {
+        jugador_paso(&jug, &sala, leer_botones());
+        camara();
+
+        MAP_scrollTo(mapa, cam_x, cam_y < 0 ? 0 : cam_y);
+        VDP_setHorizontalScroll(BG_B, -(cam_x >> 2));
+        VDP_setVerticalScroll(BG_B, (cam_y >> 3) - 16);
+
+        s16 sx = (a_px(jug.x)) - cam_x - 16, sy = (a_px(jug.y)) - (cam_y < 0 ? 0 : cam_y) - 48;
+        SPR_setPosition(spr_j, sx, sy);
+        SPR_setAnim(spr_j, jug.anim);
+        SPR_setHFlip(spr_j, jug.mira_izq);
+        for (int i = 0; i < CHISPA_MAX; i++) {
+            Chispa *c = &jug.chispa[i];
+            if (c->vida) {
+                SPR_setVisibility(spr_c[i], VISIBLE);
+                SPR_setPosition(spr_c[i], a_px(c->x) - cam_x - 4, a_px(c->y) - (cam_y < 0 ? 0 : cam_y) - 4);
+            } else SPR_setVisibility(spr_c[i], HIDDEN);
+        }
+        SPR_update();
+        SYS_doVBlankProcess();
+    }
+    return 0;
+}
