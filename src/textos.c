@@ -29,9 +29,37 @@ static const char *const TEXTOS[TX_N][IDIOMAS] = {
     [TX_ABAJO]        = { "ABAJO", "DOWN" },
     [TX_AV_EXPUESTO]  = { "CUERPO EXPUESTO", "BODY EXPOSED" },
     [TX_AV_LIMITE]    = { "LÍMITE DE ALCANCE", "OUT OF RANGE" },
-    [TX_AV_TOMA]      = { "TOMA LISTA C:SUBIR", "PORT READY C:CLIMB" },
+    [TX_AV_TOMA]      = { "TOMA LISTA B:SUBIR", "PORT READY B:CLIMB" },
     [TX_AV_LEJOS]     = { "CUERPO MUY LEJOS", "BODY TOO FAR" },
+    [TX_PAUSA]        = { "PAUSA", "PAUSE" },
+    [TX_MAPA]         = { "MAPA", "MAP" },
+    [TX_SERA]         = { "SERA", "SERA" },
+    [TX_ZONA1]        = { "ZONA 1: CENTRO COMERCIAL", "ZONE 1: SHOPPING MALL" },
+    [TX_SIN_MAPA]     = { "SIN DATOS DE ESTA ZONA", "NO DATA FOR THIS AREA" },
+    [TX_AQUI]         = { "SERA", "SERA" },
+    [TX_PEDESTAL]     = { "RECARGA", "RECHARGE" },
+    [TX_VIDA]         = { "ENERGÍA", "ENERGY" },
+    [TX_HABILIDADES]  = { "HABILIDADES (C)", "ABILITIES (C)" },
+    [TX_MEJORAS]      = { "MEJORAS", "UPGRADES" },
+    [TX_FRAGMENTOS]   = { "FRAGMENTOS", "FRAGMENTS" },
+    [TX_BLOQUEADA]    = { "- - - - -", "- - - - -" },
+    [TX_AYUDA_PAUSA_MAPA] = { "B ZONA   C SERA   A OPCIONES", "B AREA   C SERA   A OPTIONS" },
+    [TX_AYUDA_PAUSA_SERA] = { "B MAPA   C SERA   A OPCIONES", "B MAP   C SERA   A OPTIONS" },
+    [TX_AYUDA_PAUSA_JUEGO] = { "START: VOLVER AL JUEGO", "START: BACK TO THE GAME" },
+    [TX_HAB_CHISPA]   = { "CHISPA", "SPARK" },
+    [TX_HAB_DRON]     = { "CABEZA DRON", "DRONE HEAD" },
+    [TX_GUARDIA1]     = { "GUARDIA I", "GUARD I" },
+    [TX_GUARDIA2]     = { "GUARDIA II", "GUARD II" },
+    [TX_SIN_MEJORAS]  = { "TODAVÍA NINGUNA", "NONE YET" },
 };
+
+/* nombres de las mejoras, en el orden de los bits M_* (core/ajustes.h) */
+static const char *const MEJORAS[][2] = {
+    { "ADHERENTES", "WALL GRIP" }, { "OVERCLOCK", "OVERCLOCK" }, { "BARRIDA", "SLIDE" }, { "ESFERA", "SPHERE" },
+    { "DESACOPLE", "DETACH" }, { "CABLE DATOS", "DATA CABLE" }, { "LASTRE", "BALLAST" },
+    { "ENFRIADOR", "COOLANT" }, { "DOBLE SALTO", "DOUBLE JUMP" }, { "CHISPA", "SPARK" },
+};
+const char *tx_mejora(u16 bit) { return bit < sizeof(MEJORAS) / sizeof(MEJORAS[0]) ? MEJORAS[bit][idioma] : ""; }
 
 const char *tx(Texto t) { return TEXTOS[t][idioma]; }
 

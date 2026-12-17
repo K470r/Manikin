@@ -7,6 +7,7 @@
 #include "core/vitrinas_col.h"
 #include "paletas_gen.h"
 #include "menu_gen.h"
+#include "pausa.h"
 #include "salas_gen.h"
 #include "fondo.h"
 #include "core/mundo.h"
@@ -155,13 +156,14 @@ static void hud(void)
 /* --- menú de prueba (START): mejoras y valores ------------------------------------------------------------------- */
 enum { MI_PARED, MI_OVERCLOCK, MI_BARRIDA, MI_ESFERA, MI_DESACOPLE, MI_CABLE, MI_GUARDIA, MI_RASTREADOR, MI_PALETA,
        MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_SALA,
-       MI_LASTRE, MI_REFRIG, MI_DOBLE, MI_TOTAL };
+       MI_LASTRE, MI_REFRIG, MI_DOBLE, MI_MAPA, MI_FRAG, MI_TOTAL };
 static const char *const menu_nombres[MI_TOTAL] = {
-    "ADHERENTES  (REBOTE)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
-    "DESACOPLE   (ARRIBA+A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
+    "ADHERENTES  (REBOTE)", "OVERCLOCK   (TURBO)", "BARRIDA     (CORRE+ABAJO)", "ESFERA      (ABAJO X2)",
+    "DESACOPLE   (C Y A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
     "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
     "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)", "SALA", "LASTRE      (AGUA)",
-    "REFRIGERANTE (MAGMA)", "DOBLE SALTO (GIRO)" };
+    "REFRIGERANTE (MAGMA)", "DOBLE SALTO (GIRO)", "MAPA (PAUSA)", "FRAGMENTOS" };
+static u8 mapa_modo;            /* lo que muestra el mapa de la pausa (prueba): nada, directorio, medio, todo */
 /* lugares de cada sala para "IR A": nombre y pies (x, y) */
 typedef struct { const char *nombre; s16 x, y; } Lugar;
 static const Lugar lugares[SALAS_N][4] = {
@@ -205,6 +207,8 @@ static void menu_valor(u16 i, char *t)
     case MI_DEFECTO: t[0] = 0; break;
     case MI_INICIO: strcpy(t, lugares[m.sala_id][lugar].nombre); break;
     case MI_SALA: strcpy(t, nombre_sala(m.sala_id)); break;
+    case MI_MAPA: { static const char *const mm[4] = { "VISTAS", "DIRECT", "MEDIO", "TODO" }; strcpy(t, mm[mapa_modo]); } break;
+    case MI_FRAG: { u16 n = 0; for (u16 k = 0; k < 12; k++) n += (partida.fragmentos >> k) & 1; sprintf(t, "%u/12", n); } break;
     default: strcpy(t, (aj.mejoras & bits[i]) ? "SI" : "NO");
     }
 }
@@ -235,6 +239,16 @@ static void menu_cambiar(u16 i, s16 d)
         intro = 0;
     } break;
     case MI_SALA: entrar_sala((m.sala_id + SALAS_N + d) % SALAS_N); lugar = 0; break;
+    case MI_MAPA:               /* el directorio da el plano; MEDIO y TODO marcan salas como vistas */
+        mapa_modo = (mapa_modo + 4 + d) % 4;
+        partida.mapa = mapa_modo != 0;
+        if (mapa_modo == 2) partida.visitadas |= 0x008001FFUL;   /* salas 1 a 9 y las calderas (24) */
+        if (mapa_modo == 3) partida.visitadas = (1UL << N1_SALAS) - 1;
+        break;
+    case MI_FRAG: {
+        u16 n = 0; for (u16 k = 0; k < 12; k++) n += (partida.fragmentos >> k) & 1;
+        n = (n + 13 + d) % 13; partida.fragmentos = (1u << n) - 1;
+    } break;
     default: aj.mejoras ^= bits[i];
     }
 }
@@ -265,10 +279,8 @@ static void menu(void)
     VDP_setTextPlane(WINDOW);
     VDP_drawText("MENU DE PRUEBA - SERA", 3, 1);
     for (u16 i = 0; i < MI_TOTAL; i++) menu_fila(i, 0);
-    VDP_drawText("ARRIBA/ABAJO ELIGE  IZQ/DER/A/B/C CAMBIA", 0, 24);
-    VDP_drawText("JUEGO: C SALTA  B DISPARA  A OVERCLOCK", 1, 25);
-    VDP_drawText("ABAJO+A BARRIDA  ABAJO X2 ESFERA", 1, 26);
-    VDP_drawText("ARRIBA+A CABEZA: A VUELVE C VUELTA/SUBE", 1, 27);
+    VDP_drawText("ARRIBA/ABAJO ELIGE  IZQ/DER/A/B/C CAMBIA", 0, 26);
+    VDP_drawText("JUEGO: A CORRE/DISPARA B SALTA C HABIL.", 0, 27);
     VDP_drawText("START SALE", 28, 1);
     u16 sel = 0, prev = 0xFFFF;
     SYS_doVBlankProcess();
@@ -551,6 +563,22 @@ static void ciclos_sala(void)
     PAL_setColors(0, pal0, 16, DMA_QUEUE);
 }
 
+/* START: menú de pausa. Usa la VRAM de la sala; al volver se cargan otra vez la sala, el fondo y el HUD. Abajo +
+ * START dentro de la pausa abre el menú de prueba (ROM de prueba). */
+static void abrir_pausa(void)
+{
+    fondo_parar();
+    ocultar_sprites();
+    SPR_update();
+    u8 r = pausa(&m, idx_hud + ts_hud.numTile + ts_acentos.numTile);
+    PAL_setPalette(PAL3, pal_objetos, DMA);
+    paleta_actual = 0xFF;                 /* SERA vuelve a su paleta (normal o dañada) en el próximo cuadro */
+    if (r == PAUSA_PRUEBA) { menu(); return; }
+    VDP_setWindowVPos(FALSE, HUD_FILAS);
+    cargar_graficos();
+    hud_marco();
+}
+
 int main(bool hardReset)
 {
     (void)hardReset;
@@ -598,7 +626,7 @@ int main(bool hardReset)
     u16 prev = 0xFFFF;     /* el START del título no abre el menú */
     while (TRUE) {
         u16 p = JOY_readJoypad(JOY_1);
-        if ((p & ~prev) & BUTTON_START) { menu(); prev = 0xFFFF; continue; }
+        if ((p & ~prev) & BUTTON_START) { abrir_pausa(); prev = 0xFFFF; continue; }
         prev = p;
         if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
         else mundo_paso(&m, leer_botones(p));

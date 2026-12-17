@@ -17,8 +17,8 @@ G = 150        # primer cuadro en que el juego ya corre tras pulsar START en el 
 
 # filas del menú de prueba (src/main.c, enum MI_*)
 MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guardia=6, rastreador=7, paleta=8,
-          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20, doble=21)
-MI_TOTAL = 22
+          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20, doble=21, mapa=22, fragmentos=23)
+MI_TOTAL = 24
 SALA_PRUEBA, SALA_N1_BODEGA = 1, 13      # inc/core/sala.h
 LUGAR = dict(inicio=0, columnas=1, tuneles=2, toma=3)
 TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretado) hasta que toca el piso
@@ -50,8 +50,9 @@ class Escena:
         return self
 
     def menu(self, **cambios):
-        """Abre el menú, cambia filas (pasos a la derecha, o a la izquierda si es negativo) y sale."""
-        self.pulsa("start", 2, 12)
+        """Abre el menú de prueba (pausa, luego abajo + START), cambia filas (pasos a la derecha, o a la
+        izquierda si es negativo) y sale."""
+        self.pulsa("start", 2, 20).junto(["down", "start"], 2).nada(15)
         fila = 0
         for clave, pasos in cambios.items():
             destino = MI[clave]

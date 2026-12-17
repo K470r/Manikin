@@ -20,3 +20,5 @@ TILESET ts_acentos     "gfx/acentos.png" NONE NONE
 IMAGE   img_menu       "gfx/menu_fondo.png" NONE ALL
 TILESET ts_fuente_menu "gfx/fuente_menu.png" NONE NONE
 TILESET ts_menu_sera   "gfx/menu_sera.png" NONE NONE
+TILESET ts_pausa_ui    "gfx/pausa_ui.png" NONE NONE
+TILESET ts_pausa_sera  "gfx/pausa_sera.png" NONE NONE

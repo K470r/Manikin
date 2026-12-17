@@ -11,12 +11,17 @@ typedef enum {
     TX_AYUDA_MOVER, TX_AYUDA_IDIOMA, TX_AYUDA_BOTON, TX_AYUDA_ELEGIR, TX_AYUDA_SALIR,
     TX_APUNTA, TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO,
     TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS,
+    TX_PAUSA, TX_MAPA, TX_SERA, TX_ZONA1, TX_SIN_MAPA, TX_AQUI, TX_PEDESTAL, TX_VIDA, TX_HABILIDADES, TX_MEJORAS,
+    TX_FRAGMENTOS, TX_BLOQUEADA, TX_AYUDA_PAUSA_MAPA, TX_AYUDA_PAUSA_SERA, TX_AYUDA_PAUSA_JUEGO, TX_HAB_CHISPA,
+    TX_HAB_DRON, TX_GUARDIA1, TX_GUARDIA2, TX_SIN_MEJORAS,
     TX_N
 } Texto;
 
 const char *tx(Texto t);
 /* nombre del estado de SERA (jugador_nombre_estado da la clave en español) en el idioma elegido */
 const char *tx_estado(const char *clave);
+/* nombre de la mejora del bit n (M_* = 1 << n) en el idioma elegido */
+const char *tx_mejora(u16 bit);
 
 /* dónde están en la VRAM los 16 tiles de res/gfx/acentos.png (los carga quien dibuja) */
 void texto_acentos(u16 idx);

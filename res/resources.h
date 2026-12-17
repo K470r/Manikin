@@ -22,5 +22,7 @@ extern const TileSet ts_acentos;
 extern const Image img_menu;
 extern const TileSet ts_fuente_menu;
 extern const TileSet ts_menu_sera;
+extern const TileSet ts_pausa_ui;
+extern const TileSet ts_pausa_sera;
 
 #endif // _RES_RESOURCES_H_
