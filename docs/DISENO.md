@@ -392,6 +392,16 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
   anima cuando Edwin aprueba el aspecto.
 - **Pierden partes al recibir disparos:** cada parte rota se suelta y cae, y el jefe cambia sus ataques, hasta que
   queda expuesto el núcleo.
+- **Armado coherente (regla de Edwin, 17 dic):** ninguna pieza se ve despegada en ningún cuadro. Dientes pegados a
+  la boca, patas unidas al cuerpo, cuellos unidos al torso y a la cabeza, sin huecos ni costuras entre el cuerpo en
+  el plano y las piezas en sprite. Al armar y al animar cada jefe y enemigo se revisa así:
+  - Cada pieza en sprite se monta sobre un punto de anclaje del cuerpo, con un traslape de al menos 4 px que el
+    render ya trae (la pieza nace dentro del cuerpo, no al borde).
+  - Las uniones se comprueban en todos los cuadros de la animación con una hoja de contacto antes de enviarla.
+  - Piezas alineadas a la rejilla de 8 px siempre que se pueda, para repetir tiles y que la Genesis las mueva fácil.
+  - Presupuesto de sprites por línea (20 sprites, 320 px) y total (80) contado por cuadro, con margen para SERA,
+    disparos y efectos; si una fila se pasa, esa pieza va al plano.
+  - Tiles por cuadro que entran por DMA contados contra el tiempo de VBlank.
 
 ## Plan técnico
 
