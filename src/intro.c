@@ -38,6 +38,7 @@ static u16 prev;
 static bool saltar;
 static Sprite *cometa;
 static u16 chispa;                                     /* cuadros de destello de la chispa en la nuca */
+static s16 chispa_max;                                 /* tope del destello: 16 en la intro, más suave en el prólogo */
 
 /* --- color ------------------------------------------------------------------------------------------------------ */
 static u16 escalar(u16 c, s16 k)
@@ -89,7 +90,7 @@ static void aplicar_paleta(void)
         memcpy(pal_base + 32, tunel_pal_a[f], 32);
     }
     s16 extra = 0;
-    if (chispa) { extra = chispa * 2; chispa--; }
+    if (chispa) { extra = chispa * 2; chispa--; if (extra > chispa_max) extra = chispa_max; }
     for (u16 i = 0; i < 64; i++) {
         u16 c = pal_base[i];
         if (k_cian != 16 && es_cian(c)) c = escalar(c, k_cian);
@@ -334,7 +335,7 @@ void intro_cine(void)
     PAL_setColors(0, palette_black, 64, DMA);
     VDP_loadTileData(ts_fuente_menu.tiles, IDX_FUENTE, 2 * GLIFOS, DMA);
     texto_fuente_menu(IDX_FUENTE);
-    luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; cometa = NULL; saltar = FALSE;
+    luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; chispa_max = 16; cometa = NULL; saltar = FALSE;
     prev = 0;                                          /* un START que ya venía apretado también la salta */
     if (escenas()) {
         /* START: fundido corto a negro desde donde esté */
@@ -510,7 +511,7 @@ void prologo_cine(void)
     VDP_loadTileData(ts_fuente_menu.tiles, IDX_FUENTE, 2 * GLIFOS, DMA);
     texto_fuente_menu(IDX_FUENTE);
     luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; cometa = NULL; saltar = FALSE;
-    cam_off = 0; cam_cuadro = 0; pro_actual = NULL;
+    cam_off = 0; cam_cuadro = 0; pro_actual = NULL; chispa_max = 6;
     prev = JOY_readJoypad(JOY_1);                      /* el START que empezó la partida no salta el prólogo */
     if (prologo()) {
         s16 l = luz;

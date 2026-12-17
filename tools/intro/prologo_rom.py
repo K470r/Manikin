@@ -154,13 +154,14 @@ def toma(nombre, base8, ref, cuadros, negro, h, res, nieve=None):
     lineas = []
     nieve_pal = 0
     if nieve is not None:
-        # la nieve va a la paleta que mejor la dibuja (la de los grises de las cámaras)
-        err = [sum(conv._d2(t.reshape(-1, 3), pal).min(1).sum() for t in nieve) for pal in pals]
-        nieve_pal = int(np.argmin(err))
+        # la nieve va a la paleta con más grises, y solo con sus grises (sin el rojo ni el cian)
+        grises = [[k for k, (r, g_, b) in enumerate(t[1:]) if g_ >= b >= r and g_ - r <= 1 and g_ > 0] for t in tablas]
+        nieve_pal = int(np.argmax([len(g) for g in grises]))
+        g = grises[nieve_pal]
         n0 = len(ts.lista)
         for k, t in enumerate(nieve):
-            i = conv.tramar(t, pals[nieve_pal], fuerza=0.02, desp=(0, 0))
-            ts.lista.append(i.astype(np.uint8))       # sin buscar duplicados: la ROM los elige al azar
+            i = conv.tramar(t, pals[nieve_pal][g], fuerza=0.02, desp=(0, 0))
+            ts.lista.append(np.array(g)[i - 1].astype(np.uint8) + 1)   # sin buscar duplicados: la ROM los elige al azar
         h.append(f"#define PRO_NIEVE0 {n0}")
         h.append(f"#define PRO_NIEVE_N {len(nieve)}")
         h.append(f"#define PRO_NIEVE_PAL PAL{nieve_pal}")

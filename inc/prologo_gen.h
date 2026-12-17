@@ -183,7 +183,7 @@ static const u16 pro_manos_c1[141] = {
 static const u16 *const pro_manos_cuadros[2] = { pro_manos_c0, pro_manos_c1 };
 #define PRO_NIEVE0 725
 #define PRO_NIEVE_N 32
-#define PRO_NIEVE_PAL PAL1
+#define PRO_NIEVE_PAL PAL0
 #define PRO_CAMARAS_CUADROS 24
 static const u16 pro_camaras_pal[64] = {
     0x0000, 0x0002, 0x0222, 0x0224, 0x0444, 0x0446, 0x0448, 0x0666, 0x0668, 0x066A, 0x0888, 0x088C, 0x0AAA, 0x0AAE, 0x0CCC, 0x0EEE,
