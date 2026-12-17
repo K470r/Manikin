@@ -33,7 +33,7 @@ mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0, 0, 0, 1)
 col = bl.coleccion("escena")
 
 piso = mat_piso()
-metal = nave.mat_casco("metal", base=(0.13, 0.135, 0.145), escala=2.0)
+metal = nave.mat_casco("metal", base=(0.16, 0.18, 0.21), escala=2.0)
 frente = mat_frente()
 techo = bl.mat_simple("techo", (0.06, 0.065, 0.07), rough=0.7)
 goma = bl.mat_simple("goma", (0.012, 0.012, 0.014), rough=0.35, coat=0.3)
@@ -41,6 +41,26 @@ vidrio = bl.mat_simple("vidrio", (0.8, 0.9, 1.0), rough=0.02, trans=1.0, ior=1.5
 luz_nucleo = nave.mat_luz("nucleo", AZUL, 40.0)
 panel = nave.mat_luz("panel", (0.85, 0.92, 1.0), 6.0)
 pasillo = nave.mat_luz("pasillo", (1.0, 0.75, 0.45), 2.5)
+
+
+def mat_paneles():
+    """Pared de laboratorio: paneles de 1,2 x 0,6 m con juntas oscuras y tornillos, gris azulado."""
+    m, n, l, b = bl.nodos("paneles")
+    tc = n.new("ShaderNodeTexCoord")
+    sep = n.new("ShaderNodeSeparateXYZ"); l.new(tc.outputs["Object"], sep.inputs[0])
+    comb = n.new("ShaderNodeCombineXYZ")
+    l.new(sep.outputs["X"], comb.inputs["X"]); l.new(sep.outputs["Z"], comb.inputs["Y"])
+    br = n.new("ShaderNodeTexBrick"); br.inputs["Scale"].default_value = 1.0; br.offset = 0.5
+    br.inputs["Brick Width"].default_value = 1.2; br.inputs["Row Height"].default_value = 0.6
+    br.inputs["Mortar Size"].default_value = 0.012
+    br.inputs["Color1"].default_value = (0.28, 0.31, 0.36, 1); br.inputs["Color2"].default_value = (0.24, 0.27, 0.32, 1)
+    br.inputs["Mortar"].default_value = (0.03, 0.035, 0.04, 1)
+    l.new(comb.outputs["Vector"], br.inputs["Vector"])
+    l.new(br.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.5; b.inputs["Roughness"].default_value = 0.45
+    bump = n.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.6; bump.inputs["Distance"].default_value = 0.01
+    l.new(br.outputs["Fac"], bump.inputs["Height"]); l.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
 
 
 def mat_monitor(nombre, color, semilla):
@@ -59,24 +79,27 @@ def mat_monitor(nombre, color, semilla):
     return m
 
 
+paneles = mat_paneles()
+
 # piso, techo y pared del fondo con la puerta al pasillo
 bpy.ops.mesh.primitive_plane_add(size=1); p = bpy.context.active_object
 p.scale = (16, 26, 1); p.location = (0, 6, 0); p.data.materials.append(piso)
 bpy.ops.mesh.primitive_plane_add(size=1); t = bpy.context.active_object
 t.scale = (16, 26, 1); t.location = (0, 6, 3.6); t.data.materials.append(techo)
-PUERTA_X, PUERTA_Y = 2.6, 12.2
-bl.caja("pared_izq", (PUERTA_X - 0.75 - 4.0, PUERTA_Y, 1.8), (8.0, 0.3, 3.6), metal, col)
-bl.caja("pared_der", (PUERTA_X + 0.75 + 3.0, PUERTA_Y, 1.8), (6.0, 0.3, 3.6), metal, col)
-bl.caja("dintel", (PUERTA_X, PUERTA_Y, 3.05), (1.5, 0.3, 1.1), metal, col)
+PUERTA_X, PUERTA_Y = -3.3, 12.2
+bl.caja("pared_izq", (PUERTA_X - 0.75 - 2.0, PUERTA_Y, 1.8), (4.0, 0.3, 3.6), paneles, col)
+bl.caja("pared_der", (PUERTA_X + 0.75 + 4.5, PUERTA_Y, 1.8), (9.0, 0.3, 3.6), paneles, col)
+bl.caja("dintel", (PUERTA_X, PUERTA_Y, 3.05), (1.5, 0.3, 1.1), paneles, col)
 for s in (-1, 1):
     bl.caja(f"marco{s}", (PUERTA_X + s * 0.78, PUERTA_Y - 0.05, 1.25), (0.08, 0.4, 2.5), metal, col, bisel=0.01)
 # pasillo iluminado detrás de la puerta (cálido)
 bl.caja("pasillo_piso", (PUERTA_X, PUERTA_Y + 3, -0.01), (3, 6, 0.02), piso, col)
-bl.caja("pasillo_fondo", (PUERTA_X, PUERTA_Y + 5.5, 1.8), (3, 0.2, 3.6), metal, col)
+bl.caja("pasillo_fondo", (PUERTA_X, PUERTA_Y + 5.5, 1.8), (3, 0.2, 3.6), paneles, col)
 for s in (-1, 1):
     bl.caja(f"pasillo_lado{s}", (PUERTA_X + s * 1.2, PUERTA_Y + 3, 1.8), (0.2, 6, 3.6), metal, col)
 bl.caja("pasillo_luz", (PUERTA_X, PUERTA_Y + 2.5, 3.3), (0.4, 3.0, 0.05), pasillo, col)
-bl.luz("pasillo_l", "AREA", (PUERTA_X, PUERTA_Y + 2.0, 3.2), (math.pi, 0, 0), 260.0, (1.0, 0.75, 0.48), tam=1.5)
+bl.luz("pasillo_l", "AREA", (PUERTA_X, PUERTA_Y + 2.0, 3.2), (math.pi, 0, 0), 700.0, (1.0, 0.75, 0.48), tam=1.5)
+bl.luz("men_l", "SPOT", (PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), comun.mirar((PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), (PUERTA_X + 0.55, PUERTA_Y - 2.0, 1.3)), 350.0, (1.0, 0.9, 0.8), tam=0.3)
 # gabinetes contra las paredes laterales (los mismos de la sala de servidores)
 for lado in (-1, 1):
     for i in range(11):
@@ -100,7 +123,7 @@ for k, (x, y, g) in enumerate([(-3.2, 5.0, 0.5), (-3.3, 8.3, 0.9), (3.3, 8.6, -0
 for i in range(4):
     for s in (-1, 1):
         bl.caja(f"panel{i}{s}", (s * 2.0, 1.5 + i * 2.8, 3.55), (1.2, 0.6, 0.04), panel, col)
-        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 180.0, (0.9, 0.95, 1.0), tam=1.0)
+        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 180.0, (1.0, 0.93, 0.85), tam=1.0)
 for i in range(8):
     bl.caja(f"viga{i}", (0, 0.2 + i * 1.6, 3.4), (12, 0.18, 0.35), metal, col)
 # la máquina: tarima, base, columna, esfera de vidrio y anillos (como en la sala de servidores)
@@ -110,7 +133,7 @@ bl.tubo("base", (NUCLEO.x, NUCLEO.y, 0.35), (NUCLEO.x, NUCLEO.y, 0.85), 0.55, me
 bl.tubo("tapa", (NUCLEO.x, NUCLEO.y, 2.15), (NUCLEO.x, NUCLEO.y, 3.6), 0.35, metal, col, lados=48, r2=0.6)
 bl.esfera("vidrio", tuple(NUCLEO), 0.55, vidrio, col, seg=64)
 bl.esfera("punto", tuple(NUCLEO), 0.09, luz_nucleo, col)
-for i, (r, inc) in enumerate([(0.85, 0.3), (1.05, -0.5), (1.25, 1.2)]):
+for i, (r, inc) in enumerate([(0.78, 0.35), (0.92, -0.45)]):
     bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.022, major_segments=96, minor_segments=12)
     o = bpy.context.active_object; o.location = NUCLEO; o.rotation_euler = (inc, 0.3 * i, 0)
     o.data.materials.append(metal)
@@ -131,20 +154,18 @@ def persona(nombre, pos, giro, **kw):
     gente.append(p)
     return p
 
-persona("s1", (-1.25, 4.4, 0), math.radians(-25), piel=hu.PIELES[0], pelo=hu.PELOS[0], alto=1.8, lentes=True,
+persona("s1", (-1.5, 4.4, 0), math.radians(-25), piel=hu.PIELES[0], pelo=hu.PELOS[0], alto=1.8, lentes=True,
         pose=dict(brazo_d=hu.ARRIBA, brazo_i=hu.ARRIBA, cabeza=(0.3, 0.2)))
-persona("s2", (-0.95, 8.4, 0.35), math.radians(15), piel=hu.PIELES[2], pelo=hu.PELOS[4], alto=1.68, peinado="largo",
+persona("s2", (-1.25, 8.0, 0.25), math.radians(20), piel=hu.PIELES[2], pelo=hu.PELOS[4], alto=1.68, peinado="largo",
         mujer=True, camisa=(0.45, 0.18, 0.28), pose=dict(brazo_d=hu.BRINDIS, cabeza=(0.05, -0.3)),
         cosas=[hu.en_mano(-1, hu.copa)])
-persona("s3", (0.95, 8.45, 0.35), math.radians(-15), piel=hu.PIELES[1], pelo=hu.PELOS[2], alto=1.78, peinado="canoso",
+persona("s3", (1.3, 8.05, 0.25), math.radians(-25), piel=hu.PIELES[1], pelo=hu.PELOS[2], alto=1.78, peinado="canoso",
         lentes=True, camisa=(0.5, 0.58, 0.7), pose=dict(brazo_i=hu.BRINDIS, cabeza=(0.05, 0.3)),
         cosas=[hu.en_mano(1, hu.copa)])
-persona("s4", (1.35, 4.7, 0), math.radians(30), piel=hu.PIELES[4], pelo=hu.PELOS[3], alto=1.74, peinado="corto",
+persona("s4", (1.45, 4.9, 0), math.radians(30), piel=hu.PIELES[4], pelo=hu.PELOS[3], alto=1.74, peinado="corto",
         camisa=(0.3, 0.42, 0.3), pose=dict(brazo_d=hu.ADELANTE, brazo_i=hu.ADELANTE, cabeza=(-0.2, -0.3)),
         cosas=[hu.en_mano(-1, hu.tableta)])
-persona("s5", (-2.15, 6.7, 0), math.radians(-40), piel=hu.PIELES[3], pelo=hu.PELOS[0], alto=1.66, peinado="moño",
-        mujer=True, camisa=(0.7, 0.62, 0.42), pose=dict(brazo_d=hu.APLAUSO, brazo_i=hu.APLAUSO, cabeza=(0.1, 0.4)))
-persona("men", (PUERTA_X, PUERTA_Y + 0.4, 0), math.radians(-8), piel=hu.PIELES[0], pelo=hu.PELOS[1], alto=1.74,
+persona("men", (PUERTA_X + 0.55, PUERTA_Y - 2.0, 0), math.radians(15), piel=hu.PIELES[0], pelo=hu.PELOS[1], alto=1.74,
         ropa="chaqueta", peinado="gorra", pantalon=(0.08, 0.09, 0.14),
         pose=dict(brazo_i=hu.ADELANTE, brazo_d=hu.OREJA, cabeza=(0.0, 0.15), risa=0.4),
         cosas=[hu.en_mano(1, hu.pizza), hu.en_mano(-1, hu.celular)])
@@ -158,20 +179,24 @@ vol = nn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value 
 mv.node_tree.links.new(vol.outputs[0], nn["Material Output"].inputs["Volume"])
 v.data.materials.append(mv)
 
-CAM = Vector((0.1, 1.3, 1.62))
-bl.camara(tuple(CAM), comun.mirar(CAM, (0.2, NUCLEO.y, 1.25)), lente=30)
+CAM = Vector((0.05, 1.2, 1.6))
+bl.camara(tuple(CAM), comun.mirar(CAM, (0.1, NUCLEO.y, 1.3)), lente=29)
 bl.actualizar()
 bl.render(os.path.join(OUT, "render.png"))
 
 rgba = comun.leer_png(os.path.join(OUT, "render.png"))
 lin = comun.a_lineal(rgba[..., :3])
 lin = comun.halo(lin, umbral=0.6, radios=(1 * ESC, 4 * ESC, 12 * ESC), fuerza=0.5)
-img = comun.vineta(comun.a_srgb(lin), 0.35)
+img = comun.a_srgb(lin)
+gris = img.mean(-1, keepdims=True)
+img = np.clip(gris + (img - gris) * 1.35, 0, 1)            # más color
+img = np.clip((img - 0.03) / 0.97, 0, 1) ** 1.1             # negros más profundos
+img = comun.vineta(img, 0.35)
 from PIL import Image
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "post.png"))
 peq = genesis.reducir(np.clip(img, 0, 1), comun.W, comun.H)
 genesis.guardar(os.path.join(OUT, "cuadro.png"), peq)
-g = genesis.a_genesis(peq, fuerza=0.08, negro=0.02)
+g = genesis.a_genesis(peq, fuerza=0.03, negro=0.02)
 pant = comun.formato_cine(g["prev"])
 genesis.guardar(os.path.join(OUT, "genesis.png"), pant)
 genesis.guardar(os.path.join(OUT, "genesis_x3.png"), pant, 3)

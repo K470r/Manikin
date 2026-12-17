@@ -76,6 +76,7 @@ class Persona:
         self.cabeza_giro = (0.0, 0.0)      # (inclinación hacia atrás, giro a la izquierda) en radianes
         self.zancada = 0.0
         self.risa = 1.0
+        self.cab_esc = 1.2      # cabeza un poco grande: a 8 píxeles la cara se lee mejor
 
     def pose(self, brazo_d=None, brazo_i=None, cabeza=None, zancada=None, risa=None):
         if brazo_d: self.brazo[-1] = brazo_d
@@ -263,7 +264,7 @@ class Persona:
         self.col.objects.link(o); self.objs.append(o)
 
     def _cabeza(self, J):
-        k = self.k
+        k = self.k * self.cab_esc
         inc, gir = self.cabeza_giro
         C = J["menton"] + np.array([0, 0.0, 0.11]) * k      # centro de la cabeza
         # marco de la cara: adelante -Y girado
@@ -382,12 +383,14 @@ def tableta(p, c, d):
 def pizza(p, c, d):
     carton = mat_ropa(p.nombre + "carton", (0.55, 0.42, 0.26), 6.0, 0.7)
     k = p.k
-    q = np.asarray(c) + np.array([0, -0.1, 0.03]) * k
+    q = np.asarray(c) + np.array([0, -0.12, 0.06]) * k
     q[0] *= 0.25
-    p.objs.append(bl.caja(p.nombre + "pizza", tuple(q), (0.36 * k, 0.36 * k, 0.045 * k), carton, p.col, bisel=0.004))
-    roja = bl.mat_simple(p.nombre + "logo", (0.6, 0.06, 0.03), rough=0.5)
-    p.objs.append(bl.esfera(p.nombre + "logo", tuple(q + np.array([0, 0, 0.023]) * k), 1.0, roja, p.col,
-                            esc=(0.08 * k, 0.08 * k, 0.002 * k)))
+    inc = math.radians(-28)          # la tapa se inclina hacia adelante: se ve la caja y su logo
+    p.objs.append(bl.caja(p.nombre + "pizza", tuple(q), (0.42 * k, 0.42 * k, 0.05 * k), carton, p.col, rot=(inc, 0, 0), bisel=0.004))
+    roja = bl.mat_simple(p.nombre + "logo", (0.65, 0.06, 0.03), rough=0.5)
+    arriba = np.array([0, -math.sin(inc), math.cos(inc)])
+    p.objs.append(bl.esfera(p.nombre + "logo", tuple(q + arriba * 0.026 * k), 1.0, roja, p.col,
+                            esc=(0.1 * k, 0.1 * k, 0.002 * k), rot=(inc, 0, 0)))
 
 
 def celular(p, c, d):
