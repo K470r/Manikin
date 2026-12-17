@@ -214,7 +214,7 @@ def jefe():
     # brazos superiores: haces de vigas y cables desde el hombro hasta el codo
     codos = {}
     for s in (-1, 1):
-        h = Vector((s * 3.6, 0.0, 1.6)); c = Vector((s * 5.0, -1.2, -0.4))
+        h = Vector((s * 3.6, 0.0, 1.6)); c = Vector((s * 5.0, -4.2, -0.6))
         codos[s] = c
         o += kit_j.viga(h, c, 0.55, 0.4, OLIVA)
         o += kit_j.viga(h + Vector((0, 0.5, 0.2)), c + Vector((0, 0.4, 0)), 0.4, 0.3, OXIDO)
@@ -348,7 +348,7 @@ def fondo():
 autopista()
 fondo()
 cuerpo, codos = jefe()
-POS, GIRO_J, ESC_J = Vector((0.4, 6.3, 1.7)), 0.0, 1.0
+POS, GIRO_J, ESC_J = Vector((0.4, 13.0, 0.9)), 0.0, 1.3
 M = Matrix.Translation(POS) @ Matrix.Rotation(math.radians(GIRO_J), 4, "Z") @ Matrix.Scale(ESC_J, 4)
 mover(cuerpo, tuple(POS), (0, 0, GIRO_J), ESC_J)
 for s in (-1, 1):
@@ -365,7 +365,7 @@ bl.luz("incendio_atras", "AREA", (8, 20, 6), (math.radians(-80), 0, math.radians
 bl.luz("relleno", "AREA", (-4, -12, 5), (math.radians(70), 0, math.radians(-20)), 500, (0.6, 0.65, 0.75), 6)
 bl.luz("nucleo_luz", "POINT", tuple(M @ Vector((0, -1.6, 0.35))), (0, 0, 0), 900, ROJO, 0.3)
 bl.luz("faros_luz", "SPOT", tuple(M @ Vector((0, -2.0, 3.3))), (math.radians(60), 0, 0), 2500, (1.0, 0.92, 0.75), 0.3)
-bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), 90)
+bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", 90)))
 bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.2, look="AgX - Medium High Contrast")
 
 bl.render(os.path.join(OUT, "escena.png"))

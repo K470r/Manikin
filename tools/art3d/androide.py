@@ -30,12 +30,13 @@ class Androide:
     def __init__(self, col_cuerpo, col_brazos=None, nombre="and", estilo="placas", placa=(0.78, 0.77, 0.74),
                  union=(0.05, 0.05, 0.055), musculo=(1.0, 0.08, 0.28), fuerza_musculo=6.0, desgaste=0.5, sucio=0.5,
                  escala_tex=1.0, visor=None, nucleo=None, gabardina=False, tela=(0.33, 0.3, 0.22),
-                 sin_placas=(), extras=(), pose=None, cantidad_venas=0.5, tinte_sucio=(0.16, 0.13, 0.1)):
+                 sin_placas=(), extras=(), pose=None, visor_fuerza=8.0, cantidad_venas=0.5, tinte_sucio=(0.16, 0.13, 0.1)):
         self.cc, self.cb = col_cuerpo, (col_brazos or col_cuerpo)
         self.n, self.estilo = nombre, estilo
         self.sin = set(sin_placas); self.extras = set(extras)
         self.gab = gabardina
         self.visor, self.nucleo = visor, nucleo
+        self.visor_fuerza = visor_fuerza
         e = escala_tex
         self.M_PLACA = bl.mat_placa(nombre + "_placa", placa, desgaste, sucio, tinte_sucio=tinte_sucio, escala=e * 0.4,
                                     paneles=0.0 if estilo == "maniqui" else 0.6)
@@ -222,14 +223,20 @@ class Androide:
         md = ob.modifiers.new("sub", "SUBSURF"); md.levels = 1; md.render_levels = 1
         self._r(ob)
         if self.visor:
-            m = bl.mat_simple(self.n + "_visor", (0.02, 0.05, 0.06), rough=0.05, emis=self.visor, fuerza=8)
-            sec = []
-            for t in np.linspace(-1, 1, 3):
-                sec.append(((0, 0, 0.022 + t * 0.012), (1, 0, 0), (0, 1, 0), 0.094, 0.107, 2.0, None))
-            vs, cs = bl.cascara(sec, -math.pi / 2 - 1.15, -math.pi / 2 + 1.15, n=20)
-            vo = bl.malla(self.n + "_visor", vs, cs, m, c, subdiv=1, grosor=0.006)
-            vo.parent = ob
-            self._r(vo)
+            m = bl.mat_simple(self.n + "_visor", (0.02, 0.05, 0.06), rough=0.05, emis=self.visor,
+                              fuerza=self.visor_fuerza)
+            if self.estilo == "maniqui":
+                capas = ((0.012, 0.094, 0.107, m, 1.15),)
+            else:   # visor de casco: marco negro grueso y una ranura de luz más angosta delante
+                capas = ((0.028, 0.096, 0.109, self.M_UNION, 1.3), (0.009, 0.1, 0.113, m, 1.15))
+            for k, (alto, rx, ry, mat, abre) in enumerate(capas):
+                sec = []
+                for t in np.linspace(-1, 1, 3):
+                    sec.append(((0, 0, 0.022 + t * alto), (1, 0, 0), (0, 1, 0), rx, ry, 2.0, None))
+                vs, cs = bl.cascara(sec, -math.pi / 2 - abre, -math.pi / 2 + abre, n=20)
+                vo = bl.malla(self.n + "_visor%d" % k, vs, cs, mat, c, subdiv=1, grosor=0.006)
+                vo.parent = ob
+                self._r(vo)
 
     def brazo(self, lado):
         col = self._col("brazo_" + lado)
@@ -255,12 +262,25 @@ class Androide:
             self.haz(self.n + "_am" + lado, codo, mun, 0.044, 0.03, col, bulto=0.3)
         self.placa("brazo_" + lado, h, codo, 0.056, 0.047, col, t0=0.12, t1=0.86, abre=0.95)
         self.articulacion(self.n + "_codo" + lado, codo, d1, 0.038, col)
+        if "pistones" in self.extras:
+            ex, ey = _frente(d1)
+            self.piston(h + d1 * 0.08, codo + d2 * 0.06, ey * 0.06 + ex * 0.02 * s, col)
+            self.piston(h + d1 * 0.15, codo - d1 * 0.02, -ey * 0.055 + ex * 0.035 * s, col)
         if "canon_" + lado in self.extras:
             self.canon(lado, codo, mun, col)
         else:
             self.placa("antebrazo_" + lado, codo, mun, 0.048, 0.037, col, t0=0.12, t1=0.92, abre=0.95,
                        forma=lambda t: 1 + 0.15 * math.sin(math.pi * t))
             self.mano(lado, mun, d2, col)
+
+    def piston(self, a, b, lado_off, col):
+        """Pistón hidráulico entre dos puntos, por fuera del miembro: camisa oscura, vástago cromado y anclas."""
+        a, b = Vector(a) + lado_off, Vector(b) + lado_off
+        m = a + (b - a) * 0.55
+        self._r(bl.tubo(self.n + "_camisa", a, m, 0.022, self.M_UNION, col, lados=12))
+        self._r(bl.tubo(self.n + "_vastago", m - (b - a) * 0.05, b, 0.012, self.M_CROMO, col, lados=10))
+        for p in (a, b):
+            self._r(bl.esfera(self.n + "_ancla", p, 0.024, self.M_UNION, col, seg=12))
 
     def canon(self, lado, codo, mun, col):
         """Antebrazo cañón (mejora de SERA): caño con aletas de enfriamiento y cables."""
@@ -319,6 +339,10 @@ class Androide:
             self._r(bl.esfera(self.n + "_cad" + lado, cad, 0.07, self.M_UNION, c))
         self.placa("muslo_" + lado, cad, rod, 0.09, 0.066, c, t0=0.06, t1=0.86, abre=1.0)
         self.articulacion(self.n + "_rod" + lado, rod, d1, 0.05, c)
+        if "pistones" in self.extras:
+            ex, ey = _frente(d1)
+            self.piston(cad + d1 * 0.1, rod + d2 * 0.1, ex * 0.085 * s - ey * 0.02, c)
+            self.piston(rod + d2 * 0.04, tob - d2 * 0.08, -ey * 0.06 + ex * 0.04 * s, c)
         if self.estilo != "maniqui" and "rodillera_" + lado not in self.sin:
             ex, ey = _frente(d1)
             self._r(bl.esfera(self.n + "_rodillera", rod + ey * 0.04 + d2 * 0.01, 0.045, self.M_PLACA, c, esc=(1.0, 0.6, 1.15)))

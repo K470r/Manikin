@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """La Estrella del Escaparate, tercera versión (dirección de arte de la referencia de Edwin, 17 dic): el maniquí
 estrella poseído es un androide gigante de placas blancas gastadas, con la musculatura de cables brillando en rojo
-entre las placas, la gabardina rota de la vitrina encima y un cable que chispea en el piso. El centro comercial está
+entre las placas, pistones a la vista, un visor rojo en la cara (pedido de Edwin, sin la gabardina) y un cable que chispea en el piso. El centro comercial está
 abandonado: piso sucio con escombros y maleza, locales cerrados, entrepiso con baranda y pendones rotos, escalera
 mecánica, luz dura que baja de las claraboyas y polvo en el aire.
 
@@ -22,7 +22,7 @@ MUESTRAS = int(sys.argv[2]) if len(sys.argv) > 2 else 96
 ESCALA = int(sys.argv[3]) if len(sys.argv) > 3 else 2
 os.makedirs(OUT, exist_ok=True)
 rnd = random.Random(11)
-ROJO = (1.0, 0.06, 0.16)          # la posesión
+ROJO = (1.0, 0.04, 0.05)          # la posesión
 ALTO_JEFE = 4.6                   # metros (184 píxeles)
 
 esc = bl.nueva_escena()
@@ -174,6 +174,105 @@ def lugar():
             bl.tubo("hoja", (x, y, 0), (x + rnd.uniform(-0.08, 0.08), y + rnd.uniform(-0.05, 0.05), h), 0.012, HOJA, F, lados=5, r2=0.001)
 
 
+# ---------------------------------------------------------------- lo que hace reconocible al centro comercial
+CREMA = bl.mat_placa("maniqui_vitrina", (0.78, 0.74, 0.66), desgaste=0.3, sucio=0.4, escala=0.4, paneles=0.0)
+LETRERO = [bl.mat_simple("letrero%d" % i, c, rough=0.4) for i, c in
+           enumerate(((0.5, 0.06, 0.05), (0.05, 0.2, 0.45), (0.55, 0.42, 0.06), (0.08, 0.32, 0.14), (0.35, 0.08, 0.3), (0.5, 0.5, 0.5)))]
+NEON_CF = (((1.0, 0.25, 0.5), 9), ((0.3, 0.8, 1.0), 7), ((1.0, 0.7, 0.2), 0), ((0.4, 1.0, 0.5), 5),
+           ((1.0, 0.4, 0.9), 0), ((0.9, 0.9, 0.85), 0))     # fuerza 0 = neón muerto
+NEON = [bl.mat_simple("neon%d" % i, c, emis=c if f else None, fuerza=f, rough=0.3) for i, (c, f) in enumerate(NEON_CF)]
+PANTALLA = bl.mat_simple("pantalla", (0.1, 0.3, 0.35), emis=(0.35, 0.75, 0.9), fuerza=3)
+MADERA = bl.mat_simple("madera", (0.2, 0.12, 0.06), rough=0.7)
+PALMA = bl.mat_simple("palma_seca", (0.3, 0.22, 0.1), rough=0.8)
+TIENDAS = ("MODA", "JUGUETES", "CAFE", "ELECTRO", "ZAPATOS", "LIBROS")
+
+
+def texto(cuerpo, loc, tam, mat, col, rot=(math.pi / 2, 0, 0)):
+    bpy.ops.object.text_add(location=loc, rotation=rot)
+    tx = bpy.context.active_object
+    tx.data.body = cuerpo; tx.data.size = tam; tx.data.align_x = "CENTER"; tx.data.extrude = 0.015
+    tx.data.materials.append(mat)
+    for cc in tx.users_collection: cc.objects.unlink(tx)
+    col.objects.link(tx)
+    return tx
+
+
+def maniqui_vitrina(x, y, giro, caido=False):
+    """Maniquí de vitrina sencillo (los de verdad de la tienda, sin poseer)."""
+    F = col_fondo
+    M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(giro, 4, "Z")
+    if caido: M = Matrix.Translation((x, y, 0.18)) @ Matrix.Rotation(giro, 4, "Z") @ Matrix.Rotation(math.radians(85), 4, "Y") @ Matrix.Translation((0, 0, -0.9))
+    ps = [bl.esfera("cabeza_v", (0, 0, 1.62), 0.1, CREMA, F, esc=(0.85, 0.95, 1.15)),
+          bl.esfera("torso_v", (0, 0, 1.3), 0.2, CREMA, F, esc=(1.0, 0.6, 1.25)),
+          bl.esfera("cadera_v", (0, 0, 0.95), 0.17, CREMA, F, esc=(1.05, 0.7, 0.8)),
+          bl.tubo("cuello_v", (0, 0, 1.45), (0, 0, 1.56), 0.04, CREMA, F)]
+    for s_ in (-1, 1):
+        ps += [bl.tubo("pierna_v", (s_ * 0.08, 0, 0.92), (s_ * 0.09, 0.02, 0.06), 0.065, CREMA, F, r2=0.04),
+               bl.tubo("brazo_v", (s_ * 0.21, 0, 1.43), (s_ * 0.27, 0.05, 0.95), 0.045, CREMA, F, r2=0.03)]
+    if not caido:
+        ps.append(bl.tubo("base_v", (0, 0.1, 0), (0, 0.1, 0.02), 0.2, METAL_OSC, F))
+        ps.append(bl.tubo("vara_v", (0, 0.1, 0.02), (0, 0.1, 0.6), 0.012, METAL, F))
+    bl.actualizar()
+    for o in ps: o.matrix_world = M @ o.matrix_world
+
+
+def tiendas():
+    F = col_fondo
+    for i, x in enumerate((-9, -5.4, -1.8, 1.8, 5.4, 9)):
+        # interior visible: pared del fondo, repisas y una luz de emergencia que quedó prendida en algunas
+        bl.caja("fondo_tienda", (x, 9.15, 1.6), (3.1, 0.1, 3.2), CONCRETO_CLARO, F)
+        for z in (0.9, 1.6, 2.3):
+            bl.caja("repisa", (x, 8.95, z), (2.6, 0.35, 0.04), METAL, F, rot=(0, rnd.uniform(-0.06, 0.06), 0))
+            for k in range(5):
+                if rnd.random() < 0.5:
+                    t = rnd.uniform(0.12, 0.3)
+                    bl.caja("caja_r", (x - 1.1 + k * 0.5, 8.95, z + t / 2 + 0.02), (t, 0.25, t), LETRERO[(i + k) % 6], F,
+                            rot=(0, 0, rnd.uniform(-0.3, 0.3)))
+        if i % 3 != 2:
+            bl.luz("emergencia%d" % i, "AREA", (x, 8.3, 3.0), (0, 0, 0), 40 + 30 * (i % 2), (0.85, 0.95, 1.0), 1.2)
+        # vitrina: maniquíes de verdad, algunos caídos
+        if i in (1, 3, 4):
+            maniqui_vitrina(x - 0.7, 8.4, rnd.uniform(-0.4, 0.4))
+            maniqui_vitrina(x + 0.6, 8.3, rnd.uniform(-0.4, 0.4), caido=(i == 3))
+        # letrero de la tienda sobre la cortina, con neón (algunos apagados)
+        bl.caja("letrero", (x, 7.56, 3.62), (2.6, 0.08, 0.55), LETRERO[i], F, bisel=0.02)
+        tx = texto(TIENDAS[i], (x, 7.5, 3.5), 0.3, NEON[i], F)
+        if i == 4: tx.rotation_euler = (math.pi / 2, 0.12, 0); bl.actualizar()
+        if NEON_CF[i][1] > 0:
+            bl.luz("neon_luz%d" % i, "POINT", (x, 7.2, 3.5), (0, 0, 0), 25, NEON_CF[i][0], 0.4)
+    # letreros de locales del entrepiso (asoman arriba de la baranda)
+    for k, x in enumerate((-6.5, -2.2, 2.2, 6.5)):
+        bl.caja("vitrina_alta", (x, 7.9, 5.6), (3.4, 0.1, 2.0), VIDRIO_SUCIO, F)
+        bl.caja("letrero_alto", (x, 7.86, 6.5), (2.4, 0.08, 0.4), LETRERO[(k + 2) % 6], F, bisel=0.02)
+    # cartel colgante de ofertas, roto, bajo la baranda
+    cart = bl.caja("cartel", (-3.6, 5.0, 3.85), (2.6, 0.02, 0.7), PENDON[1], F, rot=(0.05, math.radians(7), 0.03))
+    texto("OFERTAS 70%", (-3.6, 4.97, 3.72), 0.32, LETRERO[0], F, rot=(math.pi / 2, math.radians(7), 0.03))
+    # palmera seca en su macetero, banca, directorio con la pantalla parpadeando y un carrito volcado
+    bl.caja("macetero", (-3.9, 3.0, 0.3), (1.4, 1.4, 0.6), CONCRETO_CLARO, F, bisel=0.04)
+    bl.caja("tierra", (-3.9, 3.0, 0.58), (1.3, 1.3, 0.04), OXIDO, F)
+    tronco = [(-3.9, 3.0, 0.6), (-3.85, 3.05, 1.6), (-3.7, 3.1, 2.6), (-3.55, 3.1, 3.3)]
+    bl.cable("tronco", tronco, 0.11, MADERA, F)
+    for k in range(9):
+        a = k / 9 * 2 * math.pi
+        top = Vector(tronco[-1])
+        p1 = top + Vector((math.cos(a) * 0.6, math.sin(a) * 0.6, 0.15))
+        p2 = top + Vector((math.cos(a) * 1.1, math.sin(a) * 1.1, -0.6 - rnd.uniform(0, 0.8)))
+        bl.cable("fronda", [tuple(top), tuple(p1), tuple(p2)], 0.03, PALMA, F)
+    bl.caja("banca", (3.9, 3.4, 0.45), (1.8, 0.5, 0.08), MADERA, F)
+    bl.caja("respaldo", (3.9, 3.62, 0.75), (1.8, 0.06, 0.45), MADERA, F, rot=(0.15, 0, 0))
+    for dx in (-0.75, 0.75):
+        bl.caja("pata", (3.9 + dx, 3.4, 0.22), (0.06, 0.45, 0.44), METAL_OSC, F)
+    bl.caja("directorio", (4.6, 4.6, 0.8), (0.8, 0.3, 1.6), METAL_OSC, F, bisel=0.04, rot=(0, 0, 0.25))
+    bl.caja("mapa", (4.6 - 0.16 * math.sin(0.25), 4.6 - 0.16 * math.cos(0.25), 0.95), (0.62, 0.01, 0.95), PANTALLA, F, rot=(0, 0, 0.25))
+    bl.luz("mapa_luz", "POINT", (4.5, 4.1, 1.0), (0, 0, 0), 8, (0.4, 0.8, 1.0), 0.3)
+    c0 = Vector((-2.9, 0.9, 0.0))
+    for k in range(6):
+        bl.tubo("carrito", tuple(c0 + Vector((0, k * 0.14, 0.05))), tuple(c0 + Vector((0.0, k * 0.14, 0.75))), 0.008, METAL, F, lados=5)
+    for k in range(5):
+        bl.tubo("carrito_h", tuple(c0 + Vector((0, 0, 0.05 + k * 0.17))), tuple(c0 + Vector((0, 0.7, 0.05 + k * 0.17))), 0.008, METAL, F, lados=5)
+    bl.tubo("carrito_m", tuple(c0 + Vector((0.4, -0.1, 0.25))), tuple(c0 + Vector((0.4, 0.8, 0.25))), 0.012, METAL, F, lados=6)
+
+
 def aire():
     """Polvo en el aire detrás del jefe: hace visibles los rayos de luz de las claraboyas."""
     bpy.ops.mesh.primitive_cube_add(size=1)
@@ -209,11 +308,12 @@ def cable_chispas(jefe_escala):
 
 
 # ---------------------------------------------------------------- el jefe
-lugar(); aire()
+lugar(); tiendas(); aire()
 S = ALTO_JEFE / 1.8
-j = androide.Androide(col_jefe, col_brazos, nombre="estrella", musculo=ROJO, fuerza_musculo=4.0, desgaste=0.85,
-                      sucio=0.9, placa=(0.72, 0.7, 0.66), tinte_sucio=(0.12, 0.1, 0.075), escala_tex=S, gabardina=True, tela=(0.26, 0.23, 0.17), cantidad_venas=0.6,
-                      pose={"cabeza": (35, 0, 14), "hombro_I": (0.3, 0.05, -1), "codo_I": (0.2, -0.25, -1),
+j = androide.Androide(col_jefe, col_brazos, nombre="estrella", musculo=ROJO, fuerza_musculo=2.2, desgaste=0.85,
+                      sucio=0.9, placa=(0.72, 0.7, 0.66), tinte_sucio=(0.12, 0.1, 0.075), escala_tex=S, gabardina=False, cantidad_venas=0.6, visor=(1.0, 0.08, 0.04), visor_fuerza=9.0,
+                      extras=("pistones",),
+                      pose={"cabeza": (22, 0, 14), "hombro_I": (0.3, 0.05, -1), "codo_I": (0.2, -0.25, -1),
                             "hombro_D": (-0.32, 0.0, -1), "codo_D": (-0.3, -0.35, -1),
                             "cadera_I": (0.24, -0.03, -1), "rodilla_I": (0.06, 0.08, -1),
                             "cadera_D": (-0.22, 0.04, -1), "rodilla_D": (-0.08, 0.05, -1),
@@ -232,10 +332,11 @@ w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.014, 0
 # sol que entra por las claraboyas: duro, desde arriba y un poco desde atrás a la izquierda
 bl.luz("sol", "SUN", (0, 0, 20), (math.radians(-22), math.radians(-18), 0), 2.6, (1.0, 0.96, 0.9), 0.02)
 bl.luz("cielo", "AREA", (0, 2, 14), (0, 0, 0), 350, (0.75, 0.82, 1.0), 10)
-bl.luz("relleno", "AREA", (2, -9, 3), (math.radians(80), 0, math.radians(15)), 60, (0.7, 0.75, 0.85), 5)
+bl.luz("relleno", "AREA", (2, -9, 3), (math.radians(80), 0, math.radians(15)), 140, (0.7, 0.75, 0.85), 5)
+bl.luz("visor_luz", "POINT", (0.0, -1.6, 4.25), (0, 0, 0), 30, ROJO, 0.2)
 bl.luz("rojo_pecho", "POINT", (0, -1.0, 2.9), (0, 0, 0), 6, ROJO, 0.4)
 bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", "90")))
-bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.5, look="AgX - Medium High Contrast")
+bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.2, look="AgX - Medium High Contrast")
 
 bl.render(os.path.join(OUT, "escena.png"))
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
