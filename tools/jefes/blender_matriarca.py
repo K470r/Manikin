@@ -11,7 +11,7 @@ translúcido, con el magma brillando entre las placas.
 Misma escala y cámara que los otros jefes: 1 m = 40 px en y=0, cámara 90 mm a 20 m, suelo en la fila 196.
 Uso: python3 tools/jefes/blender_matriarca.py SALIDA_DIR [muestras] [escala]
 Capas: escena.png, fondo.png (pared del fondo y estalactitas lejanas: plano B), cuerpo.png (cornisas, techo y
-cuerpo: plano A), pinzas.png (las dos pinzas: sprites), solo_jefe.png (máscara del cuerpo).
+cuerpo entero, también lo que tapan las pinzas: plano A), pinzas.png (las dos pinzas: sprites), solo_jefe.png (máscara del cuerpo).
 """
 import sys, os, math, random
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -370,7 +370,8 @@ def camara_abisal():
         x = rnd.uniform(-9, 9); y = rnd.uniform(8, 11)
         bl.tubo("columna_f", (x, y, -5), (x + rnd.uniform(-0.5, 0.5), y, 8), rnd.uniform(0.6, 1.4), ROCA_OSC, F, lados=9)
     racimo((-6.5, 8.0, 1.5), 4, 0.6, F); racimo((7.0, 8.5, 3.0), 4, 0.6, F)
-    rugosa(bl.caja("pared_f", (0, 13, 2), (40, 1, 20), ROCA_F, F), 2.0, 1.5, 5)
+    global PARED
+    PARED = rugosa(bl.caja("pared_f", (0, 13, 2), (40, 1, 20), ROCA_F, F), 2.0, 1.5, 5)
     for (x, z, w_, h) in ((-7.0, 2.0, 4.0, 9.0), (7.2, 2.5, 3.6, 9.0), (-5.0, 6.0, 5.0, 2.5)):   # paredes que enmarcan
         rugosa(bl.caja("pared_lado", (x, 6.0, z), (w_, 3.0, h), ROCA_OSC, F), 1.0, 0.9, 4)
 
@@ -401,10 +402,11 @@ bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=float(os.e
 
 bl.render(os.path.join(OUT, "escena.png"), transparente=True)
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
+PARED.hide_render = True     # en el juego, detrás va el plano B aprobado de las cuevas
 cols = ["fondo", "suelo", "jefe", "pinzas"]
 bl.capas(OUT, cols,
          [("fondo.png", ["fondo"], ["suelo", "jefe", "pinzas"]),
-          ("cuerpo.png", ["suelo", "jefe"], ["pinzas"]),
+          ("cuerpo.png", ["suelo", "jefe"], []),        # cuerpo entero detrás de las pinzas: si se mueven no abren huecos
           ("pinzas.png", ["pinzas"], ["suelo", "jefe"]),
           ("solo_jefe.png", ["jefe"], ["suelo", "pinzas"])])
 print("listo", OUT)
