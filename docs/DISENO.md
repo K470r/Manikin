@@ -211,6 +211,13 @@ desagüe (Guardia II), armería con una Celda (Guardia II), torre de radio que d
 Los nombres de las mejoras siguen siendo provisionales; la forma de cada sala en el mapa es
 un esquema y se dibuja al construirla.
 
+## Diseño de salas
+
+Edwin (17 dic) quiere salas de metroidvania bien diseñadas, pensadas como funcionan las áreas en Super Metroid y en
+Castlevania: Symphony of the Night (ideas de diseño, nunca salas, tamaños ni formas copiadas). La guía está en
+[DISENO_SALAS.md](DISENO_SALAS.md): principios, tipos y tamaños de sala, el bloqueo que abre cada mejora y ejemplos
+para el centro comercial. Antes de construir las salas de una zona se lleva a Edwin su diagrama de conexiones.
+
 ## Mejoras por zona [Edwin, 17 dic: cada mejora tiene su área objetivo; el detalle es propuesta]
 
 Cada mejora se gana en una zona y está pensada para un área objetivo: el lugar donde se usa por primera vez a fondo.
