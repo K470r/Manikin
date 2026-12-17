@@ -14,6 +14,8 @@
 #include "cine.h"
 #include "resources.h"
 #include "intro_gen.h"
+#include "prologo.h"
+#include "prologo_gen.h"
 
 #define GLIFOS        112                              /* por color en la fuente del menú (96 ASCII + 16 tildes) */
 #define IDX_FUENTE    TILE_USER_INDEX                  /* blanco y cian: los dos primeros colores de la fuente */
@@ -22,7 +24,7 @@
 #define FILA_TEXTO    23
 #define CUADROS_LETRA 2
 
-enum { EF_NADA, EF_PULSO_CIAN, EF_PULSO_ROJO, EF_TUNEL, EF_CHISPA };
+enum { EF_NADA, EF_PULSO_CIAN, EF_PULSO_ROJO, EF_TUNEL, EF_CHISPA, EF_CAMARAS };
 
 static u16 pal_base[64];                               /* colores de la toma tal cual */
 static u16 pal_out[64];
@@ -78,7 +80,9 @@ static void aplicar_paleta(void)
 {
     s16 k_cian = 16, k_rojo = 16;
     if (efecto == EF_PULSO_CIAN) k_cian = 9 + (onda(70) * 7) / 16;
-    if (efecto == EF_PULSO_ROJO) k_rojo = (t % 40) < 22 ? 16 : 7;
+    if (efecto == EF_PULSO_ROJO || efecto == EF_CAMARAS) k_rojo = (t % 40) < 22 ? 16 : 7;
+    static s16 k_cctv = 16;
+    if (efecto == EF_CAMARAS && (t & 3) == 0) k_cctv = 13 + (random() & 3);    /* la imagen de las cámaras titila */
     if (efecto == EF_TUNEL && (t % 3) == 0) {
         u16 f = (t / 3) % TUNEL_FASES;
         memcpy(pal_base, tunel_pal_b[f], 32);
@@ -90,9 +94,10 @@ static void aplicar_paleta(void)
         u16 c = pal_base[i];
         if (k_cian != 16 && es_cian(c)) c = escalar(c, k_cian);
         if (k_rojo != 16 && es_rojo(c)) c = escalar(c, k_rojo);
+        if (efecto == EF_CAMARAS && !es_cian(c) && !es_rojo(c) && (i < 49 || i > 52)) c = escalar(c, k_cctv);
         bool txt = texto_fijo && i >= 49 && i <= 52;
         if (!txt) {
-            if (extra) c = hacia_blanco(c, extra);
+            if (extra && (i & 15)) c = hacia_blanco(c, extra);   /* el color 0 (fondo) no: no hay barras grises */
             if (luz < 16) c = escalar(c, luz);
         }
         if (blanco) c = hacia_blanco(c, blanco);
@@ -100,6 +105,8 @@ static void aplicar_paleta(void)
     }
     PAL_setColors(0, pal_out, 64, DMA);
 }
+
+static void camaras_paso(void);
 
 /* --- un cuadro -------------------------------------------------------------------------------------------------- */
 static bool paso(void)
@@ -111,6 +118,7 @@ static bool paso(void)
         temblor--;
         VDP_setVerticalScroll(BG_B, temblor ? (s16)(random() % 5) - 2 : 0);
     }
+    if (efecto == EF_CAMARAS) camaras_paso();
     if (cometa) {
         s16 x = 128 + (sinFix16(t * 9) >> 2), y = 74 + (cosFix16(t * 7) >> 3);
         SPR_setPosition(cometa, x, y);
@@ -342,5 +350,180 @@ void intro_cine(void)
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
     VDP_setVerticalScroll(BG_B, 0);
     /* que el START que saltó la intro no pase también el título */
+    while (JOY_readJoypad(JOY_1) & BUTTON_START) SYS_doVBlankProcess();
+}
+
+/* --- prólogo (docs/PROLOGO.md) -------------------------------------------------------------------------------------
+ * Tres tomas aprobadas por Edwin (17 dic 20:35), de tools/intro/prologo_rom.py: el tileset de cada toma trae la imagen
+ * base y los tiles de sus cuadros. Un cuadro es la lista de tiles que cambian respecto a la base; para pasar de un
+ * cuadro a otro se restauran los tiles del anterior desde el mapa base y se ponen los del nuevo. */
+static u16 pro_buf[21 * 40];
+static const u16 *pro_mapa;
+static const u16 *pro_actual;                          /* cuadro puesto (NULL = la base) */
+static u8 cam_off;                                     /* bit k: la cámara k está apagada (nieve) */
+static s16 cam_cuadro;
+static u16 nieve_buf[4][18 * 9];
+
+static void pro_toma(const TileSet *ts, const u16 *mapa, const u16 *pal, u8 ef)
+{
+    VDP_setVerticalScroll(BG_B, 0);
+    VDP_clearPlane(BG_B, TRUE);
+    VDP_loadTileSet(ts, IDX_IMG, DMA);
+    for (u16 i = 0; i < 21 * 40; i++) pro_buf[i] = mapa[i] + IDX_IMG;
+    VDP_setTileMapDataRect(BG_B, pro_buf, 0, FILA_IMG, 40, 21, 40, DMA);
+    memcpy(pal_base, pal, 128);
+    pro_mapa = mapa;
+    pro_actual = NULL;
+    efecto = ef;
+    t = 0;
+}
+
+static bool tapado(u16 f, u16 c)
+{
+    for (u16 k = 0; k < 4; k++) {
+        if (!(cam_off & (1 << k))) continue;
+        const u8 *r = pro_cam_rect[k];
+        if (c >= r[0] && c < r[0] + r[2] && f >= r[1] && f < r[1] + r[3]) return TRUE;
+    }
+    return FALSE;
+}
+
+static void pro_cuadro(const u16 *c)
+{
+    if (pro_actual) {
+        const u16 *p = pro_actual + 1;
+        for (u16 n = pro_actual[0]; n; n--, p += 2) {
+            u16 f = p[0] >> 6, col = p[0] & 63;
+            if (!tapado(f, col)) VDP_setTileMapXY(BG_B, pro_mapa[f * 40 + col] + IDX_IMG, col, f + FILA_IMG);
+        }
+    }
+    if (c) {
+        const u16 *p = c + 1;
+        for (u16 n = c[0]; n; n--, p += 2) {
+            u16 f = p[0] >> 6, col = p[0] & 63;
+            if (!tapado(f, col)) VDP_setTileMapXY(BG_B, p[1] + IDX_IMG, col, f + FILA_IMG);
+        }
+    }
+    pro_actual = c;
+}
+
+/* nieve en las cámaras apagadas: tiles al azar de la reserva, con volteos */
+static void nieve(void)
+{
+    for (u16 k = 0; k < 4; k++) {
+        if (!(cam_off & (1 << k))) continue;
+        const u8 *r = pro_cam_rect[k];
+        u16 *b = nieve_buf[k], n = r[2] * r[3];
+        for (u16 i = 0; i < n; i++) {
+            u16 v = random();
+            b[i] = TILE_ATTR_FULL(PRO_NIEVE_PAL, FALSE, (v >> 9) & 1, (v >> 8) & 1,
+                                  IDX_IMG + PRO_NIEVE0 + (v & 0xFF) % PRO_NIEVE_N);
+        }
+        VDP_setTileMapDataRect(BG_B, b, r[0], r[1] + FILA_IMG, r[2], r[3], r[2], DMA_QUEUE);
+    }
+}
+
+/* cada cuadro de la toma de cámaras: el reloj avanza un segundo cada 60 cuadros, el punto de grabación parpadea */
+static void camaras_paso(void)
+{
+    u16 seg = t / 60;
+    if (seg >= PRO_CAM_SEGUNDOS) seg = PRO_CAM_SEGUNDOS - 1;
+    s16 c = seg * 2 + ((t / 30) & 1);
+    if (c != cam_cuadro) { cam_cuadro = c; pro_cuadro(pro_camaras_cuadros[c]); }
+    if (cam_off && (t % 3) == 0) nieve();
+}
+
+static bool apagar(u16 k)
+{
+    cam_off |= 1 << k;
+    nieve();
+    const u8 *r = pro_cam_rect[k];
+    const char *s = T("SIN SEÑAL", "NO SIGNAL");
+    texto(BG_A, s, r[0] + (r[2] - texto_largo(s)) / 2, r[1] + r[3] / 2 + FILA_IMG, PAL0, TRUE);
+    return esperar(4);
+}
+
+static bool prologo(void)
+{
+    /* 1. Despierta: la mano en el pedestal; los dedos se mueven uno por uno y al final cierra el puño */
+    pro_toma(&ts_pro_dedos, pro_dedos_mapa, pro_dedos_pal, EF_CHISPA);
+    if (fundido(0, 16, 50)) return TRUE;
+    if (escribir(T("CARGA COMPLETA.", "CHARGE COMPLETE."), TRUE)) return TRUE;
+    if (esperar(30)) return TRUE;
+    for (u16 k = 0; k < 5; k++) {                      /* índice, medio, anular, meñique, pulgar */
+        chispa = 5;
+        pro_cuadro(pro_dedos_cuadros[k]);
+        if (esperar(20)) return TRUE;
+        pro_cuadro(NULL);
+        if (esperar(k == 4 ? 30 : 12)) return TRUE;
+    }
+    chispa = 8;
+    pro_cuadro(pro_dedos_cuadros[5]);
+    if (escribir(T("EL CUERPO RESPONDE.", "THE BODY RESPONDS."), FALSE)) return TRUE;
+    if (esperar(70) || fundido(16, 0, 30)) return TRUE;
+    borrar_texto();
+
+    /* 2. Las cámaras: SERA entra a la red del centro comercial; cada cámara que mira se apaga al rato */
+    cam_off = 0; cam_cuadro = 0;
+    pro_toma(&ts_pro_camaras, pro_camaras_mapa, pro_camaras_pal, EF_CAMARAS);
+    luz = 16;
+    if (destello(16, 0, 14)) return TRUE;
+    if (escribir(T("SERA ENTRA A LA RED\nDEL CENTRO COMERCIAL.", "SERA SLIPS INTO\nTHE MALL'S NETWORK."), TRUE)) return TRUE;
+    if (esperar(50)) return TRUE;
+    if (escribir(T("LOS INVASORES LIMPIAN CADA PISO.\nBUSCAN TODO LO QUE PUEDA PENSAR.",
+                   "THE INVADERS ARE SWEEPING EVERY FLOOR,\nHUNTING ANYTHING THAT CAN THINK."), FALSE)) return TRUE;
+    static const u8 orden[4] = { 0, 1, 3, 2 };
+    for (u16 k = 0; k < 4; k++) {
+        if (esperar(k ? 45 : 40) || apagar(orden[k])) return TRUE;
+    }
+    if (esperar(60) || fundido(16, 0, 30)) return TRUE;
+    cam_off = 0;
+    efecto = EF_NADA;
+    VDP_clearPlane(BG_A, TRUE);
+
+    /* 3. "Este cuerpo es frágil...": SERA se mira las manos, las abre y las cierra */
+    pro_toma(&ts_pro_manos, pro_manos_mapa, pro_manos_pal, EF_PULSO_CIAN);
+    if (fundido(0, 16, 40)) return TRUE;
+    pro_cuadro(pro_manos_cuadros[1]);                  /* abre los dedos */
+    if (escribir(T("\"ESTE CUERPO ES FRÁGIL Y LENTO,\nHECHO SOLO PARA EXHIBIR ROPA.",
+                   "\"THIS BODY IS FRAGILE AND SLOW,\nBUILT ONLY TO DISPLAY CLOTHES."), TRUE)) return TRUE;
+    if (esperar(60)) return TRUE;
+    pro_cuadro(NULL);
+    if (escribir(T("SI SALGO ASÍ, LA PRIMERA PATRULLA\nME REDUCIRÁ A CHATARRA.",
+                   "IF I GO OUT LIKE THIS, THE FIRST PATROL\nWILL TURN ME INTO SCRAP."), TRUE)) return TRUE;
+    if (esperar(60)) return TRUE;
+    pro_cuadro(pro_manos_cuadros[0]);                  /* cierra los dedos */
+    if (escribir(T("NECESITO REFORZAR MIS ARTICULACIONES\nY UNA HERRAMIENTA PARA PELEAR.\"",
+                   "I NEED STRONGER JOINTS\nAND A TOOL TO FIGHT WITH.\""), TRUE)) return TRUE;
+    if (esperar(100)) return TRUE;
+    return fundido(16, 0, 60);
+}
+
+void prologo_cine(void)
+{
+    VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
+    VDP_setWindowVPos(FALSE, 0);
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
+    VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
+    VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0);
+    PAL_setColors(0, palette_black, 64, DMA);
+    VDP_loadTileData(ts_fuente_menu.tiles, IDX_FUENTE, 2 * GLIFOS, DMA);
+    texto_fuente_menu(IDX_FUENTE);
+    luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; cometa = NULL; saltar = FALSE;
+    cam_off = 0; cam_cuadro = 0; pro_actual = NULL;
+    prev = JOY_readJoypad(JOY_1);                      /* el START que empezó la partida no salta el prólogo */
+    if (prologo()) {
+        s16 l = luz;
+        saltar = FALSE;
+        blanco = 0;
+        fundido(l, 0, 12);
+    }
+    efecto = EF_NADA;
+    cam_off = 0;
+    PAL_setColors(0, palette_black, 64, DMA);
+    SYS_doVBlankProcess();
+    texto_fuente_menu(0);
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
+    VDP_setVerticalScroll(BG_B, 0);
     while (JOY_readJoypad(JOY_1) & BUTTON_START) SYS_doVBlankProcess();
 }

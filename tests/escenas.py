@@ -13,7 +13,7 @@ import sys
 from PIL import Image, ImageDraw
 
 ROM, CORE, HARNESS, OUT = sys.argv[1:5]
-G = 150        # primer cuadro en que el juego ya corre tras pulsar START en el título
+G = 203        # primer cuadro en que el juego ya corre tras pulsar START en el título y saltar el prólogo (START a 160)
 
 # filas del menú de prueba (src/main.c, enum MI_*)
 MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guardia=6, rastreador=7, paleta=8,
@@ -74,7 +74,7 @@ class Escena:
 
     def correr(self, total):
         cuadros = self.t + total + 20
-        guion = ",".join(["60-62:start", "120-125:start"] + self.ord + [f"shot@{t}" for t, _ in self.fotos])
+        guion = ",".join(["60-62:start", "120-125:start", "160-162:start"] + self.ord + [f"shot@{t}" for t, _ in self.fotos])
         pre = os.path.join(OUT, self.nombre + "_")
         for f in glob.glob(pre + "*.ppm"):
             os.remove(f)

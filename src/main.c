@@ -593,6 +593,7 @@ int main(bool hardReset)
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
     intro_cine();
     titulo();
+    prologo_cine();
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);
     PAL_setPalette(PAL2, pal_sera, DMA);

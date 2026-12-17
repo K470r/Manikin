@@ -27,7 +27,7 @@ const ROMHeader rom_header = {
     0x000,                                              /* checksum (filled)     */
     "J               ",                                 /* I/O support (16)      */
     0x00000000,                                         /* ROM start             */
-    0x0019FFFF,                                         /* ROM end: see below    */
+    0x001BFFFF,                                         /* ROM end: see below    */
     0xE0FF0000,                                         /* RAM start             */
     0xE0FFFFFF,                                         /* RAM end               */
     "RA",                                               /* SRAM sig ("RA"=yes)   */

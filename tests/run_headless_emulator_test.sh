@@ -37,23 +37,24 @@ test -f "$ROOT/out/rom.bin" || { echo "FAIL: out/rom.bin not produced"; exit 1; 
 python3 "$ROOT/tests/rom_sanity.py" "$ROOT/out/rom.bin"
 
 # 4. Recorrido: B salta, A dispara (Chispa), C elige habilidad, START entra desde el título.
-SCRIPT="${SCRIPT:-60-62:start,shot@105,shot@115,120-125:start,180-320:right,220-235:b,270-272:a,shot@275,shot@370,ram@370,380-405:down,395-396:a,shot@399,420-450:up,430-431:a,shot@434,460-490:right,460-490:up,470-471:a,shot@474,495-500:left,shot@496,505-506:c,shot@520}"
-# 4. Smoke playthrough: snapshot the title, press START, hold RIGHT, snapshot.
+SCRIPT="${SCRIPT:-60-62:start,shot@105,shot@115,120-125:start,160-162:start,233-373:right,273-288:b,323-325:a,shot@328,shot@423,ram@423,433-458:down,448-449:a,shot@452,473-503:up,483-484:a,shot@487,513-543:right,513-543:up,523-524:a,shot@527,548-553:left,shot@549,558-559:c,shot@573}"
+# 4. Smoke playthrough: snapshot the title, press START, skip the prologue (START at 160), hold RIGHT, snapshot.
+#    The prologue skip delays the game by 53 frames.
 #    Tune the frame ranges/buttons to your game's real states. Also dumps work
 #    RAM at the end (inspect with tests/ramsym.py) and prints audio energy at
 #    two checkpoints; add HARNESS_WAV=file.wav to keep what was played.
-"$TMP/harness" "$CORE" "$ROOT/out/rom.bin" 530 \
+"$TMP/harness" "$CORE" "$ROOT/out/rom.bin" 583 \
   "$SCRIPT" \
   "$ART/frame_" | tee "$TMP/harness.out"
 
 # 5. Assert on the dumped frames: lit, colourful, changed over time, and not
 #    SGDK's exception (crash) screen.
 python3 "$ROOT/tests/check_menu.py" "$ART/frame_105.ppm" "$ART/frame_115.ppm"      # título: el fondo del planeta y el menú
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_115.ppm" "$ART/frame_275.ppm"   # sala: camina, salta, dispara
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_275.ppm" "$ART/frame_370.ppm"
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_370.ppm" "$ART/frame_399.ppm"   # agachado y disparo
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_399.ppm" "$ART/frame_434.ppm"   # apunta arriba
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_434.ppm" "$ART/frame_474.ppm"   # corre en diagonal
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_115.ppm" "$ART/frame_328.ppm"   # sala: camina, salta, dispara
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_328.ppm" "$ART/frame_423.ppm"
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_423.ppm" "$ART/frame_452.ppm"   # agachado y disparo
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_452.ppm" "$ART/frame_487.ppm"   # apunta arriba
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_487.ppm" "$ART/frame_527.ppm"   # corre en diagonal
 
 # 5b. (Optional) prove sound actually plays, not just links: assert the energy
 #     printed at a checkpoint after a sound-triggering input is far above a

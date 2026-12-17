@@ -58,6 +58,11 @@ if TOMA == "manos":   # prólogo 3: SERA levanta las manos frente al pecho, palm
                        "pulgar": (45, 10, 8)}
     pose["dedos_D"] = {"indice": (20, 30, 18), "medio": (26, 34, 20), "anular": (34, 40, 24), "menique": (40, 46, 30),
                        "pulgar": (35, 20, 12)}
+# cuadros de la animación del prólogo: DEDOS='{"D": {"indice": [50, 60, 40]}, "I": {...}}' cambia solo esos dedos
+if os.environ.get("DEDOS"):
+    import json
+    for lado, cambios in json.loads(os.environ["DEDOS"]).items():
+        pose["dedos_" + lado] = dict(pose["dedos_" + lado], **{k: tuple(v) for k, v in cambios.items()})
 DETALLE = TOMA in ("dedos", "manos")
 sera, P = sera3d.crear(cs, pose=pose, ojos=bool(OJOS), visor_fuerza=14.0, detalle=DETALLE)
 sera3d.mover(sera, (0, 0, PED_H))
