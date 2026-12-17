@@ -82,7 +82,7 @@ POSE_DORMIDA = {"cabeza": (26, -6, 5), "torso": 4,
 
 
 def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, visor_fuerza=12.0, nombre="sera",
-          detalle=False):
+          detalle=False, color_ojos=None):
     """detalle=True: manos con dedos articulados (mano3d.py) para primeros planos; la pose puede llevar
     "dedos_I"/"dedos_D" (curva de cada dedo, ver mano3d) y "giro_I"/"giro_D" (giro de la mano sobre el antebrazo)."""
     pose = dict(POSE_PIE, **(pose or {}))
@@ -90,7 +90,7 @@ def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, vis
                        rough=0.42, escala=0.5, paneles=0.0)
     m_n = bl.mat_simple(nombre + "_negro", (0.018, 0.018, 0.02), rough=0.38, metal=0.2, coat=0.3)
     m_g = bl.mat_simple(nombre + "_gris", (0.08, 0.085, 0.09), rough=0.5, metal=0.4)
-    cian = CIAN if ojos else (0.01, 0.03, 0.04)
+    cian = (color_ojos or CIAN) if ojos else (0.01, 0.03, 0.04)
     m_v = bl.mat_simple(nombre + "_visor", cian if ojos else (0.01, 0.02, 0.025), rough=0.08, coat=1.0,
                         emis=cian if ojos else None, fuerza=visor_fuerza if ojos else 0.0)
     m_gr = bl.mat_simple(nombre + "_grafito", (0.045, 0.047, 0.052), rough=0.32, metal=0.55, coat=0.4)

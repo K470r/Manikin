@@ -219,7 +219,7 @@ v.data.materials.append(mv)
 
 if TOMA == "dedos":    # primer plano bajo de la mano derecha; atrás, desenfocado, el aro del pedestal y la tienda
     MIRA = P["muneca1"] + Vector((0.0, 0.0, -0.1))
-    CAM = MIRA + Vector((0.16, -0.42, -0.03))
+    CAM = MIRA + Vector((0.3, -0.34, -0.05))
     bl.camara(tuple(CAM), comun.mirar(CAM, MIRA + Vector((-0.02, 0, 0.0))), lente=48)
     esc.camera.data.dof.use_dof = True
     esc.camera.data.dof.focus_distance = (CAM - MIRA).length
