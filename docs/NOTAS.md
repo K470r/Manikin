@@ -411,3 +411,14 @@ cian de las hojas de Edwin.
 - Un aro de ojo más ancho y más adelantado que el ojo lo tapa: la cuenca va detrás (esc y 0.3).
 - El saco grande se veía en bloques con plano A 515: se pasó presupuesto de B a A (B 340, A 575). `reducir_rgb`
   (promediar grupos) queda apagado: emborrona el saco.
+
+## Leviatán Vial con los dibujos de Edwin (17 dic)
+- Mismo método que la Matriarca y el jefe del centro (`tools/jefes/jefe_planos.py leviatan`).
+- El cielo sacaba manchas naranja y granate: venían de las paletas del fondo (432, 321, 211, 653) y de que el
+  fondo podía tomar la paleta del jefe. Arreglo: paletas del fondo a mano en grises neutros (R≥G≥B, sin rosado),
+  `solo_fondo` (el plano A solo usa PAL0 y PAL3), `desat` 0.25 y 332 en vez de tonos de óxido.
+- El humo sobre el coloso entraba al jefe: se saca con el polígono `fuera`.
+- Las grúas como sprites salían con tablero de ajedrez con 90 tiles: se quedan en el plano B y solo el brazo
+  excavadora es sprite (120 de presupuesto, usa 96).
+- Cuerpo: `motas_b=1` (limpia píxeles sueltos sin lavar el detalle) y acentos verde oliva y amarillo para el
+  blindaje y la excavadora. 1128 de 1147 tiles.

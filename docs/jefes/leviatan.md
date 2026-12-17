@@ -107,3 +107,14 @@ Debe parecerse a la sala de la ciudad del mapa, con humo y nubes en scroll.
 - Imágenes: docs/img/jefe_leviatan_ciudad.png y jefe_leviatan_ciudad_detalle.png.
   Script: tools/jefes/leviatan_ciudad_fija.py (usa /tmp/z2capas.pkl de tools/realista/muestra.py, o lo
   vuelve a calcular).
+
+## Imagen fija, cuarta versión: con los dibujos de Edwin (17 dic, para aprobar)
+- Edwin redibujó la ciudad destruida (plano A) y el coloso de chatarra con cabeza de tanque (plano B); están en
+  art/edwin/leviatan_ciudad.png y art/edwin/leviatan_coloso.png.
+- Igual que la Matriarca y el jefe del centro: plano A (ciudad) con prioridad baja, plano B (coloso) con
+  prioridad alta, y lo que se mueve como sprite. Solo el brazo excavadora es sprite (12 de 32x32, máximo 9 por
+  línea con SERA, anclado 168 píxeles dentro del cuerpo). Las grúas y la garra derecha quedan en el plano B; como
+  sprites salían con basura de tablero de ajedrez y no alcanzaban los tiles.
+- Medido: plano A 530 tiles, plano B 430, brazo 96, SERA 72 = 1128 de 1147.
+- Imágenes: docs/img/jefe_leviatan_edwin.png, _planos, _armado, _detalle y _vs_referencia.
+  Script: `python3 tools/jefes/jefe_planos.py leviatan art/edwin/leviatan_ciudad.png art/edwin/leviatan_coloso.png SALIDA.png`.

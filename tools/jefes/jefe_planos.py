@@ -61,9 +61,13 @@ JEFES = {
         roca=[],
         detalle=(8, 168, 96, 336), armado=(10, 210, 100, 320)),
     "leviatan": dict(
-        esc=0.235, cx=58, cy=12, pres_a=600, pres_b=350, pres_p=120, filtro="box", un_cuerpo=True, sera_x=10, suelo=200, apunta=135,
+        esc=0.235, cx=58, cy=12, pres_a=560, pres_b=430, pres_p=120, filtro="box", red_a="rgb", motas_a=1, solo_fondo=True, desat=0.25, motas_b=1,
+        un_cuerpo=True, motas=1, sera_x=10, suelo=200, apunta=135,
+        pal_a=["000 111 221 222 332 333 443 444 554 555 665 666 776 777 112",      # cielo, humo y concreto tibio, óxido
+               "000 111 112 222 223 333 334 444 555 666 777 332 520 730 752"],     # asfalto, acero y el fuego
         grises=[(0.14, 0.14, 0.14), (0.34, 0.34, 0.34), (0.58, 0.58, 0.57), (0.82, 0.82, 0.8)],
-        acentos=[(1.0, 0.3, 0.1), (0.62, 0.1, 0.05), (0.95, 0.72, 0.2), (1.0, 0.92, 0.55)],
+        acentos=[(1.0, 0.3, 0.1), (0.62, 0.1, 0.05), (0.95, 0.72, 0.2), (1.0, 0.92, 0.55), (0.3, 0.34, 0.18),
+                 (0.45, 0.48, 0.28)],     # brasas, faros, la excavadora amarilla y el blindaje verde oliva
         sprites={   # el brazo de excavadora desde el codo
             "brazo_excavadora": [(455, 468), (472, 520), (472, 600), (400, 645), (330, 700), (255, 748), (165, 748),
                                  (85, 722), (30, 680), (30, 575), (90, 518), (150, 480), (260, 466)],
@@ -255,7 +259,7 @@ def main():
     # ---- plano B: la criatura, prioridad alta
     i_b, _ = R.convertir(rgb, [PJ], 999, alfa=a_c, base=0.03)
     i_b = np.where(a_c & (i_b > 0), i_b + 16, 0).astype(np.uint8)
-    if J.get("motas_b"): i_b = sin_motas(i_b, J["motas_b"])
+    if ent("MOTAS_B", J.get("motas_b", 0)): i_b = sin_motas(i_b, ent("MOTAS_B", J.get("motas_b", 0)))
     # ---- plano A: la caverna, prioridad baja; los tiles tapados enteros por la criatura se quedan vacíos
     i_a, _ = R.convertir(cav, [P0, P3], 999, base=float(os.environ.get("TRAMA_A", "0.0")))
     i_a = np.where(i_a >= 16, i_a + 32, i_a).astype(np.uint8)
@@ -263,7 +267,10 @@ def main():
     lleno = (i_b % 16 != 0).reshape(H // 8, 8, W // 8, 8).all((1, 3))
     i_a[np.kron(lleno, np.ones((8, 8), bool))] = 0
     if os.environ.get("RED_A", J.get("red_a", "")) == "rgb":    # junta tiles por su imagen y los redibuja: menos escalones
-        i_a, n_a = conv.reducir_rgb(i_a, cav, pals, PRES_A, quietos=lleno, fuerza=0.0)
+        # pals_a: con "solo_fondo" el fondo no toma la paleta del jefe (los tiles del cielo salían oliva y óxido)
+        lejos = np.full((15, 3), 9.0)
+        pals_a = [P0, lejos, lejos, P3] if J.get("solo_fondo") else pals
+        i_a, n_a = conv.reducir_rgb(i_a, cav, pals_a, PRES_A, quietos=lleno, fuerza=0.0)
     else:
         i_a, n_a = conv.reducir(i_a, pals, PRES_A)
     i_b, n_b = reducir_hasta(i_b, pals, PRES_B)
