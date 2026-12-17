@@ -70,7 +70,8 @@ def cargar(nom):
     rgb = preparar(nitidez(np.clip(rgb, 0, 1), 0.6), exp=1.2, gamma=0.95, sat=1.15)
     # mediana 3x3: quita el granito de las texturas sin comerse los bordes (el sprite chico se ve limpio)
     from PIL import ImageFilter
-    rgb = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))) / 255.0
+    if os.environ.get("MEDIANA", "0") == "1":
+        rgb = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))) / 255.0
     m = al > 0.45
     ys, xs = np.nonzero(m)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -109,6 +110,7 @@ for n in datos:
     for y, x in comps[0]: cuerpo[y, x] = True
     resto = M & ~cuerpo
     grandes = [c for c in comps[1:] if len(c) >= 6]       # esporas de verdad; lo demás era ruido del borde
+    if n != "vaina": grandes = []                        # el cable que muerde el roedor es del escenario, no del sprite
     sueltos = np.zeros_like(M)
     for c in grandes:
         for y, x in c: sueltos[y, x] = True
@@ -130,6 +132,11 @@ for n, (big, R, M) in datos.items():
     i, _ = conv.plano_multi(R, [pal], 999, 0.0, alfa=mm.astype(float))
     if n != "maniqui":
         i = sin_motas(i, 2)
+        # luz de contorno: el borde de arriba y de atrás sube dos tonos en la rampa de quitina (2..7), así la
+        # forma se lee aunque el sprite sea chico
+        arriba = M & ~np.roll(M, 1, 0); izq = M & ~np.roll(M, 1, 1)
+        quit = (i >= 2) & (i <= 6)
+        i = np.where((arriba | izq) & quit, np.minimum(i + 2, 7), i)
         i = np.where(crecer(M) & ~mm, CONTORNO, i)      # contorno negro de un píxel alrededor del cuerpo
     sprites[n] = i
     datos[n] = (big, R, crecer(M) if n != "maniqui" else M)

@@ -442,3 +442,12 @@ cian de las hojas de Edwin.
   secretos, pedestales de recarga y mapa), con lo que Edwin pasó a la tarea a las 14:33.
 - Imagen fija de los 5 enemigos en docs/img/enemigos_nivel1.png; detalle en docs/enemigos/nivel1.md.
   Scripts en tools/enemigos/. Esperando la aprobación de Edwin; no se anima nada antes.
+
+### Enemigos del nivel 1, segunda versión (17 dic, 15:10)
+- Edwin rechazó la primera ("bolitas de plastilina"). Bichos rehechos en `tools/enemigos/blender_bichos.py` con
+  quitina oscura con relieve, espinas, garras y cuchillas; maniquí poseído = sprite de SERA con carcasa morada oscura.
+- Lo que hizo falta para que el sprite chico no se vea plano: albedo casi negro + barniz y contraluz fuerte, bajar los
+  bichos a 53 px/m (no 40), sin filtro de mediana (borraba los anillos), paleta PAL1 a mano con rampa morada fría y luz
+  de contorno de dos tonos en el borde de arriba y de atrás.
+- Tamaños: rastreador 72x56, roedor 72x40, maniquí 40x64, vaina 48x56, soldado 64x88; unos 188 tiles con el haz.
+- Historia y lore pasados a la rama principal (claude/project-thread-spojz8) con el sí de Edwin (15:00).
