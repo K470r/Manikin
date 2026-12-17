@@ -51,3 +51,14 @@ un juego de tiles que se cambia al abrirse el blindaje.
 - **Silo y camino alternativo.** El mapa ya tiene el "silo de misiles, base → cuevas (Salto sierra corta la reja)".
   Encaja: después del jefe, el fondo del silo queda inundado y con una reja que se corta con el Salto sierra (se gana
   en la selva), así el jugador vuelve más tarde por ese atajo.
+
+## Imagen fija realista (17 dic)
+
+- Escena 3D: `tools/jefes/blender_silo_real.py /tmp/silo_r 64 2` (capas cuerpo, torretas y solo_jefe).
+- Conversión: `tools/jefes/silo_fija.py /tmp/silo_r salida.png`.
+- Plano B: el plano B aprobado de la base militar (cuadro 0, fila 32, columna 130) con nubes, hangares y humo, un poco más oscuro, con la sombra suave del jefe. PAL0 entera para la base.
+- Plano A: el silo en PAL3 (grises, amarillo de franjas, naranja de lámparas) y el torso con la cúpula de radar en PAL1, con contorno oscuro de 1 px y luz de borde fría arriba a la izquierda (relámpago) y cálida a la derecha.
+- El render sale tibio por el óxido: el conversor devuelve el blindaje a gris frío y deja solo las luces rojas, el ojo y las franjas con color.
+- Tiles: plano B 300, plano A 573, torretas 121 (sprites), SERA 72, lluvia 48 = 1114 de 1147.
+- Imagen: `docs/img/jefe_silo_realista.png` y `_detalle.png`.
+- Al animar: las torretas son sprites (sus cuellos y cabezas cargan tiles por cuadro con DMA); el torso y la cúpula quedan quietos en el plano A.

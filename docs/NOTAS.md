@@ -348,3 +348,6 @@ cian de las hojas de Edwin.
   `tools/jefes/leviatan_ciudad_fija.py`. Lección: las paletas del fondo calculadas junto con la autopista gris
   ensuciaban el cielo de rojo pardo; mejor una paleta entera para la ciudad y otra de grises para la autopista.
   1143 de 1147 tiles; las garras por DMA al animar.
+
+## Silo-Hidra, imagen fija realista (17 dic)
+- 1114/1147 tiles con lluvia (48) y SERA (72). El render de Blender sale rojizo: `silo_fija.py` enfría el blindaje (DESAT 0.45, TINTE 0.9,1.0,1.04) sin tocar luces rojas ni franjas amarillas, y pinta el ojo-radar rojo con centro claro.
