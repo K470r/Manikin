@@ -341,3 +341,10 @@ cian de las hojas de Edwin.
 - En Cycles un volumen (humo, bruma) no se tapa con holdout: va en una colección aparte y se excluye de las capas
   del jefe.
 
+
+### Leviatán Vial, fondo lejano de la ciudad (17 dic)
+- Edwin aprobó el jefe del centro comercial en estilo realista y, del Leviatán, la plataforma y la forma del jefe.
+  El fondo lejano ahora es el plano B aprobado de la ciudad (nubes en tres franjas, humo, edificios en llamas):
+  `tools/jefes/leviatan_ciudad_fija.py`. Lección: las paletas del fondo calculadas junto con la autopista gris
+  ensuciaban el cielo de rojo pardo; mejor una paleta entera para la ciudad y otra de grises para la autopista.
+  1143 de 1147 tiles; las garras por DMA al animar.

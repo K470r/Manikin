@@ -67,7 +67,7 @@ sprites o tiles que cambian.
 - Nota técnica: `bl.CAJA_APLICA = True` pone la medida de cada caja en la malla, así las texturas quedan en metros
   y no estiradas como cartón.
 
-## Imagen fija, segunda versión (17 dic, para aprobar)
+## Imagen fija, segunda versión (17 dic: Edwin aprobó la plataforma y la forma del jefe; el fondo lejano no)
 
 Qué cambió para que se lea como convoy, grúas y tanques fusionados:
 
@@ -87,3 +87,23 @@ Qué cambió para que se lea como convoy, grúas y tanques fusionados:
 - Imágenes: docs/img/jefe_leviatan_realista.png, jefe_leviatan_realista_detalle.png y el render
   jefe_leviatan_render_v2.png. Scripts: tools/jefes/blender_leviatan.py y leviatan_realista_fija.py.
 
+
+## Imagen fija, tercera versión: fondo lejano de la ciudad (17 dic, para aprobar)
+
+Edwin (03:55): aprueba la plataforma donde está SERA y la forma del jefe; el fondo lejano detrás de la cabeza no.
+Debe parecerse a la sala de la ciudad del mapa, con humo y nubes en scroll.
+
+- Plano B: el plano B aprobado de la ciudad (`zona_ciudad.fondo_b_capas`, cuadro 0), filas 16–240 y columnas
+  60–380: las tres franjas de nubes, la bruma, los edificios con ventanas encendidas, la torre en llamas a la
+  derecha de la cabeza y las columnas de humo. Algo más oscuro (valor 0,86) y con una sombra suave alrededor del
+  jefe para que se lea delante; el color de atardecer no cambia.
+- Paletas: PAL0 = la ciudad (15 colores); PAL1 = el jefe (igual que la versión 2); PAL3 = los grises de la
+  autopista aprobada (también le sirven al humo). El jefe y la autopista no cambiaron.
+- Scroll, cuando se anime: las nubes quedan arriba (filas 0–42 de la pantalla) con las tres velocidades de la
+  zona de la ciudad; el humo, en sus rectángulos por DMA como en la zona. La franja de nubes completa (512 px, para
+  que dé la vuelta) son 202 tiles contra 175 visibles: unos 27 tiles más que esta imagen.
+- Medido: plano B 330 tiles, plano A (jefe y autopista) 597, garras 144, SERA 72 = 1143 de 1147. Con las nubes
+  completas se pasa; al animar, las garras cargan sus tiles por DMA cuadro a cuadro y eso deja espacio.
+- Imágenes: docs/img/jefe_leviatan_ciudad.png y jefe_leviatan_ciudad_detalle.png.
+  Script: tools/jefes/leviatan_ciudad_fija.py (usa /tmp/z2capas.pkl de tools/realista/muestra.py, o lo
+  vuelve a calcular).
