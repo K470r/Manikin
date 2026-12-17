@@ -358,6 +358,18 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
   (Guardia I: propuesta de anclarse agachada, porque la Guardia es pasiva), piso en llamas (Doble salto, rebote y
   Desacople para soltar los seguros y dejarle caer las compuertas). Va al final de la base, cuando ya se tienen las
   tres mejoras de la zona. Detalle en [jefes/silo_hidra.md](jefes/silo_hidra.md).
+- **Jefe de la zona 4 (idea de Edwin, 17 dic):** El Devorador de Esporas (o Behemoth Fúngico), reemplaza al
+  Sembrador. Bestia reptil-fúngica de cuatro patas con musgo bioluminiscente, placas óseas, sacos de esporas y
+  mandíbulas triples, en un claro hundido junto a la grieta. Su vapor de esporas es lo que mutó la selva (Edwin).
+  Tres fases: medio enterrado (espinas como plataformas, Doble salto, rebote y Granizo a la garganta), se levanta a
+  dos pantallas de alto (ácido y esporas, Salto sierra a lianas y bulbos), embestida (Barrida; la Guardia I va
+  siempre puesta y aguanta las ondas). Da la Esfera como cápsula orgánica. Detalle en [jefes/devorador.md](jefes/devorador.md).
+- **Jefe de la zona 5 (idea de Edwin, 17 dic):** La Matriarca Basalto (o Gorgona Cristalina), insectoide de obsidiana
+  incrustada en la bóveda de una cámara de dos pisos, con ojos ámbar, pinzas excavadoras y abdomen de magma y cuarzo.
+  Tres fases: desde el techo (rebote, Doble salto y Lanza a los cristales), derrumbe y túneles (Esfera; Guardia II
+  siempre puesta contra el rugido), furia magmática (Salto sierra, Lanza y Granizo al corazón) y huida a las Cuevas
+  inundadas. Pide la Lanza y la Guardia II antes de la cámara. [propuesta] Da una Celda y un fragmento de código.
+  Detalle en [jefes/matriarca.md](jefes/matriarca.md).
 
 ## Sprite de SERA y sus mejoras (regla de Edwin, 17 dic)
 

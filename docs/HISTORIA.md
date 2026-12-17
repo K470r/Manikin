@@ -71,6 +71,9 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
 - **Lo que piensa la IA:** "Los mapas dicen que aquí había una reserva de árboles jóvenes. Esto es otra cosa. El
   calor y la radiación del rayo perforador hicieron crecer la selva en una sola noche, y algo la está alimentando
   desde abajo. La grieta está en el centro: la selva la esconde."
+- **Por qué está mutada (Edwin, 17 dic):** el vapor de esporas que suelta el Devorador desde el claro de la grieta es
+  lo que deformó el bosque: árboles retorcidos, hongos gigantes, lianas gruesas y una niebla verde que se espesa
+  cuanto más cerca está su guarida.
 - **Qué hace y qué consigue:** Sale de los túneles a un bosque que crece a la vista: troncos que se doblan sobre el
   camino, raíces que levantan el asfalto de la vieja carretera forestal y lianas por las que corre la corriente de la
   nave. Los invasores mandaron sembradores, unidades que plantan esporas alienígenas para cubrir la grieta y ahogar
@@ -84,10 +87,11 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
     3. *El aserradero.* Un aserradero a medio tragar por las raíces. De una cosechadora forestal SERA saca las
        cuchillas que le dan filo al giro: el **Salto sierra**, que corta las lianas y los capullos de espora que
        cierran el camino.
-    4. *El sembrador.* En el claro de la grieta, un sembrador gigante (el jefe de la zona) protege el pozo de raíces.
-       Al caer, suelta el núcleo que usaba para rodar por las raíces: SERA lo asimila y gana la **Esfera**.
+    4. *El Devorador de Esporas.* En el claro hundido junto a la grieta, una bestia reptil y fúngica (el jefe de la
+       zona, idea de Edwin del 17 dic que reemplaza al sembrador) protege el pozo de raíces. Al caer, suelta una
+       cápsula orgánica y glandular: SERA la asimila y gana la **Esfera**.
   - **Mejoras: Cable de datos, Salto sierra y Esfera.**
-- **Justificación para ir al Nivel 5:** Con la Esfera, SERA entra al sumidero entre las raíces del sembrador, el
+- **Justificación para ir al Nivel 5:** Con la Esfera, SERA entra al sumidero entre las raíces del claro del Devorador, el
   único camino que la selva dejó abierto hacia la grieta.
 
 ## Nivel 5: Cuevas (Infiltración en la Grieta)
@@ -97,7 +101,11 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
 - **Qué hace y qué consigue:** Desciende por las cavernas naturales fracturadas por el impacto del rayo perforador.
   Aquí enfrenta fauna subterránea mutada por la radiación de la nave y exploradores alienígenas que vigilan el
   perímetro del túnel. **Mejoras: Lanza (rayo cargado) y Guardia II.**
-- **Justificación para ir al Nivel 6:** El túnel principal está bloqueado por un derrumbe de roca fundida imposible de
+  - **Jefe (idea de Edwin, 17 dic):** en una cámara abisal de dos pisos, la Matriarca Basalto, criatura de obsidiana,
+    magma y cristal que despertó con la perforación, cuelga de la bóveda. Al caer suelta su corazón cristalino
+    [propuesta: una Celda y un fragmento de código] y su derrumbe final tapa el túnel principal. Detalle en
+    [jefes/matriarca.md](jefes/matriarca.md).
+- **Justificación para ir al Nivel 6:** El derrumbe de la Matriarca deja el túnel principal bloqueado con roca fundida imposible de
   cruzar. Sus sensores detectan una ruta alterna a través de los acuíferos subterráneos profundos que fueron desviados
   por la perforación.
 
