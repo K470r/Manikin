@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Matriarca Basalto con el arte de Edwin (17 dic): su caverna en el plano A y su criatura en el plano B.
+"""Jefes con el arte de Edwin (17 dic): su fondo en el plano A y su jefe en el plano B.
+
+Primero la Matriarca Basalto (caverna y criatura); después el androide del centro comercial (atrio y androide).
 
 Edwin mandó dos imágenes suyas: la caverna en pixel art ("la podemos precalcular sin necesidad que sea realista") y
 la criatura aislada sobre negro, y pidió el reparto: "ese fondo sería el plane A, el bicho alienigena ... podría ser
@@ -16,7 +18,7 @@ raptora de adelante. Regla de armado de Edwin: cada sprite se lleva una franja d
 su unión (el hombro), así al moverse unos píxeles nunca se abre un hueco.
 
 Paletas: PAL0 y PAL3 la caverna (cada tile elige), PAL1 la criatura y sus patas, PAL2 SERA.
-Uso: python3 tools/jefes/matriarca_planos.py CAVERNA.png CRIATURA.png SALIDA.png
+Uso: python3 tools/jefes/jefe_planos.py NOMBRE FONDO.png JEFE.png SALIDA.png   (NOMBRE: matriarca o centro)
 """
 import os, sys, numpy as np
 from PIL import Image, ImageDraw
@@ -27,24 +29,47 @@ from estrella2_fija import conv, sera, sera3d, nitidez, W, H
 import realista_fija as R
 
 ent = lambda k, v: int(os.environ.get(k, v))
-PRES_A, PRES_B, PRES_P = ent("PRES_A", "650"), ent("PRES_B", "400"), ent("PRES_P", "110")
-ESC = float(os.environ.get("ESC", "0.235"))       # escala de la criatura (su imagen a la pantalla)
-CX, CY = ent("CX", "66"), ent("CY", "0")          # dónde cae la esquina de arriba a la izquierda de su recorte
 ANCLA = 4
-# patas que se mueven, en coordenadas de la imagen de Edwin (1188x832)
-PATAS = {
-    "garfios_izq": [(222, 215), (345, 215), (398, 235), (395, 262), (362, 275), (330, 300), (285, 360), (262, 500), (222, 500)],
-    "raptora": [(560, 405), (640, 395), (676, 400), (674, 442), (640, 482), (590, 522), (540, 557), (470, 577), (416, 584),
-                (412, 560), (470, 535), (520, 503), (545, 470), (552, 430)],
+# Por jefe: escala y esquina del recorte del jefe, presupuestos de tiles, partes que se mueven (sprites, en
+# coordenadas de la imagen de Edwin), roca de adelante que tapa al jefe (en la pantalla), piso de SERA y recortes.
+JEFES = {
+    "matriarca": dict(
+        esc=0.235, cx=66, cy=0, pres_a=650, pres_b=400, pres_p=110, sera_x=16, suelo=152, apunta=135,
+        grises=[(0.12, 0.12, 0.14), (0.26, 0.26, 0.3), (0.42, 0.43, 0.48), (0.62, 0.63, 0.68)],
+        acentos=[(1.0, 0.86, 0.43), (1.0, 0.57, 0.0), (0.86, 0.29, 0.0), (0.5, 0.12, 0.0)],
+        sprites={   # la pata de garfios a la izquierda de la cabeza y la pata raptora de adelante
+            "garfios_izq": [(222, 215), (345, 215), (398, 235), (395, 262), (362, 275), (330, 300), (285, 360), (262, 500), (222, 500)],
+            "raptora": [(560, 405), (640, 395), (676, 400), (674, 442), (640, 482), (590, 522), (540, 557), (470, 577),
+                        (416, 584), (412, 560), (470, 535), (520, 503), (545, 470), (552, 430)]},
+        roca=[   # cornisas escalonadas y piso de su caverna
+            [(0, 104), (72, 104), (75, 114), (62, 133), (70, 150), (104, 151), (113, 171), (84, 179), (84, 224), (0, 224)],
+            [(320, 85), (252, 87), (249, 100), (262, 122), (268, 140), (216, 145), (211, 162), (236, 180), (240, 224), (320, 224)],
+            [(80, 177), (120, 173), (160, 171), (205, 172), (243, 177), (250, 224), (80, 224)]],
+        detalle=(16, 176, 60, 300), armado=(20, 150, 60, 210)),
+    "centro": dict(
+        esc=0.25, cx=112, cy=18, pres_a=660, pres_b=330, pres_p=80, filtro="box", comun=6, croma=1, suave=0.8, un_cuerpo=True, sera_x=22, suelo=212, apunta=135,
+        grises=[(0.14, 0.14, 0.15), (0.3, 0.3, 0.32), (0.5, 0.5, 0.52), (0.72, 0.71, 0.7), (0.9, 0.89, 0.86)],
+        acentos=[(1.0, 0.14, 0.1), (0.55, 0.3, 0.18), (0.6, 0.85, 1.0)],
+        sprites={   # los dos antebrazos con sus manos: se mueven desde el codo
+            "brazo_izq": [(565, 395), (585, 428), (545, 440), (500, 480), (470, 515), (470, 655), (338, 655), (338, 560),
+                          (380, 520), (410, 470), (450, 430), (510, 395)],
+            "brazo_der": [(960, 272), (1010, 258), (1062, 300), (1078, 350), (1062, 420), (1092, 470), (1090, 655),
+                          (922, 655), (922, 520), (958, 450), (955, 380), (945, 320)]},
+        roca=[],
+        detalle=(8, 168, 96, 336), armado=(10, 210, 100, 320)),
 }
-# roca de adelante de la caverna (en píxeles de pantalla): cornisas escalonadas y piso; tapa a la criatura
-ROCA = [
-    [(0, 104), (72, 104), (75, 114), (62, 133), (70, 150), (104, 151), (113, 171), (84, 179), (84, 224), (0, 224)],
-    [(320, 85), (252, 87), (249, 100), (262, 122), (268, 140), (216, 145), (211, 162), (236, 180), (240, 224), (320, 224)],
-    [(80, 177), (120, 173), (160, 171), (205, 172), (243, 177), (250, 224), (80, 224)],
-]
-SUELO_SERA = 152      # fila de la cara de arriba del escalón bajo de la izquierda
+J = None
 
+
+
+def reducir_hasta(idx, pals, meta):
+    """conv.reducir devuelve más tiles que el presupuesto cuando hay huecos (cada borde de recorte queda distinto).
+    Se baja el presupuesto interno hasta que la cuenta real quepa en la meta."""
+    pres = meta
+    while True:
+        r, n = conv.reducir(idx, pals, pres)
+        if n <= meta or pres <= 8: return r, n
+        pres = max(8, pres - max(1, (n - meta) // 2))
 
 def dilatar(m, r):
     g = m.copy()
@@ -56,6 +81,26 @@ def dilatar(m, r):
 
 def erosionar(m, r):
     return ~dilatar(~m, r)
+
+
+def componentes(m):
+    """Listas de píxeles (y, x) de cada pieza conectada (8 vecinos)."""
+    visto = np.zeros_like(m)
+    h, w = m.shape
+    out = []
+    for y0, x0 in zip(*np.nonzero(m)):
+        if visto[y0, x0]: continue
+        pila, comp = [(y0, x0)], []
+        visto[y0, x0] = True
+        while pila:
+            y, x = pila.pop(); comp.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    v, u = y + dy, x + dx
+                    if 0 <= v < h and 0 <= u < w and m[v, u] and not visto[v, u]:
+                        visto[v, u] = True; pila.append((v, u))
+        out.append(comp)
+    return out
 
 
 def sin_sueltos(m, minimo=24):
@@ -95,13 +140,21 @@ def a_pantalla(img, x0, y0):
 
 
 def main():
-    f_cav, f_cri, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    global J
+    J = JEFES[sys.argv[1]]
+    f_cav, f_cri, out = sys.argv[2], sys.argv[3], sys.argv[4]
+    PRES_A, PRES_B, PRES_P = ent("PRES_A", J["pres_a"]), ent("PRES_B", J["pres_b"]), ent("PRES_P", J["pres_p"])
+    ESC = float(os.environ.get("ESC", J["esc"]))
+    CX, CY = ent("CX", J["cx"]), ent("CY", J["cy"])
     # ---- caverna (plano A): su pixel art bajado a 320x224 por promedio (la trama de su dibujo queda como tono)
-    filtro = {"box": Image.BOX, "near": Image.NEAREST, "lanczos": Image.LANCZOS}[os.environ.get("FILTRO", "near")]
+    filtro = {"box": Image.BOX, "near": Image.NEAREST, "lanczos": Image.LANCZOS}[os.environ.get("FILTRO", J.get("filtro", "near"))]
     cav = np.asarray(Image.open(f_cav).convert("RGB").resize((W, H), filtro)).astype(float) / 255
     cav = np.clip((cav - 0.01) * 1.08, 0, 1)
+    suave = float(os.environ.get("SUAVE", J.get("suave", 0)))
+    if suave:       # un fondo muy cargado de detalle se suaviza un poco: menos motas y los tiles se juntan mejor
+        cav = np.stack([R.desenfocar(cav[..., k], suave) for k in range(3)], -1) * 0.6 + cav * 0.4
     roca = np.zeros((H, W), bool)
-    for p in ROCA: roca |= poligono((H, W), p)
+    for p in J["roca"]: roca |= poligono((H, W), p)
 
     # ---- criatura (plano B): silueta sobre el negro, recortada y escalada
     cri0 = np.asarray(Image.open(f_cri).convert("RGB")).astype(float) / 255
@@ -119,7 +172,7 @@ def main():
     rgb = np.clip(rgb, 0, 1)
     rgb = nitidez(rgb, float(os.environ.get("NIT", "0.7")))     # los cantos de las placas se ablandan al bajar
     patas = {}
-    for k, pts in PATAS.items():
+    for k, pts in J["sprites"].items():
         m = poligono(cri0.shape[:2], pts) & a0
         patas[k] = a_pantalla(bajar(np.repeat(m[..., None].astype(float), 3, -1))[..., 0] > 0.5, CX, CY)
     rgb = a_pantalla(rgb, CX, CY)
@@ -133,12 +186,26 @@ def main():
     # la roca de adelante tapa a la criatura y a sus patas (a píxel); fuera los pedacitos sueltos
     a_c = sin_sueltos(a_c & ~roca)
     a_ps = sin_sueltos(a_ps & ~roca)
+    if J.get("un_cuerpo"):   # el plano B queda en una sola pieza: lo que cuelga de un brazo se va con su sprite
+        for comp in sorted(componentes(a_c), key=len)[:-1]:
+            pieza = np.zeros_like(a_c)
+            pieza[tuple(np.array(comp).T)] = True
+            if (dilatar(pieza, 1) & a_ps).any(): a_ps |= pieza
+            a_c &= ~pieza
+        # y cada brazo es una sola pieza: lo suelto que toca el cuerpo pasa al plano B, lo demás se quita
+        for m in patas.values():
+            mb = a_ps & dilatar(m, ANCLA + 1)
+            for comp in sorted(componentes(mb), key=len)[:-1]:
+                pieza = np.zeros_like(a_c)
+                pieza[tuple(np.array(comp).T)] = True
+                if (dilatar(pieza, 1) & a_c).any(): a_c |= pieza
+                a_ps &= ~pieza
 
     # ---- paletas
-    P0, P3 = conv.paletas_conjuntas([(cav, None)], n=2, k=15, comun=4)
+    P0, P3 = conv.paletas_conjuntas([(cav, None)], n=2, k=15, comun=ent("COMUN", J.get("comun", 4)),
+                                    croma=bool(ent("CROMA", J.get("croma", 0))))
     # negro, la rampa de grises fríos de la obsidiana (sus placas) y la del magma y el ámbar
-    fijos = [(0, 0, 0), (0.12, 0.12, 0.14), (0.26, 0.26, 0.3), (0.42, 0.43, 0.48), (0.62, 0.63, 0.68),
-             (1.0, 0.86, 0.43), (1.0, 0.57, 0.0), (0.86, 0.29, 0.0), (0.5, 0.12, 0.0)]
+    fijos = [(0, 0, 0)] + J["grises"] + J["acentos"]
     PJ = conv.paleta(rgb[a_c | a_ps], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos], seed=4)
     pals = [P0, PJ, np.zeros((15, 3)), P3]
 
@@ -151,14 +218,19 @@ def main():
     lleno = (i_b % 16 != 0).reshape(H // 8, 8, W // 8, 8).all((1, 3))
     i_a[np.kron(lleno, np.ones((8, 8), bool))] = 0
     i_a, n_a = conv.reducir(i_a, pals, PRES_A)
-    i_b, n_b = conv.reducir(i_b, pals, PRES_B)
+    i_b, n_b = reducir_hasta(i_b, pals, PRES_B)
+    if J.get("un_cuerpo"):   # juntar tiles puede dejar un píxel aislado: fuera también
+        i_b = np.where(sin_sueltos(i_b % 16 != 0), i_b, 0).astype(np.uint8)
     # ---- sprites de las patas: contorno oscuro solo hacia afuera
     pz = rgb.copy()
     anillo = R.anillo(a_ps) & ~a_c & ~roca
     pz[anillo] = 0
     i_p, _ = R.convertir(pz, [PJ], 999, alfa=a_ps | anillo, base=0.03)
     i_p = np.where((a_ps | anillo) & (i_p > 0), i_p + 16, 0).astype(np.uint8)
-    i_p, n_p = conv.reducir(i_p, pals, PRES_P)
+    i_p, n_p = reducir_hasta(i_p, pals, PRES_P)
+    if J.get("un_cuerpo"):
+        i_p = np.where(sin_sueltos(i_p % 16 != 0), i_p, 0).astype(np.uint8)
+        if os.environ.get("DEPURA"): print("piezas sprites", sorted(len(c) for c in componentes(i_p % 16 != 0)))
 
     def componer(ip, dx=0, dy=0):
         s = conv.a_rgb(i_a, pals)
@@ -168,11 +240,11 @@ def main():
     scr = componer(i_p)
 
     # ---- SERA en el escalón bajo de la izquierda, apuntando arriba a la cabeza
-    spr = sera3d.dibujar(sera.apunta(ent("APUNTA", "135"))(0))
+    spr = sera3d.dibujar(sera.apunta(ent("APUNTA", J["apunta"]))(0))
     lut = np.array(sera.PAL_A, float) / 255.0
     img, msk = lut[spr], (spr > 0)
     hs, ws = msk.shape
-    x0, y0 = ent("SERA_X", "16"), SUELO_SERA - hs + 2
+    x0, y0 = ent("SERA_X", J["sera_x"]), J["suelo"] - hs + 2
     sub = scr[y0:y0 + hs, x0:x0 + ws]
     scr[y0:y0 + hs, x0:x0 + ws] = np.where(msk[:hs, :sub.shape[1], None], img[:, :sub.shape[1]], sub)
     scr = conv.ajustar(scr)
@@ -186,7 +258,8 @@ def main():
     print(f"sprites: patas {len(bloques)} (32x32), máx por línea con SERA {linea.max()}")
     print(f"ancla: {int(union.sum())} píxeles del cuerpo dentro de los sprites de las patas")
     Image.fromarray(conv.png(scr)).resize((W * 3, H * 3), Image.NEAREST).save(out)
-    Image.fromarray(conv.png(conv.ajustar(scr[16:176, 60:300]))).resize((240 * 4, 160 * 4), Image.NEAREST).save(
+    d0, d1, d2, d3 = J["detalle"]
+    Image.fromarray(conv.png(conv.ajustar(scr[d0:d1, d2:d3]))).resize(((d3 - d2) * 4, (d1 - d0) * 4), Image.NEAREST).save(
         out.replace(".png", "_detalle.png"))
     # capas por separado (para que Edwin vea qué va en cada plano)
     capa_a = conv.a_rgb(i_a, pals)
@@ -196,7 +269,8 @@ def main():
     Image.fromarray(conv.png(conv.ajustar(tri))).resize((tri.shape[1] * 2, H * 2), Image.NEAREST).save(
         out.replace(".png", "_planos.png"))
     # armado: patas movidas 2 px en cada dirección sobre el cuerpo, para ver que no se abre ningún hueco
-    hojas = [conv.png(conv.ajustar(componer(i_p, dx, dy)))[20:150, 60:210]
+    a0_, a1_, a2_, a3_ = J["armado"]
+    hojas = [conv.png(conv.ajustar(componer(i_p, dx, dy)))[a0_:a1_, a2_:a3_]
              for dx, dy in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2), (2, 2))]
     hoja = np.concatenate([np.concatenate(hojas[:3], 1), np.concatenate(hojas[3:], 1)], 0)
     Image.fromarray(hoja).resize((hoja.shape[1] * 3, hoja.shape[0] * 3), Image.NEAREST).save(out.replace(".png", "_armado.png"))

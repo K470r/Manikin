@@ -376,9 +376,18 @@ cian de las hojas de Edwin.
 - Matriarca v2: un café oscuro que en la Genesis redondea a R=G con poco azul se ve verde oliva; se baja el verde un
   nivel (función cafe() en matriarca_fija.py). Desenfocar 1.2 px el plano B lejano reduce los bloques del reductor.
 
+### Jefe del centro v5 (17 dic): atrio de Edwin en el plano A, androide en el plano B
+- `tools/jefes/jefe_planos.py centro art/edwin/centro_atrio.png art/edwin/centro_androide.png docs/img/jefe_centro.png`.
+  A 660, B 330, antebrazos 80, SERA 72 = 1142 de 1147. 15 sprites de 32x32, máx 8 por línea con SERA.
+- `conv.reducir` con huecos devuelve más tiles que el presupuesto (cada borde recortado queda distinto); `reducir_hasta`
+  baja el presupuesto interno hasta que la cuenta real quepa.
+- El atrio de Edwin tiene mucho detalle fino: BOX + `suave` 0.8 + `comun` 6 y `croma` 1 lo deja con menos motas.
+- `un_cuerpo`: el plano B queda en una sola pieza (lo que cuelga de un antebrazo se va con su sprite) y cada brazo es
+  una sola pieza; después de juntar tiles se quitan los píxeles aislados. Las chispas del dibujo se van por esto.
+
 ### Matriarca v4 (17 dic): arte de Edwin, caverna en el plano A y criatura en el plano B
 - Edwin redibuja cada jefe separado en plano A (fondo) y plano B (jefe). Se pasan a la Genesis con
-  `tools/jefes/matriarca_planos.py`; sus imágenes van en `art/edwin/`.
+  `tools/jefes/jefe_planos.py` (antes `matriarca_planos.py`); sus imágenes van en `art/edwin/`.
 - Plano A delante del B: criatura (B) con prioridad alta, caverna (A) con prioridad baja; la roca de adelante se
   recorta a píxel en la criatura (píxeles en 0). Tiles de A tapados enteros por B = tile vacío.
 - Su caverna viene a ~4 px por píxel: bajarla con NEAREST queda más nítida que con BOX.

@@ -3,6 +3,13 @@
 Pedido de Edwin (17 dic): jefes enormes y súper fluidos. Antes de que salga el jefe, una escena muestra cómo algo
 empieza a poseerlo todo y arma un jefe gigante. A medida que SERA le dispara, va perdiendo partes hasta caer.
 
+**Quinta versión (17 dic): dibujos de Edwin en dos planos.** Edwin redibujó el atrio destruido (plano A, fondo) y el
+androide (plano B, jefe). Igual que la Matriarca: el androide va en el plano B con prioridad alta y el atrio en el
+plano A con prioridad baja; los tiles del atrio que el androide tapa enteros quedan vacíos. Los dos antebrazos con sus
+manos son sprites (15 de 32x32) que se llevan 4 px del codo para que no se abra hueco al moverlos. Medido: atrio 660,
+androide 330, antebrazos 80 y SERA 72 = 1142 de 1147. Imagen: `docs/img/jefe_centro.png` (y `_planos`, `_armado`,
+`_detalle`, `_vs_referencia`).
+
 **Cambios de Edwin (17 dic, cuarta versión):** visor en la cabeza con luz, sin la gabardina y un fondo que se reconozca
 como centro comercial. Hecho: visor de casco con marco negro y una ranura roja que brilla; pistones hidráulicos en
 brazos y piernas; locales con letreros (MODA, JUGUETES, CAFE, ELECTRO, ZAPATOS, LIBROS), neones que aún prenden,
