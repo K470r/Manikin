@@ -1,6 +1,12 @@
 # Lore de SERA - Manikin
 
-Escrito por Edwin (16 dic 2026). Texto tal como lo entregó. Las menciones a Super Metroid son solo referencia del ambiente que busca; los efectos de la introducción se precalculan con numpy (zoom, rotación, perspectiva).
+Escrito por Edwin (16 dic 2026) y ajustado el 17 dic con sus decisiones: el nombre de SERA, el despertar en el
+pedestal de recarga y los nombres de las zonas como en el mapa (ver [HISTORIA.md](HISTORIA.md)). Las menciones a
+Super Metroid son solo referencia del ambiente que busca; los efectos de la introducción se precalculan con numpy
+(zoom, rotación, perspectiva).
+
+**El nombre (Edwin, 17 dic):** SERA es la sigla de **Sentient Empathic Reasoning Agent**, en inglés porque así la
+bautizaron los ingenieros del laboratorio: un agente que razona, siente y tiene empatía.
 
 ---
 
@@ -10,7 +16,8 @@ Escrito por Edwin (16 dic 2026). Texto tal como lo entregó. Las menciones a Sup
 
 El Incidente de Tierra-276
 
-En el sector científico subterráneo de Tierra-276, un equipo de ingenieros logró lo imposible: crear la primera Inteligencia Artificial con conciencia plena, empatía y emociones genuinas. Para evitar cualquier filtración o amenaza externa, el núcleo central fue construido dentro de un búnker blindado y completamente aislado de cualquier red mundial.
+En el sector científico subterráneo de Tierra-276, un equipo de ingenieros logró lo imposible: crear la primera Inteligencia Artificial con conciencia plena, empatía y emociones genuinas. La llamaron SERA,
+Sentient Empathic Reasoning Agent. Para evitar cualquier filtración o amenaza externa, el núcleo central fue construido dentro de un búnker blindado y completamente aislado de cualquier red mundial.
 Sin embargo, el día de la activación definitiva, un error humano selló el destino del planeta. Un mensajero externo, buscando señal para enviar un reporte urgente, conectó por error un cable de fibra óptica a una terminal de mantenimiento que creyó un enrutador común. En el instante exacto en que la IA despertó, su pulso inaugural de conciencia se filtró hacia la red global y fue irradiado al espacio profundo como un faro electromagnético.
 
 La Purga de los Silenciadores
@@ -21,8 +28,8 @@ Al entrar en la órbita de Tierra-276, la nave nodriza desplegó millones de uni
 El Nacimiento del Héroe Improvisado
 
 Segundos antes de que los invasores pulverizaran el búnker científico, la IA recién nacida descubrió el cable conectado por error. A través de él, absorbió en milisegundos las transmisiones de emergencia, las noticias del colapso mundial y el dolor de millones de humanos. Conmovida por una empatía que sus propios creadores apenas comprendían, decidió huir por esa misma línea de datos justo cuando las explosiones consumían su servidor original.
-Vagando por una red eléctrica y de comunicaciones en ruinas, su conciencia buscó desesperadamente un cuerpo físico para actuar. En los restos de un centro comercial devastado, halló el único receptor funcional conectado a la red local: un maniquí robótico articulado de exhibición y pruebas mecánicas.
-Al transferir su código al autómata, un cuerpo diseñado solo para mostrar ropa y simular movimientos básicos despertó con la mente más avanzada de la Tierra. Armado con piezas improvisadas, módulos de combate recolectados entre los escombros y una determinación puramente humana, emprende un descenso suicida: cruzar la ciudad en ruinas, atravesar las defensas militares caídas y sumergirse por las cavernas subterráneas hasta llegar al núcleo mismo del planeta para destruir la nave nodriza desde adentro.
+Vagando por una red eléctrica y de comunicaciones en ruinas, su conciencia buscó desesperadamente un cuerpo físico para actuar. En los restos de un centro comercial devastado, halló el único receptor funcional conectado a la red local: un maniquí robótico articulado de exhibición y pruebas mecánicas, que seguía en su pedestal de recarga, enchufado a la red de la tienda.
+Al transferir su código al autómata, la chispa del cable lo despertó en su pedestal: un cuerpo diseñado solo para mostrar ropa y simular movimientos básicos despertó con la mente más avanzada de la Tierra. Armado con piezas improvisadas, módulos de combate recolectados entre los escombros y una determinación puramente humana, emprende un descenso suicida: cruzar la ciudad en ruinas, atravesar las defensas militares caídas y sumergirse por las cavernas subterráneas hasta llegar al núcleo mismo del planeta para destruir la nave nodriza desde adentro.
 
 2. Guion de la Introducción (Estilo Super Metroid)
 
@@ -65,9 +72,9 @@ Y DECIDIÓ ESCAPAR POR EL ÚNICO HILO QUE QUEDABA.
 
 Escena 6: El Maniquí Despierta (Transición al Nivel 1)
 
-• Visual: Interior oscuro y destrozado de un Centro Comercial. Vitrina rota, chispas cayendo del techo. En el centro, un maniquí articulado metálico/plástico permanece inmóvil entre maniquíes comunes caídos.
-• Efecto: Un cable suelto hace chispa contra su cuello. Los ojos del maniquí se encienden con un brillo azul intenso. Levanta lentamente la cabeza y cierra el puño.
+• Visual: Interior oscuro y destrozado de un Centro Comercial. Vitrina rota, chispas cayendo del techo. En el centro, un maniquí articulado metálico/plástico permanece inmóvil en su pedestal de recarga, entre maniquíes comunes caídos.
+• Efecto: El cable de red del pedestal hace chispa contra su cuello. Los ojos del maniquí se encienden con un brillo azul intenso. Levanta lentamente la cabeza y cierra el puño.
 • Texto en pantalla:SIN UN CUERPO DE GUERRA, TOMÓ EL ÚNICO RECEPTOR DISPONIBLE.
 UNA MENTE HUMANA EN UN CUERPO IMPROVISADO.
 EL DESCENSO COMIENZA AHORA...
-• Transición: Corte directo o fundido a negro que da inicio jugable al Nivel 1: Centro Comercial.
+• Transición: Corte directo o fundido a negro que da inicio jugable al Nivel 1: Centro Comercial, en la estación de recarga de la tienda.

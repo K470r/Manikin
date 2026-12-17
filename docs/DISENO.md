@@ -9,8 +9,9 @@ Lo que no está marcado sale de la idea y los dibujos de Edwin (16 dic 2026).
 ## Premisa
 
 > Lore e historia escritos por Edwin (16 dic): [LORE.md](LORE.md) (el universo y el guion de la
-> introducción) e [HISTORIA.md](HISTORIA.md) (los 8 niveles, qué piensa la IA y por qué baja al siguiente).
-> Mandan sobre esta premisa donde no coincidan. La historia no tiene selva: falta decidir dónde va.
+> introducción) e [HISTORIA.md](HISTORIA.md) (las 9 zonas, qué piensa la IA y por qué baja a la siguiente, y los
+> dos finales). Mandan sobre esta premisa donde no coincidan. La selva va entre la base militar y las cuevas
+> (Edwin, 17 dic).
 
 Una invasión alienígena arrasa la ciudad. En un laboratorio de robótica, una IA experimental
 está a punto de ser destruida junto con sus servidores. En el último segundo encuentra un cable
@@ -21,8 +22,8 @@ La IA ocupa ese cuerpo, que nunca se hizo para pelear: articulaciones de exhibic
 tienda, una cara lisa sin rasgos. Para sobrevivir y llegar al origen de la invasión, se va armando con
 lo que encuentra: tecnología humana abandonada y piezas arrancadas a los invasores.
 
-- **Nombre de la IA:** SERA (Edwin lo confirmó en el nombre del juego). Sigla propuesta: Sistema
-  Experimental de Razonamiento Autónomo.
+- **Nombre de la IA:** SERA, sigla de *Sentient Empathic Reasoning Agent* (Edwin, 17 dic; en inglés porque así la
+  bautizaron los ingenieros del laboratorio).
 - **El cuerpo (dibujos de Edwin, 16 dic):** humanoide robótico de proporciones esbeltas, cubierto de
   placas blanco hueso/crema, con piezas gris oscuro a la vista: cuello, cintura segmentada, hombros,
   codos, rodillas y manos. Casco redondeado con visor cian, núcleo cian en el pecho y un cañón dorado
@@ -60,6 +61,10 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
   no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). Mejora **Salto sierra** (nombre de Edwin, 16 dic;
   en inglés *saw spin*): le da filo al giro. [propuesta] Efecto: girando, SERA daña a los enemigos que toca y rompe
   bloques blandos; Edwin confirma el efecto.
+- **Doble salto (mejora; Edwin, 17 dic).** Solo funciona durante el salto giratorio: justo cuando SERA deja de subir
+  y empieza a caer, se pulsa C y da un segundo salto girando. Una vez por salto; se recupera al tocar el suelo o al
+  rebotar en una pared. Fuera de ese momento C no hace nada en el aire. [propuesta] Margen: desde 6 cuadros antes del
+  punto más alto hasta 10 cuadros después.
 - **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
 - **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
   (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.
@@ -146,11 +151,12 @@ embestida en la hoja del sprite; la mecánica de cada uno se describe y se progr
 | Chispa | Humano (fuente de la vitrina) | Disparo básico de estática desde la mano | Dedos con chispas azules |
 | Celda de batería | Humano | +energía máxima (se encuentran varias) | Barra del HUD más larga |
 | Brazo de obra | Humano (robot de construcción) | Golpe que rompe paredes de ladrillo y cajas | Antebrazo derecho amarillo con taladro |
-| Hélices de reparto | Humano (dron de mensajería) | Doble salto y caída lenta | Dos rotores en la espalda |
+| Hélices de reparto | Humano (dron de mensajería) | Doble salto, solo girando | Dos rotores en la espalda |
 | Botas de carga | Humano (almacén logístico) | Pegarse y caminar por superficies metálicas marcadas | Botas negras con franjas naranja |
 | Granizo | Humano (estación meteorológica antigranizo) | Cohetes que abren compuertas selladas | Tubo lanzador en el hombro |
 | Refrigerante | Humano (centro de datos) | Resiste zonas de calor extremo | Mangueras azules y placas de disipador en torso |
-| Lastre | Alienígena | Movimiento normal bajo el agua y en gravedad alterada | Núcleo violeta en el pecho |
+| Lastre | Humano (equipo minero submarino) | Movimiento normal bajo el agua | Juntas selladas con resina ámbar |
+| Gravedad [nombre provisional] | Alienígena (estabilizadores de la guardia de élite) | Caminar normal donde la gravedad está alterada | Núcleo violeta en el pecho |
 | Lanza | Alienígena | Rayo cargado que atraviesa enemigos | Brazo izquierdo orgánico que brilla al cargar |
 | Ancla | Alienígena | Gancho de energía que se engancha a nodos alienígenas | Cordón verde que sale de la muñeca |
 | Fase | Alienígena | Atravesar barreras de energía de los invasores | El sprite parpadea con contorno verde |
@@ -170,13 +176,13 @@ zonas es el de Edwin:
 | # | Zona | Pantallas | Qué se gana | Cómo se pasa a la siguiente |
 |---|---|---|---|---|
 | 1 | Centro comercial (inicio en la estación de recarga de la tienda) | 32 | Chispa, Barrida | El jefe abre el estacionamiento |
-| 2 | Ciudad destruida | 53 | Overclock, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
+| 2 | Ciudad destruida | 53 | Overclock, Doble salto, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
 | 3 | Base militar destruida (lluvia y humo) | 55 | Granizo, Adherentes, Guardia I | Los cohetes del Granizo rompen el muro sellado |
 | 4 | Selva | 50 | Esfera, Cable de datos, Salto sierra | La Esfera entra al sumidero entre las raíces |
 | 5 | Cuevas | 49 | Lanza, Guardia II | Bajar al agua (sin traje SERA va lenta) |
 | 6 | Cuevas inundadas | 50 | Lastre, Celda | Con Lastre se cruza la corriente del fondo |
 | 7 | Cavernas de magma | 53 | Refrigerante, Ancla | Con Refrigerante el lago de magma deja de dañar |
-| 8 | Núcleo abisal | 68 | Fase, Celda | Fase atraviesa la membrana de la nave |
+| 8 | Núcleo abisal | 68 | Gravedad, Fase, Celda | Fase atraviesa la membrana de la nave |
 | 9 | Nave nodriza (final) | 32 | Corona de enlace | — |
 
 Total: **442 pantallas** (una pantalla = 320×224, 20×14 metatiles de 16×16).
@@ -204,6 +210,38 @@ desagüe (Guardia II), armería con una Celda (Guardia II), torre de radio que d
 
 Los nombres de las mejoras siguen siendo provisionales; la forma de cada sala en el mapa es
 un esquema y se dibuja al construirla.
+
+## Mejoras por zona [Edwin, 17 dic: cada mejora tiene su área objetivo; el detalle es propuesta]
+
+Cada mejora se gana en una zona y está pensada para un área objetivo: el lugar donde se usa por primera vez a fondo.
+Luego abre vueltas a zonas anteriores, donde hay secretos, Celdas y fragmentos de código.
+
+| Mejora | Se gana en | Área objetivo | Vueltas que abre |
+|---|---|---|---|
+| Chispa | 1 Centro comercial | Tiendas del centro comercial | Bodega tras la pared falsa (1) |
+| Barrida | 1 Centro comercial | Ducto del cine | Camino alternativo del cine a la ciudad (1→2) |
+| Overclock | 2 Ciudad | Autopista colapsada | Bodega de la nave (9), puertas de vidrio de la ciudad (2) |
+| Doble salto | 2 Ciudad | Puentes caídos y azoteas de la ciudad | Copas altas del centro comercial (1), selva entera (4) |
+| Desacople (cabeza dron) | 2 Ciudad | Portón militar | Torre de radio (viaje rápido) y sala de cámaras (2, 3) con más Guardia |
+| Granizo | 3 Base militar | Muro sellado de los túneles | Búnker bajo la pista (3), compuertas selladas en todo el mapa |
+| Adherentes (rebote) | 3 Base militar | Pozos de la base | Azotea de la ciudad (2) |
+| Guardia I | 3 Base militar | Sala de seguridad | Sala de cámaras que revela el mapa (1, 2) |
+| Cable de datos | 4 Selva | Torre de la estación forestal | Nido en la copa (4), montacargas del magma al centro comercial (7→1) |
+| Salto sierra | 4 Selva | Lianas y capullos de espora | Silo de misiles de la base a las cuevas (3→5) |
+| Esfera | 4 Selva | Sumidero de raíces | Gruta sin aire (5), rendijas de toda la superficie (1, 2, 3) |
+| Lanza | 5 Cuevas | Exploradores blindados de la grieta | Río bajo las raíces de la selva (4→5) |
+| Guardia II | 5 Cuevas | Subestación de las cuevas | Desagüe y armería con Celda (2, 6) |
+| Lastre | 6 Cuevas inundadas | Corriente del fondo | Metro inundado (2→6), desagüe a la ciudad (6→2) |
+| Refrigerante | 7 Cavernas de magma | Lago de magma | Río de lava al núcleo (7→8) |
+| Ancla | 7 Cavernas de magma | Nodos de las unidades mineras | Grieta profunda (5→8), pozo del ascensor militar (8→3) |
+| Gravedad | 8 Núcleo abisal | Salas de gravedad alterada del núcleo | Fondo de las cuevas inundadas (6) y zonas de gravedad de la nave (9) |
+| Fase | 8 Núcleo abisal | Membrana de la nave | Cámara del eco (5) |
+| Corona de enlace | 9 Nave nodriza | Máquinas alienígenas de la nave | Ninguna: es la última |
+
+**Fragmentos de código (los dos finales, Edwin 17 dic).** 12 fragmentos repartidos por las 9 zonas [propuesta: uno
+por zona y tres más en las vueltas más difíciles]. Casi todos piden una mejora de una zona posterior. Con los 12, final
+bueno (SERA levanta el campo de fuerza, aguanta la explosión y sale a la superficie); si falta alguno, final malo
+(sacrificio) con el conteo de lo que faltó. Ver [HISTORIA.md](HISTORIA.md).
 
 ## Tamaño de los niveles [propuesta]
 
