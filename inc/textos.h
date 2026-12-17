@@ -1,0 +1,28 @@
+/* Textos del juego en español e inglés, y cómo se dibujan (con tildes, ñ, ¿ y ¡). */
+#pragma once
+#include <genesis.h>
+
+enum { IDIOMA_ES = 0, IDIOMA_EN = 1, IDIOMAS = 2 };
+extern u8 idioma;
+
+typedef enum {
+    TX_TITULO, TX_SUBTITULO, TX_EMPEZAR, TX_OPCIONES,
+    TX_IDIOMA, TX_IDIOMA_NOMBRE, TX_BOTONES, TX_SALTO, TX_DISPARO, TX_HABILIDAD, TX_RESTABLECER, TX_VOLVER,
+    TX_AYUDA_MOVER, TX_AYUDA_IDIOMA, TX_AYUDA_BOTON, TX_AYUDA_ELEGIR, TX_AYUDA_SALIR,
+    TX_APUNTA, TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO,
+    TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS,
+    TX_N
+} Texto;
+
+const char *tx(Texto t);
+/* nombre del estado de SERA (jugador_nombre_estado da la clave en español) en el idioma elegido */
+const char *tx_estado(const char *clave);
+
+/* dónde están en la VRAM los 16 tiles de res/gfx/acentos.png (los carga quien dibuja) */
+void texto_acentos(u16 idx);
+/* dibuja s (UTF-8) en el plano; devuelve cuántas casillas ocupó */
+u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio);
+u16 texto_largo(const char *s);
+void texto_centro(VDPPlane plano, const char *s, u16 y, u16 pal, bool prio);
+/* borra n casillas con el fondo de la fuente (espacio) */
+void texto_borrar(VDPPlane plano, u16 x, u16 y, u16 n, u16 pal, bool prio);

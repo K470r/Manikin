@@ -470,3 +470,20 @@ Edwin pidió una tarea nueva solo para la intro y el prólogo. Lo que dejó esta
 - tools/intro/planeta.py y tools/intro/tunel.py: escenas 1 y 5 en numpy (versiones anteriores).
 - docs/INTRO.md: guion de las 6 escenas. docs/PROLOGO.md: prólogo aprobado por Edwin a las 15:41.
 Esta tarea ya no toca los archivos de la intro ni del prólogo.
+
+## Título y menú de opciones (17 dic, 16:05)
+
+Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir inglés o español y reconfigurar los botones.
+- Título: el emblema girando, "EMPEZAR" y "OPCIONES" (arriba/abajo elige, START, A, B o C acepta).
+- Opciones: IDIOMA (español/inglés, cambia todo al instante), SALTO, DISPARO y HABILIDAD (se elige la fila, se pulsa
+  A, B o C y luego el botón nuevo; si otra acción lo tenía, se cambian; acepta X, Y, Z del mando de 6 botones),
+  BOTONES DE FÁBRICA (C salto, B disparo, A habilidad), VOLVER. Al salir se guarda en la SRAM.
+- Textos: src/textos.c, todos en español e inglés. src/textos.c dibuja UTF-8 con tildes, ñ, ¿ y ¡
+  (res/gfx/acentos.png, lo hace tools/art/acentos.py desde la fuente).
+- Botones del juego: src/opciones.c (config_botones) traduce el mando según lo elegido.
+- SRAM: 10 bytes en la dirección 0 ("SERA", versión, idioma, 3 botones, suma). Mientras la ROM no pase de 2 MB se lee
+  y escribe sin tocar el registro $A130F1: Genesis Plus GX se cuelga si se escribe ahí con el encabezado "SEGA SSF"
+  (el código que corre queda fuera del mapa). Cuando la ROM pase de 2 MB: activar ROM_GRANDE en src/opciones.c y
+  correr el acceso a la SRAM desde la RAM, y probarlo en ese momento.
+- Pruebas: tests/run_all.sh pasa; la prueba del emblema exige que el fondo del título sea el color 1 del emblema.
+- Imagen: docs/img/menu_opciones.png.

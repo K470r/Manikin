@@ -19,5 +19,6 @@ extern const TileSet ts_hud;
 extern const TileSet ts_fuente;
 extern const SpriteDefinition spr_lluvia;
 extern const SpriteDefinition spr_brasa;
+extern const TileSet ts_acentos;
 
 #endif // _RES_RESOURCES_H_

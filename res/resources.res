@@ -15,3 +15,4 @@ TILESET ts_hud         "gfx/hud.png" NONE NONE
 TILESET ts_fuente      "gfx/fuente.png" NONE NONE
 SPRITE  spr_lluvia     "sprite/lluvia.png" 1 4 NONE 0
 SPRITE  spr_brasa      "sprite/brasa.png" 1 1 NONE 0
+TILESET ts_acentos     "gfx/acentos.png" NONE NONE

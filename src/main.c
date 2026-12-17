@@ -10,6 +10,8 @@
 #include "salas_gen.h"
 #include "fondo.h"
 #include "core/mundo.h"
+#include "textos.h"
+#include "opciones.h"
 
 #define PANTALLA_W 320
 #define PANTALLA_H 224
@@ -50,18 +52,7 @@ static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDO
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
-static uint8_t leer_botones(u16 p)
-{
-    uint8_t b = 0;
-    if (p & BUTTON_LEFT)  b |= BTN_IZQ;
-    if (p & BUTTON_RIGHT) b |= BTN_DER;
-    if (p & BUTTON_UP)    b |= BTN_ARRIBA;
-    if (p & BUTTON_DOWN)  b |= BTN_ABAJO;
-    if (p & BUTTON_C)     b |= BTN_SALTO;
-    if (p & BUTTON_B)     b |= BTN_DISPARO;
-    if (p & BUTTON_A)     b |= BTN_ESP;
-    return b;
-}
+static uint8_t leer_botones(u16 p) { return config_botones(p); }
 
 static s32 cam_y0(void) { return cam_y < 0 ? 0 : cam_y; }
 
@@ -140,13 +131,15 @@ static void hud(void)
     else if (aviso_t && !--aviso_t) aviso = AVISO_NADA;
     const char *e = jugador_nombre_estado(j);
     if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso) {
-        static const char *const dirs[] = { "FRENTE", "DIAG-ARR", "ARRIBA", "DIAG-ABA", "ABAJO" };
-        static const char *const avisos[] = { "", "CUERPO EXPUESTO", "LIMITE DE ALCANCE", "TOMA LISTA C:SUBIR",
-                                              "CUERPO MUY LEJOS" };
+        static const Texto dirs[] = { TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO };
+        static const Texto avisos[] = { TX_N, TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS };
         VDP_drawText(linea, 0, 1);
-        VDP_drawText(e, 1, 1);
-        if (aviso) VDP_drawText(avisos[aviso], 15, 1);
-        else if (j->estado == E_NORMAL) { VDP_drawText("APUNTA", 15, 1); VDP_drawText(dirs[j->apunta], 22, 1); }
+        texto(WINDOW, tx_estado(e), 1, 1, PAL3, FALSE);
+        if (aviso) texto(WINDOW, tx(avisos[aviso]), 15, 1, PAL3, FALSE);
+        else if (j->estado == E_NORMAL) {
+            u16 nn = texto(WINDOW, tx(TX_APUNTA), 15, 1, PAL3, FALSE);
+            texto(WINDOW, tx(dirs[j->apunta]), 16 + nn, 1, PAL3, FALSE);
+        }
         VDP_drawText("START", 35, 1);
         hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso;
     }
@@ -309,35 +302,73 @@ static void emblema_subir(u16 cuadro, u16 banco, TransferMethod tm)
     else VDP_loadTileData((const u32 *)src, tile, EMBLEMA_TILES, DMA);
 }
 
+/* colores de las letras en el título y las opciones: PAL1 blanco, PAL0 cian (la fila elegida). Fondo azul muy oscuro. */
+static void paletas_texto(void)
+{
+    u16 p[16];
+    memset(p, 0, sizeof(p));
+    p[0] = p[1] = pal_emblema[1];          /* fondo azul muy oscuro, el mismo del emblema */
+    p[5] = RGB24_TO_VDPCOLOR(0xDBDBDB); PAL_setPalette(PAL1, p, DMA);
+    p[5] = RGB24_TO_VDPCOLOR(0x49DBFF); PAL_setPalette(PAL0, p, DMA);
+}
+
+enum { T_EMPEZAR, T_OPCIONES, T_OPCS };
+
+static void titulo_textos(u16 sel)
+{
+    texto_centro(BG_B, tx(TX_TITULO), 17, PAL1, FALSE);
+    texto_borrar(BG_B, 0, 19, 40, PAL1, FALSE);
+    texto_centro(BG_B, tx(TX_SUBTITULO), 19, PAL1, FALSE);
+    static const Texto op[T_OPCS] = { TX_EMPEZAR, TX_OPCIONES };
+    for (u16 i = 0; i < T_OPCS; i++) {
+        u16 y = 22 + i * 2, pal = i == sel ? PAL0 : PAL1;
+        texto_borrar(BG_B, 0, y, 40, pal, FALSE);
+        const char *t = tx(op[i]);
+        u16 n = texto_largo(t), x = (40 - n) / 2;
+        texto(BG_B, t, x, y, pal, FALSE);
+        if (i == sel) { texto(BG_B, ">", x - 2, y, pal, FALSE); texto(BG_B, "<", x + n + 1, y, pal, FALSE); }
+    }
+}
+
 static void titulo(void)
 {
     VDP_setWindowVPos(FALSE, 0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
     PAL_setPalette(PAL3, pal_emblema, DMA);
+    paletas_texto();
     for (u16 b = 0; b < 2; b++)
         for (u16 i = 0; i < EMBLEMA_TILES; i++)
             mapa_emb[b][i] = TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, TILE_USER_INDEX + b * EMBLEMA_TILES + i);
+    u16 idx_ac = TILE_USER_INDEX + 2 * EMBLEMA_TILES;
+    VDP_loadTileSet(&ts_acentos, idx_ac, DMA);
+    texto_acentos(idx_ac);
 
     emblema_subir(0, 0, DMA);
     VDP_setTileMapDataRect(BG_A, mapa_emb[0], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA);
     emblema_subir(1, 1, DMA_QUEUE);
 
-    VDP_setTextPlane(BG_B);
-    VDP_setTextPalette(PAL1);
-    VDP_drawText("SERA - MANIKIN", 13, 17);
-    VDP_drawText("una IA en un maniqui", 10, 19);
+    u16 sel = T_EMPEZAR;
+    titulo_textos(sel);
 
-    u16 cuadro = 1, banco = 1, t = 0, prev = 0xFFFF;
+    u16 cuadro = 1, banco = 1, prev = 0xFFFF;
     while (TRUE) {
-        u16 p = JOY_readJoypad(JOY_1);
-        if ((p & ~prev) & BUTTON_START) break;
+        u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
+        if (n & (BUTTON_UP | BUTTON_DOWN)) { sel = (sel + 1) % T_OPCS; titulo_textos(sel); }
+        if (n & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) {
+            if (sel == T_EMPEZAR) break;
+            opciones_pantalla();
+            /* vuelve al título: el emblema sigue donde iba */
+            paletas_texto();
+            VDP_setTileMapDataRect(BG_A, mapa_emb[banco ^ 1], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA);
+            titulo_textos(sel);
+            prev = JOY_readJoypad(JOY_1);
+        }
         /* el banco "banco" ya tiene el cuadro "cuadro": mostrarlo y llenar el otro con el siguiente */
         VDP_setTileMapDataRect(BG_A, mapa_emb[banco], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA_QUEUE);
         cuadro = (cuadro + 1) & (EMBLEMA_CUADROS - 1);
         banco ^= 1;
         emblema_subir(cuadro, banco, DMA_QUEUE);
-        if ((t++ & 31) == 0) VDP_drawText((t & 32) ? "             " : "PULSA  START", 14, 23);
         SYS_doVBlankProcess();
     }
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
@@ -440,7 +471,7 @@ static void dibujar(void)
 static void cargar_graficos(void)
 {
     const SalaGfx *g = &sala_gfx[m.sala_id];
-    u16 idx = idx_hud + ts_hud.numTile;
+    u16 idx = idx_hud + ts_hud.numTile + ts_acentos.numTile;
     if (mapa) MAP_release(mapa);
     VDP_loadTileSet(g->ts, idx, DMA);
     mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
@@ -500,17 +531,19 @@ int main(bool hardReset)
        = 144 tiles; 240 deja sitio para lluvia y brasas y da a las salas realistas los tiles que necesitan */
     SPR_initEx(240);
 
+    config_cargar();
+    VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
+    titulo();
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);
     PAL_setPalette(PAL2, pal_sera, DMA);
-
-    titulo();
     PAL_setPalette(PAL3, pal_objetos, DMA);
-    VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco para el HUD y el menú */
 
     VDP_setScrollingMode(HSCROLL_LINE, VSCROLL_PLANE);
     idx_hud = TILE_USER_INDEX;
     VDP_loadTileSet(&ts_hud, idx_hud, DMA);
+    VDP_loadTileSet(&ts_acentos, idx_hud + ts_hud.numTile, DMA);
+    texto_acentos(idx_hud + ts_hud.numTile);
 
     ajustes_defecto(&aj);
     entrar_sala(SALA_RECARGA);       /* el juego empieza donde la IA entra al cuerpo */
