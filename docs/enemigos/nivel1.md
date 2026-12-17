@@ -1,6 +1,8 @@
 # Enemigos del nivel 1 (centro comercial): imagen fija
 
-Estado: segunda versión enviada a Edwin para aprobar el 17 dic. Ninguno se anima hasta que la apruebe.
+Estado: Edwin aprobó la segunda versión el 17 dic a las 15:24: "El maniquí poseído está perfecto, pero su IA debe ser
+más torpe. Apruebo todo lo demás". Pidió además un rastreador terrestre como el de su dibujo (abajo); ese espera su
+aprobación y no se anima antes.
 
 La primera versión (modelos de esferas y cajas) la rechazó Edwin el 17 dic a las 14:48: "Hay que rehacerlas con más
 detalle, los maniquí poseídos me gustaría que fueran igual a SERA pero de color oscuro, los bichos alienígenas deben
@@ -33,3 +35,25 @@ Hoja: `docs/img/enemigos_nivel1.png`. Sprites sueltos en `docs/img/enemigos/`. S
 
 Armado: el cuerpo de cada uno sale en una sola pieza (nada flota, nada despegado). El haz es un disparo, sprite
 aparte. Entre todos, con el haz, unos 188 tiles.
+
+## Rastreador terrestre (idea y dibujo de Edwin, 17 dic 15:24) [imagen fija enviada para aprobar]
+
+Edwin mandó el dibujo ya hecho en pixel art, a 72x56 (`art/edwin/rastreador_terrestre_chico.png`, y la versión
+grande x8 en `art/edwin/rastreador_terrestre.png`): caparazón morado de placas con espinas atrás, cabeza oscura con un
+ojo ámbar encendido al frente y una luz roja encima, carne roja en la unión y cuatro patas con nudillos que caminan
+por el piso.
+
+Se pasa a la Genesis sin cambiar el dibujo (`tools/enemigos/rastreador_terrestre.py`): cada color de Edwin va a un
+tono de PAL1 elegido a mano, en el mismo orden de claro a oscuro, así cabe en la misma paleta que los otros cinco.
+72x56 px, 46 tiles, 6 piezas de 32x32, 12 colores de PAL1, cuerpo en una sola pieza. Hoja:
+`docs/img/enemigos_rastreador_terrestre.png`.
+
+**Qué hace [propuesta, Edwin decide]:** la versión de piso del rastreador. Camina por el suelo y barre hacia adelante
+con el ojo ámbar; si ve a SERA, la luz roja de arriba parpadea, pita y llama refuerzos como el volador. Se le dispara al
+ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
+
+## IA del maniquí poseído (Edwin, 17 dic 15:24: "su IA debe ser más torpe")
+
+[propuesta de cómo se ve torpe, Edwin decide] Camina recto hasta chocar con algo y tarda en darse vuelta; reacciona a
+SERA con retraso (se queda un momento mirando antes de ir hacia ella); de vez en cuando se tropieza y se queda quieto
+un instante; no salta, no esquiva y se cae por los bordes. Sigue aguantando mucho y empujando.

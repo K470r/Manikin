@@ -451,3 +451,8 @@ cian de las hojas de Edwin.
   de contorno de dos tonos en el borde de arriba y de atrás.
 - Tamaños: rastreador 72x56, roedor 72x40, maniquí 40x64, vaina 48x56, soldado 64x88; unos 188 tiles con el haz.
 - Historia y lore pasados a la rama principal (claude/project-thread-spojz8) con el sí de Edwin (15:00).
+
+### Enemigos del nivel 1 aprobados (17 dic, 15:24)
+- Edwin aprobó la segunda versión de los 5 enemigos. Maniquí poseído "perfecto", con IA más torpe (anotada en la hoja
+  de salas). Nuevo: rastreador terrestre según su dibujo (art/edwin/), pasado a PAL1 sin cambiar el dibujo; espera su
+  aprobación.
