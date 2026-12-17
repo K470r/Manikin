@@ -64,7 +64,7 @@ def main():
     # ---- plano B: la cueva aprobada, oscura y cálida (el magma de abajo); las estalactitas del render encima
     lej = R.graduar_fondo(base, valor=float(os.environ.get("VALOR", "0.5")), sat=0.35, tinte=(1.03, 0.99, 0.96), luces=0.4)
     yy = np.linspace(0, 1, H)[:, None, None]
-    lej = np.clip(lej + np.array([0.3, 0.12, 0.0]) * np.clip(yy - 0.6, 0, 1) ** 1.5, 0, 1)   # resplandor de lava abajo
+    lej = np.clip(lej * (1 - 0.5 * np.clip(yy - 0.7, 0, 1)) + np.array([0.85, 0.3, 0.02]) * np.clip((yy - 0.68) / 0.32, 0, 1) ** 2 * 0.9, 0, 1)   # resplandor de lava abajo
     est = preparar(fondo, exp=1.1, gamma=1.0, sat=0.5) * 0.85
     f = np.where(a_f[..., None], est, lej)
     f = R.aura(f, silueta, radio=10, fuerza=0.5)
@@ -92,7 +92,7 @@ def main():
     # ---- paletas: PJ con negro, grises fríos de la obsidiana, rampa de magma y ámbar de los ojos y cristales
     PB = conv.paletas_conjuntas([(f, (~tapado).astype(float))], n=1, k=15, comun=0)[0]
     for i, c in enumerate(PB):                     # en la Genesis, los oscuros rojizos se vuelven granate: neutros
-        if c.max() < 0.45 and c[0] > c[2] + 0.03:
+        if c.max() < 0.45 and c[2] + 0.03 < c[0] < 1.8 * c[2] + 0.05:
             PB[i] = conv.ajustar(np.full(3, c.mean()) * np.array([1.02, 1.0, 0.98]))
     fijos_j = [(0, 0, 0), (1.0, 0.86, 0.43), (1.0, 0.57, 0.0), (0.86, 0.29, 0.0), (0.43, 0.07, 0.0), (1.0, 0.71, 0.14)]
     todo = np.concatenate([jefe[a_j], pz[a_ps]])

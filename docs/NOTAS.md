@@ -363,3 +363,13 @@ cian de las hojas de Edwin.
   `mb.threshold = 0.3` y elipsoides solapados a lo largo de cada hueso de la pata, el cuerpo sale de una pieza.
 - Las luces puntuales pegadas a los sacos emisivos los queman a blanco: van a más de un metro del cuerpo.
 - `devorador_fija.py` reconoce los sacos por el color (verde alto, azul bajo) y los pasa a amarillo-verde encendido.
+
+## Matriarca Basalto, imagen fija (17 dic)
+
+- Obsidiana: casi negra (0.012-0.05), rugosidad 0.22 y capa de barniz; con base gris clara se veía como piedra pómez.
+- Escamas: elipsoides de 8 segmentos sin suavizar, colocados sobre la superficie del elipsoide del cuerpo y
+  orientados por su normal. Las cajas se veían de juguete.
+- La caja de lava con emisión 8 pintaba todo de dorado; con 2.5 y más abajo, la obsidiana queda gris fría.
+- Armado: el cuerpo se renderiza sin hueco detrás de las pinzas (sin holdout) y el sprite se lleva 4 px del hombro.
+- Plano B: los oscuros rojizos de la paleta del fondo se fuerzan a neutros (si no, la Genesis los vuelve granate),
+  menos los naranjas de verdad (r > 1.8 b).
