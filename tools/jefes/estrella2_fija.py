@@ -62,7 +62,7 @@ def sprite_sera(ruta, w=64, h=72):
     im = Image.open(ruta).convert("RGBA").resize((w, h), Image.BOX)
     a = np.asarray(im).astype(float) / 255
     al = a[..., 3]; rgb = np.where(al[..., None] > 0.02, a[..., :3] / np.maximum(al[..., None], 1e-3), 0)
-    rgb = preparar(np.clip(rgb, 0, 1), exp=1.25, gamma=0.9, sat=1.15)
+    rgb = preparar(nitidez(np.clip(rgb, 0, 1), 0.5), exp=1.05, gamma=0.95, sat=1.1)
     m = al > 0.5
     pal = conv.paleta(rgb[m], 15, fijos=[(0, 0, 0)], seed=3)
     i, _ = conv.plano_multi(rgb, [pal], 999, 0.0, alfa=m.astype(float))
@@ -82,8 +82,8 @@ def main():
     tapado = np.kron(a_c.reshape(H // 8, 8, W // 8, 8).min((1, 3)) > 0.5, np.ones((8, 8))) > 0
     fondo = preparar(fondo, exp=1.45, gamma=0.8, sat=1.3)
     fondo[tapado] = 0
-    cuerpo = preparar(nitidez(cuerpo, 0.8), exp=1.2, gamma=0.9)
-    brazos = preparar(brazos)
+    cuerpo = preparar(nitidez(cuerpo, 0.8), exp=1.7, gamma=0.8)
+    brazos = preparar(nitidez(brazos, 0.8), exp=1.7, gamma=0.8)
     # PAL0 y PAL3 para el centro comercial, a mano (gris frío y gris cálido sobre la misma rampa de 8 grises).
     pals = [PAL_FRIA, None, PAL_CALIDA]
     pals[1] = PAL_JEFE

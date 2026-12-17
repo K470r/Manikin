@@ -3,21 +3,30 @@
 Pedido de Edwin (17 dic): jefes enormes y súper fluidos. Antes de que salga el jefe, una escena muestra cómo algo
 empieza a poseerlo todo y arma un jefe gigante. A medida que SERA le dispara, va perdiendo partes hasta caer.
 
-**Versión actual (17 dic, segunda): realista.** La primera muestra (trazador de campos de distancia con numpy)
-Edwin la rechazó por tosca ("parece un jefe de Atari 2600", "a medio moldear"). Regla nueva de Edwin: todo enemigo
-se aprueba como imagen fija antes de gastar en animarlo. Esta es esa imagen fija.
+**Versión actual (17 dic, tercera): androide gigante en el centro comercial abandonado.** Edwin mandó una imagen
+de referencia (androide enorme de placas blancas gastadas, musculatura de cables rojos que brilla entre las placas,
+gabardina rota, cable que chispea en el piso, centro comercial abandonado con luz dura desde arriba) como dirección de
+arte del jefe y de cómo cambia SERA. No se copia la imagen: se toma el tono (oscuro, sucio, con volumen y mucho
+detalle mecánico).
 
-- Escena 3D: `tools/jefes/blender_estrella.py` (Blender como biblioteca de Python, render Cycles con luz real,
-  reflejos y sombras). Materiales: fibra de vidrio crema con barniz, grietas magenta que se encienden desde el núcleo,
-  vitrinas de vidrio con perfil de aluminio y producto adentro, televisores de tubo con estática, piso pulido, locales
-  con maniquíes de tamaño real, percheros y luces propias.
-- Paso a la Genesis: `tools/jefes/estrella_fija.py` (320 x 224, colores de 3 bits por canal, 4 paletas de 15, tiles
-  de 8 x 8 contados). La imagen que se muestra sale de tiles, mapas y paletas reales.
+- Escena 3D: `tools/jefes/blender_estrella2.py`. El jefe es el androide por piezas de `tools/art3d/androide.py`
+  (el mismo armado de SERA) a 4,6 m y algo más ancho que una persona: placas partidas con canto duro, mugre y
+  chorreado, haces de cables rojos entre las placas, gabardina rota y un cable suelto que chispea. Centro comercial:
+  piso sucio con charcos, escombros, papeles, vidrios y maleza; locales con las cortinas metálicas a medio bajar;
+  entrepiso con baranda de vidrio y pendones rotos; escalera mecánica detenida; el letrero ESTRELLA colgando torcido;
+  polvo en el aire para que se vea la luz de las claraboyas.
+- Paso a la Genesis: `tools/jefes/estrella2_fija.py`. PAL1 del jefe a mano (8 grises neutros, 2 marrones de la
+  gabardina, 5 rojos); el fondo usa PAL0 y PAL3 a mano. Medido: fondo 199 tiles, cuerpo 185, brazos 67 y SERA 72:
+  unos 520 de los 1147 que hay.
 - Imágenes: `docs/img/jefe_estrella_genesis.png` (pantalla de la Genesis a 3x), `..._genesis_detalle.png` (recorte a
-  4x) y `jefe_estrella_render.png` (render de referencia antes de pasar a la Genesis).
-- La versión vieja (`estrella.py`, `estrella_partes.py`, `sdf.py`) queda solo como referencia de la secuencia.
+  4x) y `jefe_estrella_render.png` (render antes de pasar a la Genesis).
+- Versiones anteriores: maniquí liso sobre vitrinas y televisores (`blender_estrella.py`, `estrella_fija.py`) y la
+  de campos de distancia (`estrella.py`, `estrella_partes.py`, `sdf.py`). Quedan solo como referencia.
 
 ## Quién es
+
+(Esta sección y la secuencia de abajo son de la versión anterior; se rehacen cuando Edwin apruebe la imagen nueva.
+La idea sigue: el maniquí estrella poseído crece y se arma, y pierde partes a medida que SERA le dispara.)
 
 El maniquí estrella de la vitrina principal, poseído por el invasor, se arma con lo que tiene alrededor:
 - **Base:** las vitrinas de la tienda, rotas y apiladas.

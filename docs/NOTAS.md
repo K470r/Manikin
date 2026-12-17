@@ -306,3 +306,14 @@ cian de las hojas de Edwin.
   grueso (escala 16 a 28) con bandas anchas y emisión 1,6.
 - La fibra del jefe usa solo PAL1 (al elegir paleta por tile salían parches grises); el montón elige entre PAL0 y
   PAL1 (filas de tiles 0 a 15 siempre fibra; abajo, por luz y tono cálido del tile).
+- Tercera versión del jefe (referencia de Edwin: androide gigante sucio en un centro comercial abandonado):
+  `blender_estrella2.py` + `estrella2_fija.py`. Con k-medias el jefe salía todo rosado: PAL1 a mano (8 grises
+  neutros; con grises tintados las placas salían verdosas). La luz roja de relleno del pecho teñía la gabardina por
+  dentro: bajada de 25 a 6 W. Máscara de enfoque antes de cuantizar (los cantos se ablandan al bajar a 320 px).
+- `art3d/bl.py`: en `malla` con grosor, la subdivisión va antes del SOLIDIFY (si va después, el canto se redondea y
+  la placa parece un almohadón). `mat_placa` suma mugre fina y chorreado vertical.
+- `art3d/androide.py`: músculos de brazos y piernas como haces de cables alrededor de un alma oscura; placas de
+  brazos y piernas partidas en dos con un hueco; hombreras en dos capas (la toma redonda parecía un ojo).
+- Vista de tres cuartos (giro de 28 grados en el jefe, 58 en SERA): de frente el androide parece de tubos.
+- Etapas de SERA: `tools/sera/blender_etapas.py` y `etapas_hoja.py`. Cámara ortográfica de 1,7 m de ancho para
+  los sprites (el `ortho_scale` cuenta el ancho porque la cámara tiene `sensor_fit` horizontal).
