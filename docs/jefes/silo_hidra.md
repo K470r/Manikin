@@ -76,7 +76,7 @@ Edwin rechazó la v2 ("parece el robot de las películas viejas"). La v3 sigue d
 - Imagen: `docs/img/jefe_silo_alien.png`, `_detalle.png` y `jefe_silo_alien_vs_referencia.png` (al lado de la referencia).
 - Límite: SERA mide 72 px, así que el jefe no puede ser tan enorme en proporción como en la referencia; llena casi toda la pantalla.
 
-## Imagen fija con los dibujos de Edwin (17 dic, para aprobar)
+## Imagen fija con los dibujos de Edwin (APROBADA por Edwin el 17 dic a las 14:18, sin aclarar el torso)
 - Edwin mandó cuatro imágenes (en art/edwin/): el interior del silo inundado (silo_interior.png, plano A), el torso
   aislado (silo_torso.png), la composición final con los tres cuellos (silo_composicion.png) y la hoja de piezas
   (silo_piezas.png: tres estados de cabeza, segmentos de cuello, misiles, orbe, láser y cuatro cuadros de explosión).

@@ -433,3 +433,5 @@ cian de las hojas de Edwin.
 - jefe_planos.py ganó `alinear` (el jefe toma la escala y el lugar del fondo), `marco` (recorte de las dos imágenes),
   `disparos` (sprites sueltos sin ancla), `SIN_PAL_A` para probar paletas automáticas y la cuenta de píxeles de
   sprite por línea. La Matriarca y el Leviatán salen idénticos.
+- Edwin la aprobó el 17 dic a las 14:18 tal como está, sin aclarar el torso (jefe_silo_edwin.png). Falta el
+  Devorador: se esperan sus imágenes de planos A y B antes de rehacerlo.
