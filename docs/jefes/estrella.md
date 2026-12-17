@@ -3,6 +3,11 @@
 Pedido de Edwin (17 dic): jefes enormes y súper fluidos. Antes de que salga el jefe, una escena muestra cómo algo
 empieza a poseerlo todo y arma un jefe gigante. A medida que SERA le dispara, va perdiendo partes hasta caer.
 
+**Quinta versión, limpia (17 dic):** Edwin pidió limpiar atrio y manos. El atrio usa dos paletas hechas a mano con
+las rampas de su dibujo (concreto beige y gris tibio con óxido; pizarra, vidrio y cielo gris azul), sin los grises
+que en la Genesis se van a rosado, y sin motas sueltas. Las manos tienen todos sus tiles (113) y sin puntitos.
+Medido: atrio 625, androide 330, antebrazos 113 y SERA 72 = 1140 de 1147.
+
 **Quinta versión (17 dic): dibujos de Edwin en dos planos.** Edwin redibujó el atrio destruido (plano A, fondo) y el
 androide (plano B, jefe). Igual que la Matriarca: el androide va en el plano B con prioridad alta y el atrio en el
 plano A con prioridad baja; los tiles del atrio que el androide tapa enteros quedan vacíos. Los dos antebrazos con sus

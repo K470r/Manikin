@@ -376,6 +376,15 @@ cian de las hojas de Edwin.
 - Matriarca v2: un café oscuro que en la Genesis redondea a R=G con poco azul se ve verde oliva; se baja el verde un
   nivel (función cafe() en matriarca_fija.py). Desenfocar 1.2 px el plano B lejano reduce los bloques del reductor.
 
+### Jefe del centro v5.1 (17 dic): atrio y manos limpios
+- Edwin: el atrio salía con manchas rosadas y verdosas. Causa: `paletas_conjuntas` elige grises tibios (433, 322,
+  211) que en la Genesis se ven rosados. Arreglo: `pal_a` con las dos paletas del fondo a mano: concreto beige y gris
+  tibio con óxido (R≥G≥B, sin R>G=B) y pizarra/vidrio/cielo (G≥R). Las medias de color quedan iguales a su dibujo.
+- `red_a="rgb"` (reducir_rgb: junta tiles por su imagen y los redibuja) deja el fondo con menos escalones que
+  `reducir`. BOX en vez de NEAREST: menos motas en el piso. `sin_motas` (píxel sin vecino de su color → el color
+  común de sus vecinos) en el fondo y en los antebrazos; en el cuerpo NO: borra los puntos oscuros del detalle.
+- Manos: los antebrazos sin juntar tiles (113, todo lo que piden); el atrio baja a 625. Total 1140 de 1147.
+
 ### Jefe del centro v5 (17 dic): atrio de Edwin en el plano A, androide en el plano B
 - `tools/jefes/jefe_planos.py centro art/edwin/centro_atrio.png art/edwin/centro_androide.png docs/img/jefe_centro.png`.
   A 660, B 330, antebrazos 80, SERA 72 = 1142 de 1147. 15 sprites de 32x32, máx 8 por línea con SERA.

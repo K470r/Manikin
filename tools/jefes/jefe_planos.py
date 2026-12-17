@@ -47,7 +47,10 @@ JEFES = {
             [(80, 177), (120, 173), (160, 171), (205, 172), (243, 177), (250, 224), (80, 224)]],
         detalle=(16, 176, 60, 300), armado=(20, 150, 60, 210)),
     "centro": dict(
-        esc=0.25, cx=112, cy=18, pres_a=660, pres_b=330, pres_p=80, filtro="box", comun=6, croma=1, suave=0.8, un_cuerpo=True, sera_x=22, suelo=212, apunta=135,
+        esc=0.25, cx=112, cy=18, pres_a=630, pres_b=330, pres_p=113, filtro="box", red_a="rgb", motas_a=1,
+        un_cuerpo=True, motas=int(os.environ.get("MOTAS", 1)), sera_x=22, suelo=212, apunta=135,
+        pal_a=["111 221 222 332 333 432 443 444 543 554 555 654 665 666 321",      # concreto beige y gris tibio, óxido
+               "000 111 112 222 223 233 333 334 344 444 455 555 566 666 777"],     # pizarra, vidrio y cielo gris azul
         grises=[(0.14, 0.14, 0.15), (0.3, 0.3, 0.32), (0.5, 0.5, 0.52), (0.72, 0.71, 0.7), (0.9, 0.89, 0.86)],
         acentos=[(1.0, 0.14, 0.1), (0.55, 0.3, 0.18), (0.6, 0.85, 1.0)],
         sprites={   # los dos antebrazos con sus manos: se mueven desde el codo
@@ -57,6 +60,18 @@ JEFES = {
                           (922, 655), (922, 520), (958, 450), (955, 380), (945, 320)]},
         roca=[],
         detalle=(8, 168, 96, 336), armado=(10, 210, 100, 320)),
+    "leviatan": dict(
+        esc=0.235, cx=58, cy=12, pres_a=600, pres_b=350, pres_p=120, filtro="box", un_cuerpo=True, sera_x=10, suelo=200, apunta=135,
+        grises=[(0.14, 0.14, 0.14), (0.34, 0.34, 0.34), (0.58, 0.58, 0.57), (0.82, 0.82, 0.8)],
+        acentos=[(1.0, 0.3, 0.1), (0.62, 0.1, 0.05), (0.95, 0.72, 0.2), (1.0, 0.92, 0.55)],
+        sprites={   # el brazo de excavadora desde el codo
+            "brazo_excavadora": [(455, 468), (472, 520), (472, 600), (400, 645), (330, 700), (255, 748), (165, 748),
+                                 (85, 722), (30, 680), (30, 575), (90, 518), (150, 480), (260, 466)],
+            },
+        fuera=[[(480, 0), (1000, 0), (1000, 40), (850, 62), (830, 58), (790, 62), (760, 70), (700, 40), (600, 45),
+                (560, 70), (480, 70)]],
+        roca=[],
+        detalle=(30, 150, 100, 260), armado=(100, 200, 50, 200)),
 }
 J = None
 
@@ -81,6 +96,22 @@ def dilatar(m, r):
 
 def erosionar(m, r):
     return ~dilatar(~m, r)
+
+
+def sin_motas(idx, veces=1):
+    """Píxel de un color que no tiene ningún vecino (8) de su mismo color -> el color más común de sus vecinos.
+    Los huecos (0) no se tocan ni se usan: el contorno queda limpio y los dedos no se llenan de puntitos."""
+    idx = idx.copy()
+    h, w = idx.shape
+    for _ in range(veces):
+        pad = np.pad(idx, 1)
+        vec = np.stack([pad[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+                        if dy or dx], 0)
+        solo = (idx != 0) & ~(vec == idx[None]).any(0)
+        for y, x in zip(*np.nonzero(solo)):
+            v = vec[:, y, x]; v = v[v != 0]
+            if len(v): idx[y, x] = np.bincount(v).argmax()
+    return idx
 
 
 def componentes(m):
@@ -150,6 +181,10 @@ def main():
     filtro = {"box": Image.BOX, "near": Image.NEAREST, "lanczos": Image.LANCZOS}[os.environ.get("FILTRO", J.get("filtro", "near"))]
     cav = np.asarray(Image.open(f_cav).convert("RGB").resize((W, H), filtro)).astype(float) / 255
     cav = np.clip((cav - 0.01) * 1.08, 0, 1)
+    desat = float(os.environ.get("DESAT", J.get("desat", 0)))
+    if desat:       # grises tibios que en la Genesis se van a rosado: se les quita algo de color
+        gris = cav.mean(-1, keepdims=True)
+        cav = gris + (cav - gris) * (1 - desat)
     suave = float(os.environ.get("SUAVE", J.get("suave", 0)))
     if suave:       # un fondo muy cargado de detalle se suaviza un poco: menos motas y los tiles se juntan mejor
         cav = np.stack([R.desenfocar(cav[..., k], suave) for k in range(3)], -1) * 0.6 + cav * 0.4
@@ -159,6 +194,7 @@ def main():
     # ---- criatura (plano B): silueta sobre el negro, recortada y escalada
     cri0 = np.asarray(Image.open(f_cri).convert("RGB")).astype(float) / 255
     a0 = cri0.max(-1) > 0.045
+    for pts in J.get("fuera", []): a0 &= ~poligono(a0.shape, pts)   # humo o chispas del dibujo que no son del jefe
     a0 = erosionar(dilatar(a0, 2), 2)               # cierra huecos chicos del contorno
     ys, xs = np.nonzero(a0)
     bx0, bx1, by0, by1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
@@ -203,21 +239,33 @@ def main():
 
     # ---- paletas
     P0, P3 = conv.paletas_conjuntas([(cav, None)], n=2, k=15, comun=ent("COMUN", J.get("comun", 4)),
-                                    croma=bool(ent("CROMA", J.get("croma", 0))))
+                                    croma=bool(ent("CROMA", J.get("croma", 0))),
+                                    rampa=ent("RAMPA", J.get("rampa", 0)))
     # negro, la rampa de grises fríos de la obsidiana (sus placas) y la del magma y el ámbar
     fijos = [(0, 0, 0)] + J["grises"] + J["acentos"]
     PJ = conv.paleta(rgb[a_c | a_ps], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos], seed=4)
+    if J.get("pal_a"):   # paletas del fondo dadas a mano (rampas del dibujo, sin grises teñidos que se van a rosado)
+        filas = [os.environ.get("PAL_A0", J["pal_a"][0]), os.environ.get("PAL_A1", J["pal_a"][1])]
+        P0, P3 = [np.array([[int(d) / 7 for d in t] for t in fila.split()]) for fila in filas]
+        P0, P3 = conv.ajustar(P0), conv.ajustar(P3)
     pals = [P0, PJ, np.zeros((15, 3)), P3]
+    if os.environ.get("DEPURA"):
+        for nom, P in (("P0", P0), ("P3", P3)): print(nom, " ".join("%d%d%d" % tuple(np.round(c * 7).astype(int)) for c in P))
 
     # ---- plano B: la criatura, prioridad alta
     i_b, _ = R.convertir(rgb, [PJ], 999, alfa=a_c, base=0.03)
     i_b = np.where(a_c & (i_b > 0), i_b + 16, 0).astype(np.uint8)
+    if J.get("motas_b"): i_b = sin_motas(i_b, J["motas_b"])
     # ---- plano A: la caverna, prioridad baja; los tiles tapados enteros por la criatura se quedan vacíos
     i_a, _ = R.convertir(cav, [P0, P3], 999, base=float(os.environ.get("TRAMA_A", "0.0")))
     i_a = np.where(i_a >= 16, i_a + 32, i_a).astype(np.uint8)
+    if ent("MOTAS_A", J.get("motas_a", 0)): i_a = sin_motas(i_a, ent("MOTAS_A", J.get("motas_a", 0)))
     lleno = (i_b % 16 != 0).reshape(H // 8, 8, W // 8, 8).all((1, 3))
     i_a[np.kron(lleno, np.ones((8, 8), bool))] = 0
-    i_a, n_a = conv.reducir(i_a, pals, PRES_A)
+    if os.environ.get("RED_A", J.get("red_a", "")) == "rgb":    # junta tiles por su imagen y los redibuja: menos escalones
+        i_a, n_a = conv.reducir_rgb(i_a, cav, pals, PRES_A, quietos=lleno, fuerza=0.0)
+    else:
+        i_a, n_a = conv.reducir(i_a, pals, PRES_A)
     i_b, n_b = reducir_hasta(i_b, pals, PRES_B)
     if J.get("un_cuerpo"):   # juntar tiles puede dejar un píxel aislado: fuera también
         i_b = np.where(sin_sueltos(i_b % 16 != 0), i_b, 0).astype(np.uint8)
@@ -227,6 +275,7 @@ def main():
     pz[anillo] = 0
     i_p, _ = R.convertir(pz, [PJ], 999, alfa=a_ps | anillo, base=0.03)
     i_p = np.where((a_ps | anillo) & (i_p > 0), i_p + 16, 0).astype(np.uint8)
+    if J.get("motas"): i_p = sin_motas(i_p, J["motas"])
     i_p, n_p = reducir_hasta(i_p, pals, PRES_P)
     if J.get("un_cuerpo"):
         i_p = np.where(sin_sueltos(i_p % 16 != 0), i_p, 0).astype(np.uint8)
