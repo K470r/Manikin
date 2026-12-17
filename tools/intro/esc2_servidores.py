@@ -184,7 +184,16 @@ from PIL import Image
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "post.png"))
 peq = genesis.reducir(np.clip(img, 0, 1), comun.W, comun.H)
 genesis.guardar(os.path.join(OUT, "cuadro.png"), peq)
-g = genesis.a_genesis(peq, fuerza=0.1)
+# abrir las sombras de los gabinetes (la Genesis aplasta los grises muy bajos) y sembrar LEDs de estado
+peq = np.clip(np.clip(peq, 0, 1) ** 0.78 * 1.08, 0, 1)
+rng = np.random.default_rng(7)
+for _ in range(120):
+    xx = int(rng.integers(8, 105)) if rng.random() < 0.5 else int(rng.integers(218, 312))
+    yy = int(rng.integers(28, 135))
+    if peq[yy, xx].mean() < 0.04:
+        continue
+    peq[yy, xx] = [(0.35, 0.75, 1.0), (0.3, 1.0, 0.55), (1.0, 0.7, 0.25)][rng.choice(3, p=[0.6, 0.28, 0.12])]
+g = genesis.a_genesis(peq, fuerza=0.1, negro=0.02)
 pant = comun.formato_cine(g["prev"])
 genesis.guardar(os.path.join(OUT, "genesis.png"), pant)
 genesis.guardar(os.path.join(OUT, "genesis_x3.png"), pant, 3)
