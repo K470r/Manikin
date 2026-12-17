@@ -146,6 +146,7 @@ class Androide:
             sec = [((0, 0, z), X, Y, rx, ry, 2.2, None) for z, rx, ry in perfil]
             vs, cs = bl.lofteo(sec, n=32)
             self._r(bl.malla(self.n + "_torso", vs, cs, self.M_PLACA, c))
+            self._nucleo(c, -0.1)
             return
         # musculatura (un poco más chica)
         sec = [((0, 0, z), X, Y, rx * 0.93, ry * 0.9, 2.2, (lambda a: 0.04 * math.sin(7 * a))) for z, rx, ry in perfil]
@@ -184,10 +185,14 @@ class Androide:
             self._r(bl.cable(self.n + "_cuello", [(x * 1.6, y * 1.6, 1.43), (x, y, 1.5), (x * 1.1, y * 1.1, 1.58)], 0.011,
                              self.M_MUSC, c))
         self._r(bl.tubo(self.n + "_anillo", (0, 0, 1.46), (0, 0, 1.475), 0.062, self.M_UNION, c))
-        if self.nucleo:
-            m = bl.mat_simple(self.n + "_nucleo", (0.1, 0.1, 0.1), rough=0.1, emis=self.nucleo, fuerza=12)
-            self._r(bl.esfera(self.n + "_nucleo", (0, -0.12, 1.3), 0.03, m, c))
-            self._r(bl.tubo(self.n + "_aro", (0, -0.105, 1.3), (0, -0.135, 1.3), 0.042, self.M_UNION, c))
+        self._nucleo(c, -0.12)
+
+    def _nucleo(self, c, y):
+        """Núcleo del pecho: luz en un aro oscuro (cian en SERA)."""
+        if not self.nucleo: return
+        m = bl.mat_simple(self.n + "_nucleo", (0.1, 0.1, 0.1), rough=0.1, emis=self.nucleo, fuerza=12)
+        self._r(bl.esfera(self.n + "_nucleo", (0, y, 1.3), 0.03, m, c))
+        self._r(bl.tubo(self.n + "_aro", (0, y + 0.015, 1.3), (0, y - 0.015, 1.3), 0.042, self.M_UNION, c))
 
     def cabeza(self):
         c = self.cc

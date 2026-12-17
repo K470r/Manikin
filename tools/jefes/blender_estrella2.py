@@ -233,7 +233,7 @@ w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.014, 0
 bl.luz("sol", "SUN", (0, 0, 20), (math.radians(-22), math.radians(-18), 0), 2.6, (1.0, 0.96, 0.9), 0.02)
 bl.luz("cielo", "AREA", (0, 2, 14), (0, 0, 0), 350, (0.75, 0.82, 1.0), 10)
 bl.luz("relleno", "AREA", (2, -9, 3), (math.radians(80), 0, math.radians(15)), 60, (0.7, 0.75, 0.85), 5)
-bl.luz("rojo_pecho", "POINT", (0, -1.0, 2.9), (0, 0, 0), 25, ROJO, 0.4)
+bl.luz("rojo_pecho", "POINT", (0, -1.0, 2.9), (0, 0, 0), 6, ROJO, 0.4)
 bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", "90")))
 bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.5, look="AgX - Medium High Contrast")
 
