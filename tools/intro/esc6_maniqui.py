@@ -180,7 +180,7 @@ L.rotation_euler = comun.mirar(Vector((-4.6, 0.4, 2.2)), Vector((0, 0.6, 0.4)))
 L = bl.luz("emerg", "SPOT", (-2.4, FONDO_Y - 0.3, 3.25), (0, 0, 0), 300.0, ROJO, tam=0.05)
 L.rotation_euler = comun.mirar(Vector((-2.4, FONDO_Y - 0.3, 3.25)), Vector((0.2, 1.2, 0.0)))
 L.data.spot_size = math.radians(70); L.data.spot_blend = 0.4
-bl.luz("pedestal", "POINT", (0, -0.15, PED_H + 0.12), (0, 0, 0), 40.0 if OJOS else 14.0, CIAN, tam=0.25)
+bl.luz("pedestal", "POINT", (0, -0.15, PED_H + 0.12), (0, 0, 0), 22.0 if OJOS else 10.0, CIAN, tam=0.25)
 L = bl.luz("contra", "SPOT", (0.9, 1.9, 3.0), (0, 0, 0), 420.0, (0.75, 0.82, 1.0), tam=0.3)
 L.rotation_euler = comun.mirar(Vector((0.9, 1.9, 3.0)), P["cabeza"] + Vector((0, 0, -0.5)))
 L.data.spot_size = math.radians(28); L.data.spot_blend = 0.5
@@ -209,9 +209,9 @@ if TOMA == "cerca":   # primer plano de perfil, un poco desde abajo: el visor a 
     esc.camera.data.dof.focus_distance = (CAM - P["visor"]).length
     esc.camera.data.dof.aperture_fstop = 8.0
 else:
-    CAM = Vector((0.95, -3.0, 0.95))
+    CAM = Vector((1.1, -3.7, 0.9))
     MIRA = Vector((0.3, 0.5, 1.0))
-    bl.camara(tuple(CAM), comun.mirar(CAM, MIRA), lente=34)
+    bl.camara(tuple(CAM), comun.mirar(CAM, MIRA), lente=32)
 bl.actualizar()
 bl.render(os.path.join(OUT, "render.png"))
 

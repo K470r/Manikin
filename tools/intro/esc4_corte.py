@@ -101,9 +101,9 @@ for cx, cy, rx, top, bot in espel:
         i = int(np.clip(x0 * ESC, 0, W - 1))
         if abs(x0 - BX) > 16:
             for arriba in (True, False):
-                if pic.random() < (0.6 if arriba else 0.35):
-                    L = min(pic.exponential(9 if arriba else 5) + 4, 30 if arriba else 14)
-                    w = L * pic.uniform(0.2, 0.38) + pic.uniform(1.5, 3.0)
+                if pic.random() < (0.5 if arriba else 0.3):
+                    L = min(pic.exponential(11 if arriba else 5) + 6, 34 if arriba else 14)
+                    w = L * pic.uniform(0.11, 0.2) + pic.uniform(1.2, 2.4)
                     y0 = top[i] if arriba else bot[i]
                     y_a = int(max((y0 - (0 if arriba else L) - 1) * ESC, 0)); y_b = int((y0 + (L if arriba else 0) + 1) * ESC)
                     x_a = int(max((x0 - w - 1) * ESC, 0)); x_b = int((x0 + w + 1) * ESC)
@@ -111,7 +111,7 @@ for cx, cy, rx, top, bot in espel:
                     t = ((Yb - y0) / L) if arriba else ((y0 - Yb) / L)
                     cono = (t >= -0.2) & (t <= 1) & (np.abs(Xb - x0) < w * (1 - np.clip(t, 0, 1)) ** 1.3)
                     roca_extra[y_a:y_b, x_a:x_b] |= cono
-        x0 += pic.uniform(9, 24)
+        x0 += pic.uniform(2.5, 9) if pic.random() < 0.5 else pic.uniform(12, 30)
 hueco &= ~roca_extra
 hueco &= Y > CUEVAS
 lago_y = 428 + 34 * 0.55
