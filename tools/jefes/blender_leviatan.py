@@ -203,7 +203,7 @@ def jefe():
         for x in xs:
             o += kit_j.faro((x, -1.62, z), (0, -1, -0.15), 0.12)
     for s_ in (-1, 1):          # cejas de blindaje sobre los faros y cuernos de caño
-        o.append(bl.caja("ceja", (s_ * 0.5, -1.55, 3.68), (0.9, 0.35, 0.12), ACERO, J, rot=(0.25, s_ * -0.25, 0), bisel=0.02))
+        o.append(bl.caja("ceja", (s_ * 0.48, -1.58, 3.66), (0.92, 0.4, 0.1), ACERO, J, rot=(0.3, 0, 0), bisel=0.02))
         o.append(bl.tubo("cuerno", (s_ * 0.8, -0.6, 3.7), (s_ * 1.5, -0.9, 4.6), 0.1, OXIDO, J, lados=10, r2=0.04))
         o.append(cable_rojo([(s_ * 0.7, -1.4, 2.7), (s_ * 0.95, -1.7, 2.2), (s_ * 1.2, -1.6, 1.7)], 0.05))
     # hombros: tanques enteros con el cañón apuntando hacia adelante, un poco abiertos
@@ -248,7 +248,7 @@ def garra(s, codo, agarre):
     Va en la capa de sprites."""
     G = col_garras
     o = []
-    c, m = codo, agarre + Vector((0, 0.5, 0.75))      # muñeca
+    c, m = codo, agarre + Vector((0, 1.1, 1.7))      # muñeca
     o += kit_g.viga(c, m, 0.6, 0.45, ACERO)
     d = (m - c); L = d.length
     oru = kit_g.oruga(L * 0.85, 0.5, 0.7)
@@ -260,22 +260,22 @@ def garra(s, codo, agarre):
     for k in range(3):
         off = Vector((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.2, 0.2), 0))
         o.append(cable_rojo([tuple(c + off), tuple((c + m) / 2 + off * 2 + Vector((0, -0.45, 0))), tuple(m + off)], 0.05, G))
-    o.append(bl.esfera("muneca", tuple(m), 0.42, ACERO, G))
+    o.append(bl.esfera("muneca", tuple(m), 0.7, ACERO, G))
     # dedos: tres falanges de viga cada uno, curvados sobre la barrera hacia el asfalto
-    for k, dx in enumerate((-0.55, 0.0, 0.55)):
-        p = m + Vector((dx, -0.1, 0))
-        dirs = [Vector((dx * 0.4, -0.55, 0.45)), Vector((dx * 0.3, -0.9, -0.15)), Vector((dx * 0.2, -0.25, -0.75))]
+    for k, dx in enumerate((-0.9, 0.0, 0.9)):
+        p = m + Vector((dx, -0.2, 0))
+        dirs = [Vector((dx * 0.35, -0.5, 0.5)), Vector((dx * 0.25, -0.95, -0.25)), Vector((dx * 0.15, -0.3, -0.95))]
         for j, dd in enumerate(dirs):
-            q2 = p + dd * (1.0 - 0.15 * j)
-            o += kit_g.viga(p, q2, 0.24 - 0.04 * j, 0.2 - 0.03 * j, [ACERO, OXIDO][(k + j) % 2], 0.025)
-            o.append(bl.esfera("nudillo", tuple(q2), 0.15 - 0.025 * j, OXIDO, G))
+            q2 = p + dd.normalized() * (1.15 - 0.2 * j)
+            o += kit_g.viga(p, q2, 0.5 - 0.08 * j, 0.4 - 0.07 * j, [ACERO, OXIDO][(k + j) % 2], 0.05)
+            o.append(bl.esfera("nudillo", tuple(q2), 0.2 - 0.04 * j, OXIDO, G))
             p = q2
         # punta clavada: chispas
         for n in range(7):
             dd = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 0.3), rnd.uniform(0.2, 1))).normalized()
             a = p + dd * rnd.uniform(0.05, 0.3)
             o.append(bl.tubo("chispa", tuple(a), tuple(a + dd * rnd.uniform(0.05, 0.15)), 0.01, CHISPA, G, lados=4))
-        o.append(bl.luz("luz_chispa", "POINT", tuple(p + Vector((0, -0.2, 0.2))), (0, 0, 0), 40, (1.0, 0.7, 0.4), 0.05))
+        o.append(bl.luz("luz_chispa", "POINT", tuple(p + Vector((0, -0.2, 0.2))), (0, 0, 0), 6, (1.0, 0.7, 0.4), 0.05))
     return o
 
 
@@ -370,7 +370,7 @@ M = Matrix.Translation(POS) @ Matrix.Rotation(math.radians(GIRO_J), 4, "Z") @ Ma
 mover(cuerpo, tuple(POS), (0, 0, GIRO_J), ESC_J)
 for s in (-1, 1):
     codo = M @ codos[s]
-    agarre = Vector(((-2.8, 0.9)[s > 0], 1.75, 0.9))       # sobre la barrera de atrás de la autopista
+    agarre = Vector(((-4.3, 1.3)[s > 0], 1.2, 0.0))       # sobre la barrera de atrás de la autopista
     garra(s, codo, agarre)
 
 # ---------------------------------------------------------------- luz y cámara

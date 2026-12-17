@@ -81,9 +81,15 @@ def main():
     m_b = a_b > 0.5
     # tiles del fondo que el cuerpo tapa del todo: no se ven, quedan negros y no gastan VRAM
     tapado = np.kron(a_c.reshape(H // 8, 8, W // 8, 8).min((1, 3)) > 0.5, np.ones((8, 8))) > 0
+    vivo = (fondo.max(-1) - fondo.min(-1)) > 0.25          # neones y letreros: no se levantan, si no se queman a blanco
+    crudo_f = fondo.copy()
     fondo = preparar(fondo, exp=1.45, gamma=0.8, sat=1.3)
+    fondo[vivo] = preparar(crudo_f[vivo], exp=0.95, gamma=0.9, sat=1.2)
     fondo[tapado] = 0
+    rojo_vivo = (cuerpo[..., 0] - cuerpo[..., 1:].max(-1)) > 0.25     # visor y venas: no se levantan, si no se queman a blanco
+    crudo = cuerpo.copy()
     cuerpo = preparar(nitidez(cuerpo, 0.8), exp=1.7, gamma=0.8)
+    cuerpo[rojo_vivo] = np.clip(crudo[rojo_vivo] * 1.15, 0, 1)
     brazos = preparar(nitidez(brazos, 0.8), exp=1.7, gamma=0.8)
     # PAL0 y PAL3 para el centro comercial, a mano (gris frío y gris cálido sobre la misma rampa de 8 grises).
     pals = [PAL_FRIA, None, PAL_CALIDA]

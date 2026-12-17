@@ -3,7 +3,15 @@
 Pedido de Edwin (17 dic): jefes enormes y súper fluidos. Antes de que salga el jefe, una escena muestra cómo algo
 empieza a poseerlo todo y arma un jefe gigante. A medida que SERA le dispara, va perdiendo partes hasta caer.
 
-**Versión actual (17 dic, tercera): androide gigante en el centro comercial abandonado.** Edwin mandó una imagen
+**Cambios de Edwin (17 dic, cuarta versión):** visor en la cabeza con luz, sin la gabardina y un fondo que se reconozca
+como centro comercial. Hecho: visor de casco con marco negro y una ranura roja que brilla; pistones hidráulicos en
+brazos y piernas; locales con letreros (MODA, JUGUETES, CAFE, ELECTRO, ZAPATOS, LIBROS), neones que aún prenden,
+vitrinas con repisas, cajas y maniquíes de verdad (uno caído), cartel de OFERTAS colgando, palmera seca en su macetero,
+banca, directorio con la pantalla prendida y un carrito. PAL3 del fondo ahora lleva los colores de los letreros y los
+neones; los rojos del visor y los neones no se aclaran al pasar a la Genesis para que no se quemen a blanco.
+Medido: fondo 300 tiles, cuerpo 160, brazos 66 y SERA 72, unos 600 de 1147.
+
+**Tercera versión (17 dic): androide gigante en el centro comercial abandonado.** Edwin mandó una imagen
 de referencia (androide enorme de placas blancas gastadas, musculatura de cables rojos que brilla entre las placas,
 gabardina rota, cable que chispea en el piso, centro comercial abandonado con luz dura desde arriba) como dirección de
 arte del jefe y de cómo cambia SERA. No se copia la imagen: se toma el tono (oscuro, sucio, con volumen y mucho
