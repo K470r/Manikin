@@ -241,15 +241,18 @@ def tramos_de_piso(s):
 def fondo(L, t):
     s = L.s
     if t["pared"] is not None:
+        if t["banda"] is not None:
+            t["pared"].er = 0.15          # en las tiendas el muro va pintado: casi sin relieve
         L.caja(0, 0, ZF - 6, L.W, L.H, ZF, t["pared"])
     tramos = [tr for tr in tramos_de_piso(s) if tr[2] - tr[1] >= 5 and tr[3] >= 8]
     # zócalo y franja de color de la tienda a lo largo de cada tramo
     for (r, c0, c1, alto) in tramos:
         y = L.yfila(r)
         L.caja(c0 * 8, y, ZF, (c1 + 1) * 8, y + 6, ZF + 2, M.liso((0.1, 0.1, 0.11), brillo=0.4))
-        if t["banda"] is not None and alto >= 12:
-            yb = y + min(alto * 8, 120) - 22
-            L.caja(c0 * 8, yb, ZF, (c1 + 1) * 8, yb + 8, ZF + 1, M.liso(t["banda"], brillo=0.5))
+        if t["banda"] is not None and alto >= 8:
+            yb = y + 46
+            L.caja(c0 * 8, y + 6, ZF, (c1 + 1) * 8, yb, ZF + 1, M.liso(t["banda"], brillo=0.35))
+            L.caja(c0 * 8, yb, ZF, (c1 + 1) * 8, yb + 3, ZF + 2.5, M.metal((0.55, 0.5, 0.42), 999, brillo=1.1))
         if t["adorno"] is not None:
             t["adorno"](L, c0 * 8, (c1 + 1) * 8, y, y + min(alto * 8, 160))
     # lámparas: una cada ~110 px bajo el techo de cada tramo (las luces alumbran de verdad)
@@ -303,6 +306,16 @@ def _letrero(L, x0, x1, y, color, fuerza=0.6):
     L.caja(x0 + 4, y, ZF + 3, x1 - 4, y + 9, ZF + 4, M.emisor(color, fuerza,
            lambda u, v: 0.15 + 0.85 * ((np.floor(u / 3) % 4) != 0) * (ruido.valor(np.floor(u / 9), 0, roto) > 0.3)))
     L.luces.append(T.Luz(np.array(color) * 0.25, pos=((x0 + x1) / 2, y + 4, ZF + 20), radio=60, sombra=False))
+
+
+def _mascara_texto(cadena):
+    """Letras de la fuente del juego (res/gfx/fuente.png) como máscara booleana, para carteles y pósters."""
+    f = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../res/gfx/fuente.png")))
+    m = np.zeros((8, 8 * len(cadena)), bool)
+    for i, ch in enumerate(cadena):
+        g = ord(ch) - 32
+        m[:, i * 8:i * 8 + 8] = f[(g // 16) * 8:(g // 16) * 8 + 8, (g % 16) * 8:(g % 16) * 8 + 8] == 5
+    return m
 
 
 def _repisas(L, x0, x1, y0, y1, cosas, z=ZF + 2, prof=26):
@@ -365,8 +378,28 @@ def _adorno_ropa(L, x0, x1, y0, y1):
             _maniqui(L.objs, x, ZF + 24, y0, car)
 
     def cartel(L, a, b, y0, y1):
-        L.caja(a + 10, y0 + 30, ZF, b - 10, min(y1 - 10, y0 + 110), ZF + 2,
-               M.emisor((0.9, 0.75, 0.7), 0.3, lambda u, v, s=L.semilla(): 0.4 + 0.6 * ruido.fbm(u / 18, v / 18, 3, s)))
+        xa, xb, ya, yb = a + 14, b - 14, y0 + 40, min(y1 - 14, y0 + 120)
+        xm, h = (xa + xb) / 2, yb - ya
+        fondo_c = [(1.0, 0.55, 0.6), (0.55, 0.75, 1.0), (1.0, 0.85, 0.55)][int(L.rng.integers(3))]
+
+        txt = _mascara_texto(["-50%", "REBAJAS"][int(L.rng.integers(2))])
+
+        def poster(u, v):
+            t = (v - ya) / h                                          # 0 abajo, 1 arriba
+            k = 0.5 + 0.5 * t                                         # degradado del fondo
+            # el texto grande ocupa el ancho del póster, a media altura
+            th, tw = txt.shape
+            esc = (xb - xa - 8) / tw
+            col = ((u - xa - 4) / esc).astype(int)
+            fil = ((ya + h * 0.5 + th * esc / 2 - v) / esc).astype(int)
+            dentro = (col >= 0) & (col < tw) & (fil >= 0) & (fil < th)
+            letra = np.zeros(len(u), bool)
+            letra[dentro] = txt[fil[dentro], col[dentro]]
+            raya = np.abs(v - (ya + h * 0.18)) < 1.5                  # filete bajo el texto
+            return np.where(letra, 0.1, np.where(raya, 0.25, k))
+        L.caja(xa - 4, ya - 4, ZF, xb + 4, yb + 4, ZF + 2, M.metal((0.12, 0.12, 0.13), 999, brillo=1.0))
+        L.caja(xa, ya, ZF + 2, xb, yb, ZF + 3, M.emisor(fondo_c, 0.55, poster))
+        L.luces.append(T.Luz(np.array(fondo_c) * 0.18, pos=(xm, (ya + yb) / 2, ZF + 30), radio=70, sombra=False))
     _divide(L, x0, x1, y0, y1, [perchero, maniquis, perchero, cartel])
     _letrero(L, x0 + 20, min(x1 - 20, x0 + 140), y1 - 18, (1.25, 0.45, 0.75))
 
