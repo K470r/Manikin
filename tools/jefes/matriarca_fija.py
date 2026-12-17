@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(AQUI, "..", "realista"))
 from estrella2_fija import cargar, preparar, nitidez, conv, sera, sera3d, W, H, PISO
 import realista_fija as R
 
-PRES_B, PRES_A, PRES_P = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "380"), ("PRES_A", "515"), ("PRES_P", "170")))
+PRES_B, PRES_A, PRES_P = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "340"), ("PRES_A", "575"), ("PRES_P", "170")))
 Y0 = int(os.environ.get("Y0", "16"))
 X0 = int(os.environ.get("X0", "120"))
 ANCLA = 4          # píxeles del cuerpo que el sprite de la pinza se lleva alrededor de la unión
