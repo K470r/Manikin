@@ -2,7 +2,8 @@
 #pragma once
 #include <genesis.h>
 
-enum { ACC_SALTO, ACC_DISPARO, ACC_HABILIDAD, ACCIONES };
+/* acciones (controles de Edwin, 17 dic): A correr/disparar/agarrar, B saltar, C elegir habilidad */
+enum { ACC_DISPARO, ACC_SALTO, ACC_HABILIDAD, ACCIONES };
 enum { FIS_A, FIS_B, FIS_C, FIS_X, FIS_Y, FIS_Z, FISICOS };
 
 typedef struct {
@@ -17,5 +18,5 @@ void config_cargar(void);        /* lee la SRAM; si no hay nada válido deja los
 void config_guardar(void);
 /* mando -> bits BTN_* del juego (src/core), según los botones elegidos */
 u8 config_botones(u16 pad);
-/* pantalla de opciones; vuelve con START o con VOLVER. Usa los planos A y B y las paletas 0 y 1. */
+/* pantalla de opciones; vuelve con START o con VOLVER. Va sobre el fondo del título (plano A) y escribe en el plano B. */
 void opciones_pantalla(void);

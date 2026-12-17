@@ -91,11 +91,11 @@ static void barra(u16 x, u16 y, u16 base, s16 px)   /* 8 tiles = 64 px */
 
 static s16 hud_energia = -1, hud_barra = -1, hud_base = -1;
 static const char *hud_estado;
-static u8 hud_apunta = 0xFF, hud_aviso = 0xFF, aviso, aviso_t;
+static u8 hud_apunta = 0xFF, hud_aviso = 0xFF, hud_hab = 0xFF, aviso, aviso_t;
 
 static const char linea[] = "                                        ";   /* 40 espacios opacos */
 
-static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = 0xFF; }
+static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = hud_hab = 0xFF; }
 
 static void hud_marco(void)
 {
@@ -135,7 +135,7 @@ static void hud(void)
     if (j->aviso) { aviso = j->aviso; aviso_t = 90; m.j.aviso = AVISO_NADA; }
     else if (aviso_t && !--aviso_t) aviso = AVISO_NADA;
     const char *e = jugador_nombre_estado(j);
-    if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso) {
+    if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso || j->habilidad != hud_hab) {
         static const Texto dirs[] = { TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO };
         static const Texto avisos[] = { TX_N, TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS };
         VDP_drawText(linea, 0, 1);
@@ -145,8 +145,10 @@ static void hud(void)
             u16 nn = texto(WINDOW, tx(TX_APUNTA), 15, 1, PAL3, FALSE);
             texto(WINDOW, tx(dirs[j->apunta]), 16 + nn, 1, PAL3, FALSE);
         }
-        VDP_drawText("START", 35, 1);
-        hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso;
+        /* habilidad elegida con C, a la derecha */
+        const char *h = tx_estado(jugador_nombre_habilidad(j));
+        texto(WINDOW, h, 39 - texto_largo(h), 1, PAL3, FALSE);
+        hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso; hud_hab = j->habilidad;
     }
 }
 

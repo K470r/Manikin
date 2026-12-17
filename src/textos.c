@@ -11,8 +11,8 @@ static const char *const TEXTOS[TX_N][IDIOMAS] = {
     [TX_IDIOMA]       = { "IDIOMA", "LANGUAGE" },
     [TX_IDIOMA_NOMBRE] = { "ESPAÑOL", "ENGLISH" },
     [TX_BOTONES]      = { "BOTONES", "BUTTONS" },
-    [TX_SALTO]        = { "SALTO", "JUMP" },
-    [TX_DISPARO]      = { "DISPARO", "SHOOT" },
+    [TX_SALTO]        = { "SALTAR", "JUMP" },
+    [TX_DISPARO]      = { "CORRER/DISPARAR", "RUN/SHOOT" },
     [TX_HABILIDAD]    = { "HABILIDAD", "ABILITY" },
     [TX_RESTABLECER]  = { "BOTONES DE FÁBRICA", "DEFAULT BUTTONS" },
     [TX_VOLVER]       = { "VOLVER", "BACK" },
@@ -43,6 +43,7 @@ static const char *const ESTADOS[][2] = {
     { "APAGADA", "SHUT DOWN" }, { "SALTO GIRO", "SPIN JUMP" }, { "SALTO", "JUMP" }, { "CAIDA", "FALL" },
     { "AGACHADA", "CROUCH" }, { "DERRAPE", "SKID" }, { "GIRA", "TURN" }, { "ATERRIZA", "LAND" },
     { "CORRE", "RUN" }, { "CAMINA", "WALK" }, { "QUIETA", "IDLE" },
+    { "NINGUNA", "NONE" }, { "DRON", "DRONE" },
 };
 
 const char *tx_estado(const char *clave)

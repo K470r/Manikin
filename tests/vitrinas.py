@@ -31,8 +31,8 @@ def main():
     e = E.Escena.__new__(E.Escena)
     e.nombre, e.t, e.ord, e.fotos = "inicio", E.G, [], []
     e.foto("ENTRADA", 20).nada(170).foto("DESPIERTA").junto(["right"], 40).foto("TIENDA")
-    e.junto(["right", "c"], 14).junto(["right"], 30).foto("SOBRE EL MOSTRADOR").junto(["right"], 50).foto("PUERTA")
-    e.junto(["right"], 50).foto("PASILLO").junto(["right", "c"], 14).junto(["right"], 60).foto("FINAL")
+    e.junto(["right", "b"], 14).junto(["right"], 30).foto("SOBRE EL MOSTRADOR").junto(["right"], 50).foto("PUERTA")
+    e.junto(["right"], 50).foto("PASILLO").junto(["right", "b"], 14).junto(["right"], 60).foto("FINAL")
     e.junto(["right"], 40).nada(40).foto("PISO DE VENTAS").junto(["right"], 60).foto("VENTAS CAMINA")
     E.hoja(e.correr(0), os.path.join(E.OUT, "inicio.png"), cols=3)
     # atrio colapsado: entra por el sótano y visita cada piso con IR A

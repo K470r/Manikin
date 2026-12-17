@@ -1,4 +1,4 @@
-/* Opciones: idioma (español o inglés) y botones de salto, disparo y habilidad. */
+/* Opciones: idioma (español o inglés) y botones de correr/disparar, saltar y elegir habilidad. */
 #include "opciones.h"
 #include "textos.h"
 #include "core/jugador.h"
@@ -10,9 +10,9 @@ static const char *const FISICO_NOMBRE[FISICOS] = { "A", "B", "C", "X", "Y", "Z"
 
 void config_defecto(void)
 {
-    cfg.boton[ACC_SALTO] = FIS_C;
-    cfg.boton[ACC_DISPARO] = FIS_B;
-    cfg.boton[ACC_HABILIDAD] = FIS_A;
+    cfg.boton[ACC_DISPARO] = FIS_A;
+    cfg.boton[ACC_SALTO] = FIS_B;
+    cfg.boton[ACC_HABILIDAD] = FIS_C;
 }
 
 /* Mientras la ROM no pase de 2 MB, la SRAM está siempre en $200000 y no hace falta el registro $A130F1
@@ -25,7 +25,7 @@ static void sram_off(void) { if (ROM_GRANDE) SRAM_disable(); }
 
 /* SRAM: "SERA", versión, idioma, 3 botones, suma */
 #define SRAM_OPC   0
-#define SRAM_VER   1
+#define SRAM_VER   2          /* 2: controles nuevos (A, B, C); lo guardado antes vuelve a fábrica */
 #define SRAM_LARGO 10
 
 static u8 suma(const u8 *b, u16 n) { u8 s = 0x5A; for (u16 i = 0; i < n; i++) s = (u8)((s << 1 | s >> 7) ^ b[i]); return s; }
@@ -84,7 +84,7 @@ u8 config_botones(u16 p)
 /* --- pantalla ----------------------------------------------------------------------------------------------------
  * Va sobre el fondo del planeta con la fuente del menú (textos.c): PAL0 la fila elegida (blanco), PAL1 el resto (gris),
  * PAL2 los títulos (cian). */
-enum { F_IDIOMA, F_SALTO, F_DISPARO, F_HABILIDAD, F_FABRICA, F_VOLVER, FILAS };
+enum { F_IDIOMA, F_BOTON0, F_BOTON1, F_BOTON2, F_FABRICA, F_VOLVER, FILAS };
 static const u16 FILA_Y[FILAS] = { 7, 11, 13, 15, 18, 21 };
 #define COL_NOMBRE 6
 #define COL_VALOR  26
@@ -94,15 +94,15 @@ static void fila(u16 f, u16 sel, bool esperando)
     u16 pal = f == sel ? PAL0 : PAL1, y = FILA_Y[f];
     texto_borrar(BG_B, 3, y, 34, pal, TRUE);
     texto(BG_B, f == sel ? ">" : " ", 3, y, pal, TRUE);
-    static const Texto nombre[FILAS] = { TX_IDIOMA, TX_SALTO, TX_DISPARO, TX_HABILIDAD, TX_RESTABLECER, TX_VOLVER };
+    static const Texto nombre[FILAS] = { TX_IDIOMA, TX_DISPARO, TX_SALTO, TX_HABILIDAD, TX_RESTABLECER, TX_VOLVER };
     texto(BG_B, tx(nombre[f]), COL_NOMBRE, y, pal, TRUE);
     if (f == F_IDIOMA) {
         const char *v = tx(TX_IDIOMA_NOMBRE);
         texto(BG_B, "<", COL_VALOR - 2, y, pal, TRUE);
         u16 n = texto(BG_B, v, COL_VALOR, y, pal, TRUE);
         texto(BG_B, ">", COL_VALOR + n + 1, y, pal, TRUE);
-    } else if (f >= F_SALTO && f <= F_HABILIDAD) {
-        texto(BG_B, esperando && f == sel ? "?" : FISICO_NOMBRE[cfg.boton[f - F_SALTO]], COL_VALOR, y, pal, TRUE);
+    } else if (f >= F_BOTON0 && f <= F_BOTON2) {
+        texto(BG_B, esperando && f == sel ? "?" : FISICO_NOMBRE[cfg.boton[f - F_BOTON0]], COL_VALOR, y, pal, TRUE);
     }
 }
 
@@ -138,14 +138,14 @@ void opciones_pantalla(void)
             /* el botón que se pulse pasa a esa acción; si otra lo tenía, se cambian */
             for (u16 k = 0; k < FISICOS; k++) {
                 if (!(n & FISICO[k])) continue;
-                u16 a = sel - F_SALTO;
+                u16 a = sel - F_BOTON0;
                 for (u16 o = 0; o < ACCIONES; o++) if (cfg.boton[o] == k) cfg.boton[o] = cfg.boton[a];
                 cfg.boton[a] = k;
                 esperando = FALSE;
                 break;
             }
             if (n & BUTTON_START) esperando = FALSE;
-            if (!esperando) { for (u16 f = F_SALTO; f <= F_HABILIDAD; f++) fila(f, sel, FALSE); ayuda(sel, FALSE); }
+            if (!esperando) { for (u16 f = F_BOTON0; f <= F_BOTON2; f++) fila(f, sel, FALSE); ayuda(sel, FALSE); }
             continue;
         }
         if (n & BUTTON_START) break;
@@ -161,7 +161,7 @@ void opciones_pantalla(void)
         if (acepta) {
             if (sel == F_VOLVER) break;
             if (sel == F_FABRICA) { config_defecto(); todo(sel, FALSE); continue; }
-            if (sel >= F_SALTO && sel <= F_HABILIDAD) { esperando = TRUE; fila(sel, sel, TRUE); ayuda(sel, TRUE); continue; }
+            if (sel >= F_BOTON0 && sel <= F_BOTON2) { esperando = TRUE; fila(sel, sel, TRUE); ayuda(sel, TRUE); continue; }
         }
         if (antes != sel) { fila(antes, sel, FALSE); fila(sel, sel, FALSE); ayuda(sel, FALSE); }
     }
