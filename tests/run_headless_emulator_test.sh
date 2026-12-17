@@ -37,7 +37,7 @@ test -f "$ROOT/out/rom.bin" || { echo "FAIL: out/rom.bin not produced"; exit 1; 
 python3 "$ROOT/tests/rom_sanity.py" "$ROOT/out/rom.bin"
 
 # 4. Recorrido: B salta, A dispara (Chispa), C elige habilidad, START entra desde el título.
-SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:b,270-272:a,shot@275,shot@370,ram@370,380-405:down,395-396:a,shot@399,420-450:up,430-431:a,shot@434,460-490:right,460-490:up,470-471:a,shot@474,495-500:left,shot@496,505-506:c,shot@520}"
+SCRIPT="${SCRIPT:-60-62:start,shot@105,shot@115,120-125:start,180-320:right,220-235:b,270-272:a,shot@275,shot@370,ram@370,380-405:down,395-396:a,shot@399,420-450:up,430-431:a,shot@434,460-490:right,460-490:up,470-471:a,shot@474,495-500:left,shot@496,505-506:c,shot@520}"
 # 4. Smoke playthrough: snapshot the title, press START, hold RIGHT, snapshot.
 #    Tune the frame ranges/buttons to your game's real states. Also dumps work
 #    RAM at the end (inspect with tests/ramsym.py) and prints audio energy at
@@ -48,8 +48,8 @@ SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:b,270-272:
 
 # 5. Assert on the dumped frames: lit, colourful, changed over time, and not
 #    SGDK's exception (crash) screen.
-python3 "$ROOT/tests/check_menu.py" "$ART/frame_40.ppm" "$ART/frame_60.ppm"      # título: el fondo del planeta y el menú
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_60.ppm" "$ART/frame_275.ppm"   # sala: camina, salta, dispara
+python3 "$ROOT/tests/check_menu.py" "$ART/frame_105.ppm" "$ART/frame_115.ppm"      # título: el fondo del planeta y el menú
+python3 "$ROOT/tests/check_frames.py" "$ART/frame_115.ppm" "$ART/frame_275.ppm"   # sala: camina, salta, dispara
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_275.ppm" "$ART/frame_370.ppm"
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_370.ppm" "$ART/frame_399.ppm"   # agachado y disparo
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_399.ppm" "$ART/frame_434.ppm"   # apunta arriba

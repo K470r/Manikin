@@ -74,7 +74,7 @@ class Escena:
 
     def correr(self, total):
         cuadros = self.t + total + 20
-        guion = ",".join(["120-125:start"] + self.ord + [f"shot@{t}" for t, _ in self.fotos])
+        guion = ",".join(["60-62:start", "120-125:start"] + self.ord + [f"shot@{t}" for t, _ in self.fotos])
         pre = os.path.join(OUT, self.nombre + "_")
         for f in glob.glob(pre + "*.ppm"):
             os.remove(f)

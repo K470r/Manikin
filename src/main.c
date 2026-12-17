@@ -7,6 +7,7 @@
 #include "core/vitrinas_col.h"
 #include "paletas_gen.h"
 #include "menu_gen.h"
+#include "intro.h"
 #include "pausa.h"
 #include "salas_gen.h"
 #include "fondo.h"
@@ -590,6 +591,7 @@ int main(bool hardReset)
 
     config_cargar();
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
+    intro_cine();
     titulo();
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);

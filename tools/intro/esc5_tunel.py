@@ -206,3 +206,17 @@ qa = idx_a
 va = set(qa[ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8].tobytes() for ty in range(H // 8) for tx in range(W // 8))
 print("tiles plano B:", len(vis), " plano A:", len(va))
 Image.fromarray(idx.astype(np.uint8)).save(os.path.join(OUT, "indices.png"))
+
+# datos para la ROM (tools/intro/intro_rom.py): índices de los dos planos y las 7 fases de las dos paletas
+fases_b, fases_a = [], []
+for f in range(NB):
+    apag, act = pal_base(True)
+    tabla = np.zeros((16, 3))
+    for b in range(NB):
+        tabla[1 + b] = apag[(b - f) % NB]
+        tabla[1 + NB + b] = act[(b - f) % NB]
+    tabla[15] = (1.0, 1.0, 1.0)
+    fases_b.append(genesis_snap(tabla))
+    fases_a.append(genesis_snap(pal_fibra(f)))
+np.savez(os.path.join(OUT, "rom.npz"), idx=idx.astype(np.uint8), idx_a=idx_a.astype(np.uint8),
+         pal_b=np.array(fases_b), pal_a=np.array(fases_a))
