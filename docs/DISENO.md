@@ -218,6 +218,8 @@ Castlevania: Symphony of the Night (ideas de diseño, nunca salas, tamaños ni f
 [DISENO_SALAS.md](DISENO_SALAS.md): principios, tipos y tamaños de sala, el bloqueo que abre cada mejora y ejemplos
 para el centro comercial. Antes de construir las salas de una zona se lleva a Edwin su diagrama de conexiones.
 
+Diagramas por zona: [centro comercial](zonas/centro_comercial.md) [propuesta].
+
 ## Mejoras por zona [Edwin, 17 dic: cada mejora tiene su área objetivo; el detalle es propuesta]
 
 Cada mejora se gana en una zona y está pensada para un área objetivo: el lugar donde se usa por primera vez a fondo.
