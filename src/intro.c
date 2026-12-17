@@ -82,7 +82,7 @@ static void aplicar_paleta(void)
     if (efecto == EF_PULSO_CIAN) k_cian = 9 + (onda(70) * 7) / 16;
     if (efecto == EF_PULSO_ROJO || efecto == EF_CAMARAS) k_rojo = (t % 40) < 22 ? 16 : 7;
     static s16 k_cctv = 16;
-    if (efecto == EF_CAMARAS && (t & 3) == 0) k_cctv = 13 + (random() & 3);    /* la imagen de las cámaras titila */
+    if (efecto == EF_CAMARAS && (t & 3) == 0) k_cctv = 14 + (random() % 3);    /* la imagen de las cámaras titila */
     if (efecto == EF_TUNEL && (t % 3) == 0) {
         u16 f = (t / 3) % TUNEL_FASES;
         memcpy(pal_base, tunel_pal_b[f], 32);
