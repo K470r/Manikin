@@ -13,7 +13,8 @@ enum {
     M_CABLE      = 32,  /* la cabeza se engancha a tomas del techo y el cuerpo sube por el cable */
     M_LASTRE     = 64,  /* moverse normal en el agua */
     M_REFRIG     = 128, /* el magma no daña ni frena */
-    M_TODAS      = 255
+    M_DOBLE      = 256, /* doble salto: solo girando, pulsando el salto justo al empezar a caer */
+    M_TODAS      = 511
 };
 
 typedef struct {

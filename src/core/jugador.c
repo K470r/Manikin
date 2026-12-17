@@ -102,7 +102,7 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
     mover_x(j, s);
     mover_y(j, s);
     if (!estaba && j->en_suelo && vy0 >= J_PESADO && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
-    if (j->en_suelo) j->dash_usado = 0;
+    if (j->en_suelo) j->dash_usado = j->doble_usado = 0;
     int32_t d = j->x - x0;
     j->dist += (uint16_t)(d < 0 ? -d : d);
 }
@@ -244,9 +244,21 @@ static int rebote(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
         j->vx = dir(j) * aj.vcorre; j->vy = -aj.salto * 7 / 8;
         j->bloqueo = J_PARED_BLOQ; j->arranque = J_ARRANQUE; j->giro = 0;
         j->gira_aire = 1;                               /* sigue girando */
+        j->doble_usado = 0;                             /* el rebote devuelve el doble salto */
         return 1;
     }
     return 0;
+}
+
+/* Doble salto (mejora): solo durante el salto giratorio, pulsando el salto justo cuando SERA deja de subir y
+ * empieza a caer (de J_DOBLE_ANTES cuadros antes del punto más alto a J_DOBLE_DESPUES después). Uno por salto. */
+static int doble_salto(Jugador *j, uint8_t nuevo)
+{
+    if (!(nuevo & BTN_SALTO) || !j->gira_aire || j->en_suelo || j->doble_usado || !tiene(M_DOBLE)) return 0;
+    if (j->vy < -aj.grav * J_DOBLE_ANTES || j->vy > aj.grav * J_DOBLE_DESPUES) return 0;
+    j->vy = -aj.salto * 7 / 8;
+    j->doble_usado = 1;
+    return 1;
 }
 
 static void empezar_desacople(Jugador *j)
@@ -316,7 +328,7 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     }
     if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
 
-    rebote(j, s, b0, nuevo);
+    if (!rebote(j, s, b0, nuevo)) doble_salto(j, nuevo);
 
     fisica(j, s, 1);
     if (j->en_suelo || j->apunta != DIR_ADELANTE) j->gira_aire = 0;

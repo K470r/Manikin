@@ -155,13 +155,13 @@ static void hud(void)
 /* --- menú de prueba (START): mejoras y valores ------------------------------------------------------------------- */
 enum { MI_PARED, MI_OVERCLOCK, MI_BARRIDA, MI_ESFERA, MI_DESACOPLE, MI_CABLE, MI_GUARDIA, MI_RASTREADOR, MI_PALETA,
        MI_ENERGIA, MI_VCAMINA, MI_VCORRE, MI_SALTO, MI_GRAV, MI_VDASH, MI_AUTONOMIA, MI_DEFECTO, MI_INICIO, MI_SALA,
-       MI_LASTRE, MI_REFRIG, MI_TOTAL };
+       MI_LASTRE, MI_REFRIG, MI_DOBLE, MI_TOTAL };
 static const char *const menu_nombres[MI_TOTAL] = {
     "ADHERENTES  (REBOTE)", "OVERCLOCK   (A)", "BARRIDA     (ABAJO+A)", "ESFERA      (ABAJO X2)",
     "DESACOPLE   (ARRIBA+A)", "CABLE DE DATOS", "GUARDIA DEL CUERPO", "RASTREADOR", "PALETA",
     "ENERGIA", "VEL. CAMINAR  PX", "VEL. CORRER   PX", "SALTO (VEL)   PX", "GRAVEDAD      PX", "VEL. OVERCLOCK PX",
     "AGUANTE CUERPO  S", "TODO POR DEFECTO", "IR A (IZQ/DER)", "SALA", "LASTRE      (AGUA)",
-    "REFRIGERANTE (MAGMA)" };
+    "REFRIGERANTE (MAGMA)", "DOBLE SALTO (GIRO)" };
 /* lugares de cada sala para "IR A": nombre y pies (x, y) */
 typedef struct { const char *nombre; s16 x, y; } Lugar;
 static const Lugar lugares[SALAS_N][4] = {
@@ -179,7 +179,8 @@ static const Lugar lugares[SALAS_N][4] = {
 };
 static u8 lugar;
 static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,
-                                    [MI_LASTRE] = M_LASTRE, [MI_REFRIG] = M_REFRIG };
+                                    [MI_LASTRE] = M_LASTRE, [MI_REFRIG] = M_REFRIG,
+                                    [MI_DOBLE] = M_DOBLE };
 static void entrar_sala(u8 sala);
 
 static void px_texto(char *t, s16 v)   /* 1/256 px -> "1.50" */
@@ -238,7 +239,7 @@ static void menu_cambiar(u16 i, s16 d)
 }
 
 #define MENU_X 3
-#define MENU_Y 3
+#define MENU_Y 2
 static void menu_fila(u16 i, u16 sel)
 {
     char v[12], fila[38];

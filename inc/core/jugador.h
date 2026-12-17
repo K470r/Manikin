@@ -31,6 +31,8 @@
 #define J_BARRIDA_T 26          /* cuadros de la barrida a toda velocidad */
 #define J_BARRIDA_V0 1536       /* 6 px/cuadro al empezar */
 #define J_BARRIDA_V1 427        /* sigue a 1.67 px/cuadro si no cabe de pie */
+#define J_DOBLE_ANTES 6         /* doble salto: cuadros antes del punto más alto en que ya vale */
+#define J_DOBLE_DESPUES 10      /* y cuadros de caída en que todavía vale */
 #define J_DOBLE_ABAJO 14        /* cuadros entre dos toques de abajo para cerrar la esfera */
 #define J_BOLA_SALTO 1200       /* saltito de la esfera (~44 px) */
 #define J_DESACOPLE_T 18
@@ -109,7 +111,7 @@ typedef struct {
     uint8_t corria;             /* 1 si venía corriendo (para frenar con su animación) */
     uint16_t t_anim;            /* cuadro en el que se avanzó la animación por última vez */
     uint8_t gira_aire;          /* salto giratorio: saltó a la carrera; se corta al apuntar, disparar o tocar algo */
-    uint8_t dash_usado, bloqueo, choco;   /* choco: 1 = derecha, 2 = izquierda */
+    uint8_t dash_usado, doble_usado, bloqueo, choco;   /* choco: 1 = derecha, 2 = izquierda */
     uint16_t t_salto, t_izq, t_der;       /* cuadro en que se pulsó cada botón por última vez (para el rebote) */
     uint8_t energia, invuln;
     uint8_t prev;               /* botones del cuadro anterior */

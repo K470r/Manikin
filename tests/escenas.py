@@ -17,8 +17,8 @@ G = 150        # primer cuadro en que el juego ya corre tras pulsar START en el 
 
 # filas del menú de prueba (src/main.c, enum MI_*)
 MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guardia=6, rastreador=7, paleta=8,
-          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20)
-MI_TOTAL = 21
+          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20, doble=21)
+MI_TOTAL = 22
 LUGAR = dict(inicio=0, columnas=1, tuneles=2, toma=3)
 TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretado) hasta que toca el piso
 
@@ -99,6 +99,13 @@ def escenas():
     e.junto(["right", "c"], 6).foto("SALTO GIRATORIO 2").junto(["right", "c"], 6).foto("SALTO GIRATORIO 3")
     e.junto(["right"], 30).nada(30).junto(["left"], 5).junto(["left", "c"], 8).foto("SALTO SENTADA (CAMINANDO)")
     e.junto(["left", "c"], 12).nada(30)
+    yield e
+    # 1d. Doble salto: solo girando; se suelta C y se pulsa otra vez justo cuando SERA empieza a caer
+    #     (el punto más alto llega a los ~29 cuadros del salto)
+    e = Escena("doble").nada(10).junto(["right"], 40).junto(["right", "c"], 14).foto("SALTO GIRATORIO")
+    e.junto(["right", "c"], 13).junto(["right"], 2).foto("PUNTO MAS ALTO")
+    e.junto(["right", "c"], 6).foto("DOBLE SALTO (C AL EMPEZAR A CAER)").junto(["right", "c"], 18).foto("SEGUNDO ALTO")
+    e.junto(["right"], 40).foto("ATERRIZA")
     yield e
     # 2. Apuntar y disparar en ocho direcciones
     e = Escena("apuntar").nada(10)
@@ -182,7 +189,7 @@ def main():
     hoja(todas, os.path.join(OUT, "mecanicas.png"))
     if not solo or "gif" in solo:
         for e in escenas():
-            if e.nombre in ("rebote", "cable", "tuneles", "pasos", "giro"):
+            if e.nombre in ("rebote", "cable", "tuneles", "pasos", "giro", "doble"):
                 e.gif(os.path.join(OUT, f"sera_{e.nombre}.gif"))
     print(f"{len(todas)} capturas en {OUT}/mecanicas.png")
 

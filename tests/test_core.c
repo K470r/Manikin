@@ -210,6 +210,43 @@ int main(void)
         aj.mejoras = M_TODAS;
     }
 
+    {
+        /* doble salto: solo girando y justo al empezar a caer; uno por salto */
+        int16_t g = aj.grav;
+        jugador_init(&j, 100, 464); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        j.gira_aire = 1;
+        int guarda = 0;
+        while (j.vy < -g * (J_DOBLE_ANTES + 2) && guarda++ < 200) jugador_paso(&j, &sala, BTN_SALTO);
+        jugador_paso(&j, &sala, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(j.vy < 0, "pulsar antes de tiempo dio doble salto");
+        jugador_init(&j, 100, 464); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        j.gira_aire = 1;
+        guarda = 0;
+        while (j.vy < 0 && guarda++ < 200) jugador_paso(&j, &sala, BTN_SALTO);
+        int32_t yc = j.y;
+        jugador_paso(&j, &sala, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(j.vy < -g * 20 && j.doble_usado, "no hubo doble salto al empezar a caer: vy=%d", j.vy);
+        guarda = 0;
+        while (j.vy < 0 && guarda++ < 200) jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(yc - j.y > 60 * SUB, "doble salto corto: %ld px", (long)((yc - j.y) >> 8));
+        jugador_paso(&j, &sala, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(j.vy >= 0, "tercer salto en el aire");
+        /* sin girar no hay doble salto */
+        jugador_init(&j, 100, 464); pasos(&j, 3, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        j.gira_aire = 0;
+        guarda = 0;
+        while (j.vy < 0 && guarda++ < 200) jugador_paso(&j, &sala, BTN_SALTO);
+        jugador_paso(&j, &sala, 0);
+        jugador_paso(&j, &sala, BTN_SALTO);
+        CHECK(j.vy >= 0, "doble salto sin girar");
+    }
+
     /* overclock: A avanza muy rápido unos cuadros y en el aire no cae */
     jugador_init(&j, 100, 464);
     pasos(&j, 5, 0);
