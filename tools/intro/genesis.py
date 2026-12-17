@@ -16,6 +16,19 @@ sys.path.insert(0, os.path.join(AQUI, "..", "realista"))
 import conv
 
 conv.croma(2.5)   # el tinte pesa más: lo casi negro no se vuelve rojo oscuro
+_TODOS = np.array(np.meshgrid(conv.LV, conv.LV, conv.LV, indexing="ij")).reshape(3, -1).T
+
+
+def _ajustar_lab(c):
+    """Color -> el color de la Genesis más parecido a la vista (OKLab con el tinte pesado), no canal por canal:
+    redondear cada canal por separado vuelve teal un azul grisáceo oscuro."""
+    c = np.asarray(c, float)
+    forma = c.shape
+    d = conv._d2(c.reshape(-1, 3), _TODOS)
+    return _TODOS[d.argmin(1)].reshape(forma)
+
+
+conv.ajustar = _ajustar_lab
 TEXTO = [(1.0, 1.0, 1.0), (0.43, 0.86, 1.0)]
 
 
@@ -88,7 +101,7 @@ def a_genesis(img, n_pal=4, texto=True, fuerza=0.06, vueltas=8, fijos=None, negr
     g = conv.oklab(img)[..., 0]
     gy = np.abs(np.diff(g, axis=0, prepend=g[:1])); gx = np.abs(np.diff(g, axis=1, prepend=g[:, :1]))
     borde = np.maximum(gx, gy)
-    tr = np.where(borde > 0.08, 0.0, fuerza)
+    tr = np.where(borde > 0.08, 0.0, fuerza) * np.clip(g / 0.45, 0.15, 1)   # poca trama en lo oscuro
     idx = np.zeros((h, w), np.uint8)
     prev = np.zeros_like(img)
     mapa = asig.reshape(h // 8, w // 8)
