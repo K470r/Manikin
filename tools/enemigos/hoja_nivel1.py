@@ -39,7 +39,7 @@ def poseido():
     g = lambda r, gg, b: (L[r], L[gg], L[b])
     P = list(sera.PAL_A)
     P[sera.G1], P[sera.G2], P[sera.G3] = g(0, 0, 0), g(1, 0, 1), g(1, 1, 1)
-    P[sera.CR_D], P[sera.CR], P[sera.CR_L] = g(1, 1, 1), g(2, 2, 2), g(3, 3, 3)
+    P[sera.CR_D], P[sera.CR], P[sera.CR_L] = g(1, 0, 2), g(2, 1, 3), g(3, 2, 4)
     P[sera.CY_D], P[sera.CY], P[sera.CY_L] = g(3, 0, 0), g(7, 0, 0), g(7, 4, 3)
     P[sera.GD_D], P[sera.GD], P[sera.CORE] = g(2, 0, 0), g(5, 1, 0), g(7, 1, 0)
     P[14], P[15] = g(2, 1, 1), g(4, 0, 0)
@@ -62,7 +62,8 @@ def cargar(nom):
     im = Image.open(os.path.join(D, nom + ".png")).convert("RGBA")
     big = im
     w, h = im.size
-    im = im.resize((w // 4, h // 4), Image.BOX)
+    f = 4 if nom == "soldado" else 3        # bichos a 53 px/m: más grandes que en la vida real y con más detalle
+    im = im.resize((w // f, h // f), Image.BOX)
     a = np.asarray(im).astype(float) / 255
     al = a[..., 3]
     rgb = np.where(al[..., None] > 0.02, a[..., :3] / np.maximum(al[..., None], 1e-3), 0)
@@ -116,7 +117,7 @@ for n in datos:
 
 # paleta compartida (PAL1), hecha a mano: contorno, rampa de quitina fría, rampa de rojo de los invasores y hueso
 L8 = [0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF]
-PAL1 = ["000", "101", "111", "211", "222", "322", "333", "445", "200", "400", "610", "721", "754", "332", "664"]
+PAL1 = ["000","101","102","212","213","324","435","657","200","400","610","721","753","433","765"]
 pal = np.array([[L8[int(ch)] for ch in t] for t in PAL1], float) / 255.0
 CONTORNO = 1          # índice 1 = negro
 sprites = {}

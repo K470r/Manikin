@@ -51,7 +51,15 @@ def mat_quitina(nombre, color, brillo=0.6, grieta=1.5, escala=1.0):
     ao = n.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.05; ao.samples = 8
     osc = bl.mezcla(n, l, vet.outputs["Color"], ao.outputs["AO"], 0.6, modo="MULTIPLY")
     l.new(osc.outputs["Result"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.28
+    b.inputs["Roughness"].default_value = 0.22
+    # relieve: anillos y poros que rompen el brillo liso (lo que se lee como "no es plastilina")
+    ond = n.new("ShaderNodeTexWave"); ond.inputs["Scale"].default_value = 9.0 * escala; ond.inputs["Distortion"].default_value = 4.0
+    l.new(co, ond.inputs["Vector"])
+    vor = n.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 40.0
+    l.new(co, vor.inputs["Vector"])
+    alt = bl.mate(n, l, "ADD", ond.outputs["Fac"], vor.outputs["Distance"])
+    bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.55; bp.inputs["Distance"].default_value = 0.02
+    l.new(alt.outputs["Value"], bp.inputs["Height"]); l.new(bp.outputs["Normal"], b.inputs["Normal"])
     b.inputs["Coat Weight"].default_value = brillo * 1.3
     b.inputs["Coat Roughness"].default_value = 0.06
     b.inputs["Specular IOR Level"].default_value = 0.7
@@ -71,8 +79,8 @@ def mat_quitina(nombre, color, brillo=0.6, grieta=1.5, escala=1.0):
 
 # Superficies lisas a propósito: a 40 px por metro las vetas y grietas se vuelven granito; lo que se lee en el sprite
 # es la forma (brillo del barniz y luz de contorno) y el rojo de ojos, carne y celdas.
-QUITINA = mat_quitina("quitina", (0.09, 0.075, 0.105), grieta=0.0)
-QUITINA_C = mat_quitina("quitina_c", (0.16, 0.14, 0.17), brillo=0.5, grieta=0.0)      # bordes y patas, un poco más claros
+QUITINA = mat_quitina("quitina", (0.035, 0.03, 0.05), brillo=0.9, grieta=0.0)
+QUITINA_C = mat_quitina("quitina_c", (0.07, 0.06, 0.09), brillo=0.8, grieta=0.0)      # bordes y patas, un poco más claros
 HUESO = mat_quitina("hueso", (0.33, 0.28, 0.25), brillo=0.4, grieta=0.0)               # puntas de garras y dientes
 CARNE = bl.mat_simple("carne", (0.22, 0.02, 0.02), rough=0.35, coat=0.5, emis=(1.0, 0.08, 0.05), fuerza=0.35)
 OJO = bl.mat_simple("ojo", (0.05, 0.0, 0.0), rough=0.05, coat=1.0, emis=ROJO, fuerza=4.0)
@@ -378,9 +386,9 @@ for nom, f in ENEMIGOS:
 
 w = bpy.data.worlds.new("mundo"); esc.world = w
 w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.008, 0.008, 0.011, 1)
-bl.luz("clave", "AREA", (-2, -6, 5), (R(48), 0, R(-18)), 1600, (1.0, 0.95, 0.9), 1.5)
-bl.luz("arriba", "SUN", (0, 0, 10), (R(-20), R(-25), 0), 3.0, (0.95, 0.95, 1.0), 0.05)
-bl.luz("contra", "AREA", (4, 3.5, 4.5), (R(-50), 0, R(130)), 2200, (0.7, 0.82, 1.0), 1.0)
+bl.luz("clave", "AREA", (-2, -6, 5), (R(48), 0, R(-18)), 900, (1.0, 0.95, 0.9), 0.6)
+bl.luz("arriba", "SUN", (0, 0, 10), (R(-20), R(-25), 0), 1.2, (0.95, 0.95, 1.0), 0.05)
+bl.luz("contra", "AREA", (4, 3.5, 4.5), (R(-50), 0, R(130)), 3200, (0.6, 0.75, 1.0), 0.5)
 bl.luz("contra2", "AREA", (-4, 3.0, 3.0), (R(-55), 0, R(-130)), 1200, (0.75, 0.8, 1.0), 1.0)
 bl.luz("abajo", "AREA", (0.5, -3, -1.0), (R(110), 0, 0), 60, (1.0, 0.2, 0.12), 2.0)
 
