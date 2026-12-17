@@ -424,3 +424,12 @@ cian de las hojas de Edwin.
   blindaje y la excavadora. 1128 de 1147 tiles.
 - Edwin la aprobó el 17 dic a las 14:06 tal como está (jefe_leviatan_edwin.png). Para el Silo-Hidra y el
   Devorador se esperan sus imágenes de planos A y B antes de rehacerlos; nada se anima sin imagen aprobada.
+
+## Silo-Hidra con los dibujos de Edwin (17 dic)
+- Edwin no mandó el jefe aislado con sus cuellos, sino la composición final. `tools/jefes/silo_aislar.py` lo saca
+  restando su fondo: diferencia con 2 píxeles de tolerancia de posición (sus dos fondos no coinciden al píxel),
+  umbral 0.15, cierre de 11, huecos de menos de 9000 píxeles rellenos, pedazos de menos de 500 fuera; abajo, entre
+  los barrotes de la baranda, se cierra menos para que la baranda quede delante.
+- jefe_planos.py ganó `alinear` (el jefe toma la escala y el lugar del fondo), `marco` (recorte de las dos imágenes),
+  `disparos` (sprites sueltos sin ancla), `SIN_PAL_A` para probar paletas automáticas y la cuenta de píxeles de
+  sprite por línea. La Matriarca y el Leviatán salen idénticos.

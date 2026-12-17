@@ -75,3 +75,20 @@ Edwin rechazó la v2 ("parece el robot de las películas viejas"). La v3 sigue d
 - Tiles: plano B 240, plano A 612, torretas 157 (sprites), SERA 72, lluvia 48 = 1129 de 1147.
 - Imagen: `docs/img/jefe_silo_alien.png`, `_detalle.png` y `jefe_silo_alien_vs_referencia.png` (al lado de la referencia).
 - Límite: SERA mide 72 px, así que el jefe no puede ser tan enorme en proporción como en la referencia; llena casi toda la pantalla.
+
+## Imagen fija con los dibujos de Edwin (17 dic, para aprobar)
+- Edwin mandó cuatro imágenes (en art/edwin/): el interior del silo inundado (silo_interior.png, plano A), el torso
+  aislado (silo_torso.png), la composición final con los tres cuellos (silo_composicion.png) y la hoja de piezas
+  (silo_piezas.png: tres estados de cabeza, segmentos de cuello, misiles, orbe, láser y cuatro cuadros de explosión).
+- El jefe se saca de su composición restándole el fondo (`tools/jefes/silo_aislar.py`, sale
+  art/edwin/silo_jefe_aislado.png) y se arma con `tools/jefes/jefe_planos.py silo`, con la cámara un poco más cerca
+  (recorte 110,110 a 1130,824 de sus dos imágenes).
+- Plano A (prioridad baja): el silo, con paletas a mano (concreto y óxido; tormenta, agua y cascadas).
+  Plano B (prioridad alta): el torso, una sola pieza; la baranda de adelante queda delante de su base.
+  Sprites: los tres cuellos con sus cabezas, anclados 4 píxeles dentro del hombro, y aparte los disparos de su
+  composición (tres misiles, el láser y los orbes), sueltos.
+- Medido: plano A 525 tiles, plano B 204, cuellos y disparos 233, SERA 72 = 1034 de 1147. 26 sprites de 32x32;
+  máximo 12 por línea con SERA y 272 píxeles de sprite por línea (la Genesis dibuja hasta 320).
+- Los tres cuellos caben enteros como sprites; no hace falta bajar ninguno al plano B. Al animar, los segmentos
+  de la hoja de piezas se solapan en cada unión para que nunca se abra un hueco.
+- Imágenes: docs/img/jefe_silo_edwin.png, _planos, _armado, _detalle y _vs_referencia.

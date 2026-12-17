@@ -76,6 +76,27 @@ JEFES = {
                 (560, 70), (480, 70)]],
         roca=[],
         detalle=(30, 150, 100, 260), armado=(100, 200, 50, 200)),
+    "silo": dict(   # jefe sacado de su composición con tools/jefes/silo_aislar.py; misma escala y lugar que el fondo
+        alinear=True, marco=(110, 110, 1130, 824), esc=0, cx=0, cy=0, pres_a=540, pres_b=240, pres_p=290, filtro="box", red_a="rgb", motas_a=1, solo_fondo=True,
+        desat=0.15, motas_b=1, un_cuerpo=True, motas=1, sera_x=78, suelo=178, apunta=135,
+        pal_a=["000 111 221 222 321 332 333 432 443 444 543 554 555 665 666",      # concreto, óxido y baranda
+               "000 111 112 222 223 233 333 334 344 445 555 556 666 677 777"],     # cielo de tormenta, agua y cascadas
+        grises=[(0.12, 0.12, 0.12), (0.3, 0.3, 0.3), (0.52, 0.52, 0.52), (0.72, 0.72, 0.72), (0.9, 0.9, 0.88)],
+        acentos=[(1.0, 0.15, 0.1), (0.6, 0.05, 0.05), (1.0, 0.62, 0.2), (0.3, 0.33, 0.2), (0.46, 0.48, 0.3),
+                 (0.52, 0.32, 0.18)],    # ojos y núcleo rojos, llama, blindaje verde oliva y óxido
+        sprites={   # cada cuello con su cabeza, desde el hombro
+            "cuello_izq_arriba": [(190, 160), (400, 160), (410, 240), (440, 285), (468, 330), (492, 368), (478, 400),
+                                  (452, 395), (430, 360), (400, 330), (330, 362), (245, 358), (195, 300)],
+            "cuello_izq_abajo": [(195, 415), (340, 415), (400, 440), (450, 415), (486, 398), (500, 420), (498, 450),
+                                 (470, 470), (430, 490), (350, 505), (320, 580), (200, 580)],
+            "cuello_der": [(845, 215), (1055, 215), (1060, 430), (960, 430), (900, 400), (860, 420), (830, 455),
+                           (800, 460), (792, 420), (815, 395), (845, 360), (850, 300)]},
+        disparos={   # misiles, láser y orbes: sprites sueltos, sin ancla
+            "misiles": [(125, 205), (245, 205), (245, 420), (125, 420)],
+            "laser": [(165, 505), (250, 505), (250, 570), (165, 570)],
+            "orbes": [(960, 370), (1110, 370), (1110, 510), (960, 510)]},
+        fuera=[[(1000, 270), (1070, 270), (1070, 310), (1000, 310)], [(1000, 360), (1035, 360), (1035, 385), (1000, 385)]],
+        roca=[], detalle=(40, 170, 40, 300), armado=(40, 170, 40, 300)),
 }
 J = None
 
@@ -183,7 +204,10 @@ def main():
     CX, CY = ent("CX", J["cx"]), ent("CY", J["cy"])
     # ---- caverna (plano A): su pixel art bajado a 320x224 por promedio (la trama de su dibujo queda como tono)
     filtro = {"box": Image.BOX, "near": Image.NEAREST, "lanczos": Image.LANCZOS}[os.environ.get("FILTRO", J.get("filtro", "near"))]
-    cav = np.asarray(Image.open(f_cav).convert("RGB").resize((W, H), filtro)).astype(float) / 255
+    marco = J.get("marco")      # recorte de las dos imágenes de Edwin (acerca la cámara al jefe)
+    im_cav = Image.open(f_cav).convert("RGB")
+    if marco: im_cav = im_cav.crop(marco)
+    cav = np.asarray(im_cav.resize((W, H), filtro)).astype(float) / 255
     cav = np.clip((cav - 0.01) * 1.08, 0, 1)
     desat = float(os.environ.get("DESAT", J.get("desat", 0)))
     if desat:       # grises tibios que en la Genesis se van a rosado: se les quita algo de color
@@ -196,12 +220,18 @@ def main():
     for p in J["roca"]: roca |= poligono((H, W), p)
 
     # ---- criatura (plano B): silueta sobre el negro, recortada y escalada
-    cri0 = np.asarray(Image.open(f_cri).convert("RGB")).astype(float) / 255
+    im_cri = Image.open(f_cri).convert("RGB")
+    if marco: im_cri = im_cri.crop(marco)
+    cri0 = np.asarray(im_cri).astype(float) / 255
     a0 = cri0.max(-1) > 0.045
-    for pts in J.get("fuera", []): a0 &= ~poligono(a0.shape, pts)   # humo o chispas del dibujo que no son del jefe
+    mv = (lambda pts: [(x - marco[0], y - marco[1]) for x, y in pts]) if marco else (lambda pts: pts)
+    for pts in J.get("fuera", []): a0 &= ~poligono(a0.shape, mv(pts))   # humo o chispas del dibujo que no son del jefe
     a0 = erosionar(dilatar(a0, 2), 2)               # cierra huecos chicos del contorno
     ys, xs = np.nonzero(a0)
     bx0, bx1, by0, by1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    if J.get("alinear"):     # el jefe sale de la composición: misma escala y lugar que el fondo
+        ESC = W / cri0.shape[1]
+        CX, CY = int(round(bx0 * ESC)), int(round(by0 * H / cri0.shape[0]))
     w, h = int(round((bx1 - bx0) * ESC)), int(round((by1 - by0) * ESC))
 
     def bajar(img):
@@ -213,14 +243,19 @@ def main():
     rgb = nitidez(rgb, float(os.environ.get("NIT", "0.7")))     # los cantos de las placas se ablandan al bajar
     patas = {}
     for k, pts in J["sprites"].items():
-        m = poligono(cri0.shape[:2], pts) & a0
+        m = poligono(cri0.shape[:2], mv(pts)) & a0
         patas[k] = a_pantalla(bajar(np.repeat(m[..., None].astype(float), 3, -1))[..., 0] > 0.5, CX, CY)
     rgb = a_pantalla(rgb, CX, CY)
     alfa = a_pantalla(al, CX, CY) > 0.5
     a_p = np.zeros((H, W), bool)
     for m in patas.values(): a_p |= m
     a_p &= alfa
-    a_c = alfa & ~a_p                         # cuerpo (plano B)
+    a_d = np.zeros((H, W), bool)              # disparos: sprites sueltos (misiles, láser, orbes), sin ancla
+    for pts in J.get("disparos", {}).values():
+        m = poligono(cri0.shape[:2], mv(pts)) & a0
+        a_d |= a_pantalla(bajar(np.repeat(m[..., None].astype(float), 3, -1))[..., 0] > 0.5, CX, CY)
+    a_d &= alfa & ~a_p
+    a_c = alfa & ~a_p & ~a_d                  # cuerpo (plano B)
     union = dilatar(a_p, ANCLA) & a_c         # franja del hombro que se llevan los sprites
     a_ps = a_p | union
     # la roca de adelante tapa a la criatura y a sus patas (a píxel); fuera los pedacitos sueltos
@@ -241,6 +276,8 @@ def main():
                 if (dilatar(pieza, 1) & a_c).any(): a_c |= pieza
                 a_ps &= ~pieza
 
+    if a_d.any(): a_ps |= sin_sueltos(a_d, 8)
+
     # ---- paletas
     P0, P3 = conv.paletas_conjuntas([(cav, None)], n=2, k=15, comun=ent("COMUN", J.get("comun", 4)),
                                     croma=bool(ent("CROMA", J.get("croma", 0))),
@@ -248,7 +285,7 @@ def main():
     # negro, la rampa de grises fríos de la obsidiana (sus placas) y la del magma y el ámbar
     fijos = [(0, 0, 0)] + J["grises"] + J["acentos"]
     PJ = conv.paleta(rgb[a_c | a_ps], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos], seed=4)
-    if J.get("pal_a"):   # paletas del fondo dadas a mano (rampas del dibujo, sin grises teñidos que se van a rosado)
+    if J.get("pal_a") and not os.environ.get("SIN_PAL_A"):   # paletas del fondo dadas a mano (rampas del dibujo, sin grises teñidos que se van a rosado)
         filas = [os.environ.get("PAL_A0", J["pal_a"][0]), os.environ.get("PAL_A1", J["pal_a"][1])]
         P0, P3 = [np.array([[int(d) / 7 for d in t] for t in fila.split()]) for fila in filas]
         P0, P3 = conv.ajustar(P0), conv.ajustar(P3)
@@ -310,8 +347,13 @@ def main():
     linea = np.zeros(H, int)
     for by, bx in bloques: linea[by * 32:by * 32 + 32] += 1
     linea[y0:y0 + hs] += 2 * ((ws + 31) // 32)
+    pix = np.zeros(H, int)    # píxeles de sprite por línea (la Genesis dibuja hasta 320 en modo de 40 columnas)
+    for by, bx in bloques:
+        cols = np.nonzero((i_p[by * 32:by * 32 + 32, bx * 32:bx * 32 + 32] % 16 != 0).any(0))[0]
+        pix[by * 32:by * 32 + 32] += ((cols.max() - cols.min()) // 8 + 1) * 8
+    pix[y0:y0 + hs] += ws
     print(f"tiles: plano A (caverna) {n_a} plano B (criatura) {n_b} patas {n_p} SERA 72 = {n_a + n_b + n_p + 72} de 1147")
-    print(f"sprites: patas {len(bloques)} (32x32), máx por línea con SERA {linea.max()}")
+    print(f"sprites: patas {len(bloques)} (32x32), máx por línea con SERA {linea.max()}, píxeles por línea {pix.max()} de 320")
     print(f"ancla: {int(union.sum())} píxeles del cuerpo dentro de los sprites de las patas")
     Image.fromarray(conv.png(scr)).resize((W * 3, H * 3), Image.NEAREST).save(out)
     d0, d1, d2, d3 = J["detalle"]
