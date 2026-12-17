@@ -266,3 +266,20 @@ cian de las hojas de Edwin.
 - Partículas (`src/particulas.c`): lluvia en Z3, brasas en Z2 y Z7, pulsos cian por los cables en la sala de
   recarga (más rápidos durante la intro). Arte en `tools/art/particulas.py`.
 - Prueba: `tests/vitrinas.py` entra a cada vitrina y juega la sala de inicio; deja `vitrinas.png` e `inicio.png`.
+
+
+## 2026-12-17 — Colores del atrio, doble salto e intro
+
+- Atrio (z11) con colores sucios: la paleta 0 se juntaba en 7 colores porque varios tonos caían en el mismo nivel de
+  la Genesis. `conv.paleta()` ahora quita repetidos después de `ajustar` y llena los huecos con los píxeles peor
+  representados. Grises con tinte (malva, manchas verdes): `sala_atrio.neutro()` vuelve gris lo casi gris (con un
+  toque azul), `rampa` fija una escala de grises en la paleta 0 y `conv.croma(p)` pesa más el color que la luz en la
+  distancia OKLab (2,5 en el atrio). `exportar.sala(..., rampa=, peso_croma=)`.
+- Doble salto (`M_DOBLE`): solo en el salto giratorio, pulsando C entre 6 cuadros antes y 10 después del punto más
+  alto (`J_DOBLE_ANTES/DESPUES`). Da `-salto*7/8` y se gasta hasta tocar suelo o rebotar en pared.
+- Intro (`docs/INTRO.md`, `tools/intro/`):
+  - Túnel (escena 5): una imagen fija por plano con índices de color por banda de profundidad; avanza girando la
+    paleta (cero tiles por cuadro, 60 fps). Se calcula un cuarto y el resto sale con volteos H/V. Tres paletas por
+    distancia (cerca, medio, lejos) y bordes de banda con tramado bayer para que no se vea plano.
+  - Planeta (escena 3): región de 192x184 copiada en 3 borrados verticales con doble banco (20 fps). Nave en el plano
+    A movida por scroll, cápsulas como sprites, temblor con scroll vertical.

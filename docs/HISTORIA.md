@@ -60,7 +60,7 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   allí, en medio de la reserva forestal que rodea la base. Los cohetes del Granizo rompen el muro sellado de los
   túneles de servicio que salen a la selva.
 
-## Nivel 4: Selva (El Planeta que Responde) [propuesta, Edwin decide]
+## Nivel 4: Selva (El Planeta que Responde)
 
 - **Lo que piensa la IA:** "Los mapas dicen que aquí había una reserva de árboles jóvenes. Esto es otra cosa. El
   calor y la radiación del rayo perforador hicieron crecer la selva en una sola noche, y algo la está alimentando
