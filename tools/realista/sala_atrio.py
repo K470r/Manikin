@@ -22,8 +22,20 @@ from zona_recarga import _maniqui, CIAN, ROJO
 W, H = 384, 672
 TW, TH = W // 8, H // 8
 INCL = 0.15
-COMUN = 4
 PESO_B = 0.35
+# color en la Genesis: el concreto casi gris pasa a gris puro con un toque azul (sus manchas leves de tinte se
+# volvían parches morados o verdes con 30 colores), la primera paleta guarda una rampa de grises y el tinte
+# pesa más que la luz al elegir color
+COMUN = 3
+RAMPA = 9
+PESO_CROMA = 2.5
+
+
+def neutro(a):
+    g = a.mean(-1, keepdims=True)
+    cr = np.abs(a - g).max(-1, keepdims=True)
+    f = np.clip((cr - 0.09) / 0.08, 0, 1)
+    return np.clip(g + (a - g) * f + (1 - f) * np.array([-0.01, 0, 0.025]), 0, 1)
 INICIO = (40, 592)          # pies de SERA al entrar: sobre el andén de carga del sótano
 
 # ---- la cuadrícula: '#' muro de concreto, '=' losa de piso, '-' plataforma delgada (resto de metal), 'x' escombro
@@ -305,7 +317,7 @@ def escena():
                                                                        oxido=0.4)))
     objs.append(T.Caja((172, yps, ZF), (176, yps + 124, ZF + 6), rayas())); objs.append(
         T.Caja((256, yps, ZF), (260, yps + 124, ZF + 6), rayas()))
-    for (y, r, c) in ((yts - 10, 5, (0.35, 0.36, 0.38)), (yts - 22, 3, (0.5, 0.2, 0.1)), (yts - 32, 3,
+    for (y, r, c) in ((yts - 10, 5, (0.35, 0.36, 0.38)), (yts - 22, 3, (0.3, 0.22, 0.18)), (yts - 32, 3,
                                                                                          (0.25, 0.35, 0.25))):
         objs.append(T.Caja((16, y - r, ZF + 6), (368, y + r, ZF + 6 + 2 * r), M.metal(c, panel=96, seed=51,
                                                                                     brillo=0.7, oxido=0.05)))

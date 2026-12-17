@@ -124,15 +124,26 @@ def atrio():
         a, al = S.sala_a()
         np.save(fa, a); np.save(fl, al)
     b, _, _, capas = muestra.render("comercial", 1, True)
-    z = sala(ATRIO_N, "atrio", b, a, al, capas, S.COMUN, True, PRES_ATRIO, None, PRES_B_ATRIO, peso_b=S.PESO_B)
+    z = sala(ATRIO_N, "atrio", b, S.neutro(a), al, capas, S.COMUN, True, PRES_ATRIO, None, PRES_B_ATRIO,
+             peso_b=S.PESO_B, rampa=S.RAMPA, peso_croma=S.PESO_CROMA)
     z["propia"] = ("atrio", "ATRIO", S.colision(), S.INICIO)
     return z
 
 
-def sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b=PRES_B, peso_b=1.0):
+def sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b=PRES_B, peso_b=1.0, rampa=0,
+         peso_croma=1.0):
+    # peso_croma > 1: el tinte pesa más que la luz al elegir color (salas grandes de concreto)
+    conv.croma(peso_croma)
+    try:
+        return _sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b, peso_b, rampa)
+    finally:
+        conv.croma(1.0)
+
+
+def _sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b, peso_b, rampa):
     # peso_b < 1: el fondo pesa menos al elegir las paletas (en la sala de inicio casi todo es plano A)
     pals = conv.paletas_conjuntas([(b, None if peso_b == 1 else np.full(b.shape[:2], peso_b)), (a, al)], 2,
-                                   comun=comun, oscuro_gris=oscuro_gris)
+                                   comun=comun, oscuro_gris=oscuro_gris, rampa=rampa)
     capas = capas or {}
     regiones = capas.get("regiones", [])
     # regiones animadas: celdas reservadas al principio del tileset del plano B

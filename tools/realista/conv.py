@@ -34,9 +34,22 @@ def ajustar(c):
     return LV[np.abs(np.asarray(c)[..., None] - LV).argmin(-1)]
 
 
+# cuánto pesa el tinte frente a la luz al elegir color: con más de 1, una pared gris oscila entre dos grises en
+# vez de caer en un gris teñido que queda más cerca en luz (las manchas moradas o verdes del concreto)
+PESO_CROMA = 1.0
+_PC = np.array([1.0, 1.0, 1.0])
+
+
+def croma(p):
+    global PESO_CROMA, _PC
+    PESO_CROMA = p; _PC = np.array([1.0, p, p])
+
+
 def _d2(a, b, lab=True):
     """Distancia al cuadrado (en OKLab) entre filas de a (n,3) y b (k,3) -> (n,k)."""
-    if lab: a, b = oklab(a), oklab(b)
+    if lab:
+        a, b = oklab(a), oklab(b)
+        if PESO_CROMA != 1: a, b = a * _PC, b * _PC
     return (a * a).sum(1)[:, None] + (b * b).sum(1)[None, :] - 2 * a @ b.T
 
 
@@ -46,6 +59,11 @@ def paleta(pix, k=15, fijos=(), iters=16, seed=1):
     pix = pix.reshape(-1, 3)
     if len(pix) > 60000: pix = pix[rng.choice(len(pix), 60000, replace=False)]
     fijos = [np.asarray(f, float) for f in fijos]
+    if fijos:   # dos fijos que caen en el mismo nivel de la Genesis cuentan una sola vez
+        u = []
+        for f in ajustar(np.array(fijos)):
+            if not any((f == x).all() for x in u): u.append(f)
+        fijos = u
     libres = k - len(fijos)
     # k-medias++
     c = [pix[rng.integers(len(pix))]]
@@ -67,6 +85,14 @@ def paleta(pix, k=15, fijos=(), iters=16, seed=1):
     vistos, res = set(), []
     for x in out:
         if x not in vistos: vistos.add(x); res.append(x)
+    # si dos centros cayeron en el mismo nivel, los huecos se llenan con el píxel peor representado
+    for _ in range(4 * k):
+        if len(res) >= k: break
+        d = _d2(pix, np.array(res)).min(1)
+        for i in np.argsort(-d)[:64]:
+            x = tuple(ajustar(pix[i][None])[0])
+            if x not in vistos: vistos.add(x); res.append(x); break
+        else: break
     return np.array(res)
 
 
@@ -221,9 +247,13 @@ def png(rgb):
     return (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, oscuro_gris=True):
+def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, oscuro_gris=True, croma=False, rampa=0):
     """Paletas compartidas por varios planos: cada tile de 8x8 usa la que mejor le queda (así la escena tiene
-    n x 15 colores). planos: lista de (img, alfa o None). Devuelve la lista de paletas."""
+    n x 15 colores). planos: lista de (img, alfa o None). Devuelve la lista de paletas.
+    croma: el grupo inicial separa los tiles casi grises de los de color (escenas grandes de concreto con pocos
+    acentos: una paleta se queda con la rampa de grises y la otra con los colores).
+    rampa: la primera paleta guarda esa cantidad de grises de la escena (de oscuro a claro, con su tinte azulado
+    o cálido), así el concreto no se llena de manchas de los colores de acento."""
     tiles, pes = [], []
     for img, al in planos:
         h, w = img.shape[:2]
@@ -245,6 +275,9 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, 
         g = ((med[:, None] - c[None]) ** 2).sum(-1).argmin(1)
         for j in range(n):
             if (g == j).any(): c[j] = med[g == j].mean(0)
+    if croma and n == 2:
+        cr = (np.sqrt((L[..., 1:] ** 2).sum(-1)) * A).sum(1) / A.sum(1).clip(1e-6)
+        g = (cr > np.percentile(cr, 60)).astype(int)
     # núcleo común: los tonos que más ocupan la escena están en todas las paletas, así dos tiles vecinos con
     # paletas distintas no dejan costura en las zonas lisas
     todos = T[A > 0.5]
@@ -256,14 +289,23 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, 
         lum = todos.mean(1)
         osc = todos[lum <= np.percentile(lum, 0.5)].mean(0)
         nucleo.append(tuple(np.full(3, osc.mean()) if oscuro_gris else osc))   # gris, no teñido
+    grises = []
+    if rampa:
+        Lt = oklab(todos)
+        crt = np.sqrt((Lt[:, 1:] ** 2).sum(-1))
+        neu = todos[crt < np.percentile(crt, 50)]
+        ln = oklab(neu)[:, 0]
+        for q in np.linspace(3, 97, rampa):
+            v = np.percentile(ln, q)
+            grises.append(tuple(neu[np.abs(ln - v) <= np.abs(ln - v).min() + 0.02].mean(0)))
     pals = None
     for it in range(iters):
         pals = []
         for j in range(n):
             pix = T[g == j][A[g == j] > 0.5]
             if len(pix) < k: pix = T.reshape(-1, 3)
-            # los píxeles de bordes y brillos pesan más: se repiten en la muestra
-            pals.append(paleta(pix, k, fijos=nucleo, seed=seed + j))
+            fj = (nucleo + grises)[:k - 2] if j == 0 else nucleo
+            pals.append(paleta(pix, k, fijos=fj, seed=seed + j))
         err = []
         for p in pals:
             q = _d2(T.reshape(-1, 3), p).min(1).reshape(T.shape[:2])
