@@ -108,7 +108,7 @@ Debe parecerse a la sala de la ciudad del mapa, con humo y nubes en scroll.
   Script: tools/jefes/leviatan_ciudad_fija.py (usa /tmp/z2capas.pkl de tools/realista/muestra.py, o lo
   vuelve a calcular).
 
-## Imagen fija, cuarta versión: con los dibujos de Edwin (17 dic, para aprobar)
+## Imagen fija, cuarta versión: con los dibujos de Edwin (APROBADA por Edwin el 17 dic a las 14:06)
 - Edwin redibujó la ciudad destruida (plano A) y el coloso de chatarra con cabeza de tanque (plano B); están en
   art/edwin/leviatan_ciudad.png y art/edwin/leviatan_coloso.png.
 - Igual que la Matriarca y el jefe del centro: plano A (ciudad) con prioridad baja, plano B (coloso) con

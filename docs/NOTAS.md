@@ -422,3 +422,5 @@ cian de las hojas de Edwin.
   excavadora es sprite (120 de presupuesto, usa 96).
 - Cuerpo: `motas_b=1` (limpia píxeles sueltos sin lavar el detalle) y acentos verde oliva y amarillo para el
   blindaje y la excavadora. 1128 de 1147 tiles.
+- Edwin la aprobó el 17 dic a las 14:06 tal como está (jefe_leviatan_edwin.png). Para el Silo-Hidra y el
+  Devorador se esperan sus imágenes de planos A y B antes de rehacerlos; nada se anima sin imagen aprobada.
