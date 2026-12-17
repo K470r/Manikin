@@ -23,6 +23,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 esc = bpy.context.scene
 col_jefe = bpy.data.collections.new("jefe"); esc.collection.children.link(col_jefe)
 col_fondo = bpy.data.collections.new("fondo"); esc.collection.children.link(col_fondo)
+col_brazos = bpy.data.collections.new("brazos"); esc.collection.children.link(col_brazos)
 
 
 # ------------------------------------------------------------------ materiales
@@ -74,7 +75,7 @@ def mat_fibra():
     l.new(tc.outputs["Object"], ruido.inputs["Vector"])
     vor = n.new("ShaderNodeTexVoronoi"); vor.feature = "DISTANCE_TO_EDGE"; vor.inputs["Scale"].default_value = 2.2
     l.new(mezcla_v.outputs["Result"], vor.inputs["Vector"])
-    ancho = n.new("ShaderNodeMath"); ancho.operation = "MULTIPLY"; ancho.inputs[1].default_value = 0.03
+    ancho = n.new("ShaderNodeMath"); ancho.operation = "MULTIPLY"; ancho.inputs[1].default_value = 0.022
     l.new(caida.outputs["Result"], ancho.inputs[0])
     borde = n.new("ShaderNodeMath"); borde.operation = "LESS_THAN"
     l.new(vor.outputs["Distance"], borde.inputs[0]); l.new(ancho.outputs["Value"], borde.inputs[1])
@@ -151,6 +152,7 @@ NEON = mat_simple("neon", (0.3, 0.05, 0.2), rough=0.3, emis=(1.0, 0.2, 0.65), fu
 CAJA_LUZ = mat_simple("caja_luz", (0.9, 0.9, 0.9), rough=0.4, emis=(1.0, 0.92, 0.85), fuerza=2.5)
 METAL_OSC = mat_simple("metal_osc", (0.08, 0.08, 0.09), rough=0.35, metal=0.8)
 TELA = mat_simple("tela", (0.25, 0.05, 0.06), rough=0.8)
+FIBRA_FONDO = mat_simple("fibra_fondo", (0.7, 0.66, 0.6), rough=0.25, coat=0.6)
 CUERO = mat_simple("cuero", (0.22, 0.06, 0.03), rough=0.35, coat=0.4)
 VIDRIO_AMBAR = mat_simple("vidrio_ambar", (0.9, 0.55, 0.2), rough=0.02, trans=1.0, ior=1.5)
 
@@ -376,8 +378,8 @@ def mano(lado, muneca, d, ex, ey, abierta):
 def letrero():
     """El letrero colgante del centro comercial, ensartado sobre la cabeza como una corona: caja de luz con marco de
     aluminio, letras de neón y cadenas rotas."""
-    piv = Vector((0.05, 0.30, 5.32))
-    rot = Euler((math.radians(4), 0, math.radians(-12)))
+    piv = Vector((0.05, 0.30, 5.22))
+    rot = Euler((math.radians(4), math.radians(-7), math.radians(-12)))
     M = Matrix.Translation(piv) @ rot.to_matrix().to_4x4()
     def poner(ob):
         actualizar()
@@ -471,28 +473,72 @@ def monton():
            ((-0.75, -0.55, 0.95), 0.52, (0.0, -0.3, 0.2), 4, False),
            ((1.3, -0.5, 0.98), 0.58, (0, 0.25, -0.2), 5, True),
            ((3.0, -0.1, 0.3), 0.6, (0, 0, -0.45), 6, False)]
+    tvs += [((-1.25, -0.35, 1.55), 0.6, (0.1, 0.25, 0.3), 7, True),
+            ((0.95, -0.55, 1.55), 0.62, (0.0, -0.2, -0.25), 8, False),
+            ((-2.2, -0.25, 1.25), 0.56, (0.15, -0.3, 0.4), 9, False),
+            ((2.25, -0.2, 1.3), 0.6, (0, 0.35, -0.35), 10, True),
+            ((-0.15, -0.95, 1.6), 0.5, (0.2, 0.05, 0.1), 11, True)]
     for c, a, r, s, claro in tvs:
         televisor(c, a, r, s, claro)
+    for c, m, r, rota in [((-1.75, 0.25, 1.65), (0.8, 0.7, 0.7), (0.3, 0.2, -0.4), True),
+                          ((1.85, 0.3, 1.7), (0.8, 0.7, 0.75), (-0.2, -0.35, 0.5), False)]:
+        vitrina(c, m, r, rota)
+    # cables de la posesión: salen de la cadera y se meten entre las cosas del montón
+    for k in range(7):
+        x0 = -0.8 + k * 0.27
+        tubo("raiz", (x0, -0.2, 1.05), (x0 * 2.4 + rnd.uniform(-0.3, 0.3), -0.6 + rnd.uniform(-0.3, 0.3), 0.15), 0.05, NEGRO)
 
 
 # ---------------------------------------------------------------- la tienda (fondo)
+def maniqui_chico(pie, alto, giro):
+    """Maniquí de tamaño real en una vitrina del fondo: base cromada, piernas, torso, brazos y cabeza."""
+    e = alto / 1.8
+    M = Matrix.Translation(pie) @ Matrix.Rotation(giro, 4, "Z") @ Matrix.Scale(e, 4)
+    obs = [caja("base", (0, 0, 0.01), (0.4, 0.4, 0.02), CROMO, col_fondo)]
+    obs.append(tubo("varilla", (0, 0.05, 0.02), (0, 0.05, 0.9), 0.012, CROMO, col_fondo))
+    X, Y = (1, 0, 0), (0, 1, 0)
+    sec = [((0, 0, 0.9), X, Y, 0.17, 0.11, 2.2, None), ((0, 0, 1.05), X, Y, 0.14, 0.10, 2.2, None),
+           ((0, 0, 1.3), X, Y, 0.18, 0.11, 2.2, None), ((0, 0, 1.43), X, Y, 0.21, 0.10, 2.6, None),
+           ((0, 0, 1.5), X, Y, 0.09, 0.07, 2.0, None), ((0, 0, 1.56), X, Y, 0.05, 0.05, 2.0, None)]
+    vs, cs = lofteo(sec, n=16)
+    obs.append(malla("maniqui", vs, cs, FIBRA_FONDO, col_fondo, subdiv=1))
+    obs.append(esfera("cabeza_m", (0, 0, 1.67), 0.1, FIBRA_FONDO, col_fondo, esc=(0.85, 1, 1.15)))
+    for sx in (-1, 1):
+        obs.append(tubo("pierna", (sx * 0.08, 0, 0.92), (sx * 0.09, 0.02, 0.06), 0.06, FIBRA_FONDO, col_fondo))
+        obs.append(tubo("brazo", (sx * 0.2, 0, 1.42), (sx * 0.26, 0.03, 0.9), 0.04, FIBRA_FONDO, col_fondo))
+    actualizar()
+    for o in obs: o.matrix_world = M @ o.matrix_world
+
+
+
 def tienda():
     piso = caja("piso", (0, 3, -0.05), (30, 30, 0.1), mat_piso(), col_fondo)
     piso.data.materials.clear(); piso.data.materials.append(bpy.data.materials["piso"])
-    # pared del fondo con vitrinas de locales (vidrio oscuro con interiores apenas iluminados)
-    caja("pared", (0, 5.2, 3), (30, 0.2, 6), mat_simple("pared", (0.05, 0.05, 0.055), 0.7), col_fondo)
+    # locales con fondo real: tabiques entre columnas, techo propio y pared del fondo a 3 m de la vitrina
+    caja("pared", (0, 8.2, 3), (30, 0.2, 6), mat_simple("pared", (0.05, 0.05, 0.055), 0.7), col_fondo)
+    caja("techo_locales", (0, 6.5, 3.55), (30, 3.6, 0.1), mat_simple("techo_l", (0.15, 0.15, 0.15), 0.8), col_fondo)
+    caja("fachada_alta", (0, 4.8, 3.9), (30, 0.2, 0.9), mat_simple("fachada", (0.1, 0.1, 0.11), 0.6), col_fondo)
     for i, x in enumerate((-6.5, -3.25, 0, 3.25, 6.5)):
         caja("columna", (x - 1.62, 4.8, 2.4), (0.42, 0.42, 4.8), mat_simple("col", (0.30, 0.29, 0.28), 0.4, coat=0.3), col_fondo, bisel=0.02)
-        inter = mat_simple("interior%d" % i, (0.05, 0.05, 0.06), 0.8, emis=[(0.5, 0.55, 0.6), (0.6, 0.5, 0.4), (0.3, 0.35, 0.5)][i % 3], fuerza=0.12)
-        caja("local", (x, 5.08, 1.7), (2.8, 0.05, 2.9), inter, col_fondo)
+        caja("tabique", (x - 1.62, 6.5, 1.8), (0.15, 3.4, 3.6), mat_simple("tabique%d" % i, [(0.35, 0.3, 0.27), (0.22, 0.25, 0.3), (0.3, 0.3, 0.3)][i % 3], 0.6), col_fondo)
+        tinte = [(1.0, 0.82, 0.62), (0.75, 0.85, 1.0), (1.0, 0.9, 0.8)][i % 3]
+        caja("fondo_local", (x, 8.05, 1.8), (3.0, 0.05, 3.6), mat_simple("fondo_l%d" % i, [(0.4, 0.35, 0.3), (0.25, 0.28, 0.35), (0.35, 0.33, 0.3)][i % 3], 0.6), col_fondo)
         caja("vitrina_local", (x, 4.75, 1.7), (2.8, 0.02, 2.9), VIDRIO, col_fondo)
         caja("dintel", (x, 4.75, 3.32), (2.9, 0.12, 0.34), mat_simple("dintel", (0.08, 0.08, 0.09), 0.5), col_fondo)
         rot = mat_simple("rotulo%d" % i, (0.5, 0.5, 0.5), 0.5, emis=[(0.9, 0.9, 1.0), (1.0, 0.75, 0.5), (0.6, 0.8, 1.0)][i % 3], fuerza=1.5 if i != 2 else 0.0)
         caja("rotulo", (x, 4.68, 3.32), (1.6, 0.02, 0.14), rot, col_fondo)
-        # ropa y repisas dentro del local
+        # luz del local: el del centro está apagado (es el de atrás del jefe) y otro titila
+        if i != 2:
+            caja("luz_local", (x, 6.3, 3.48), (2.2, 2.0, 0.02), mat_simple("luz_l%d" % i, (1, 1, 1), 0.5, emis=tinte, fuerza=3.0 if i % 2 else 1.4), col_fondo)
+        for k, mx in enumerate((-0.75, 0.8)):
+            maniqui_chico(Vector((x + mx, 5.5 + 0.3 * k, 0.0)), 1.75 + 0.08 * k, rnd.uniform(-0.5, 0.5))
+        caja("barra", (x - 0.1, 7.0, 1.55), (1.4, 0.03, 0.03), CROMO, col_fondo)
+        colores = [(0.35, 0.08, 0.08), (0.1, 0.15, 0.3), (0.5, 0.45, 0.4), (0.08, 0.08, 0.08), (0.25, 0.3, 0.2)]
+        for k in range(8):
+            caja("prenda", (x - 0.65 + k * 0.17, 7.0, 1.12), (0.12, 0.4, 0.8), mat_simple("prenda%d%d" % (i, k), colores[(k + i) % 5], 0.85), col_fondo)
         for k in range(3):
-            caja("repisa", (x - 0.8 + k * 0.8, 5.0, 1.2 + (k % 2) * 0.6), (0.6, 0.15, 0.04), ALUMINIO, col_fondo)
-            caja("ropa", (x - 0.8 + k * 0.8, 4.98, 1.0 + (k % 2) * 0.6), (0.4, 0.1, 0.35), TELA if k != 1 else PLASTICO_TV2, col_fondo)
+            caja("repisa", (x - 0.9 + k * 0.9, 7.9, 1.0 + (k % 2) * 0.7), (0.7, 0.25, 0.04), ALUMINIO, col_fondo)
+            caja("cajas", (x - 0.9 + k * 0.9, 7.9, 1.13 + (k % 2) * 0.7), (0.5, 0.2, 0.22), mat_simple("caja%d%d" % (i, k), colores[(k + 2 * i) % 5], 0.7), col_fondo)
     # segundo piso: baranda de vidrio y luces de techo
     caja("losa", (0, 4.0, 4.05), (30, 2.0, 0.3), mat_simple("losa", (0.25, 0.25, 0.26), 0.6), col_fondo)
     caja("baranda", (0, 3.0, 4.6), (30, 0.02, 0.8), VIDRIO, col_fondo)
@@ -510,13 +556,15 @@ def luces():
         if tipo == "AREA": d.size = tam
         if tipo == "POINT": d.shadow_soft_size = tam
         o = bpy.data.objects.new(nombre, d); o.location = loc; o.rotation_euler = rot
-        o.visible_camera = False; o.visible_glossy = False if tipo == "AREA" else True
+        o.visible_camera = False
+        if tipo == "POINT": o.visible_glossy = False; o.visible_transmission = False
+        if tipo == "AREA": o.visible_glossy = False; o.visible_transmission = False
         esc.collection.objects.link(o)
     luz("clave", "AREA", (-4.5, -6, 7.5), (math.radians(45), 0, math.radians(-35)), 700, (1.0, 0.93, 0.85), 3.0)
     luz("contra", "AREA", (4.5, 4, 6), (math.radians(-40), math.radians(35), 0), 1100, (0.55, 0.7, 1.0), 2.5)
     luz("relleno", "AREA", (3, -8, 2.0), (math.radians(80), 0, math.radians(20)), 60, (0.7, 0.75, 1.0), 4.0)
-    luz("nucleo", "POINT", tuple(NUCLEO + Vector((0, -0.5, 0))), (0, 0, 0), 150, (1.0, 0.15, 0.7), 0.3)
-    luz("piso_magenta", "POINT", (0, -1.2, 0.5), (0, 0, 0), 40, (1.0, 0.2, 0.75), 0.5)
+    luz("nucleo", "POINT", tuple(NUCLEO + Vector((0, -0.5, 0))), (0, 0, 0), 70, (1.0, 0.15, 0.7), 0.3)
+    luz("piso_magenta", "POINT", (0, -1.2, 0.5), (0, 0, 0), 18, (1.0, 0.2, 0.75), 0.5)
 
 
 def camara():
@@ -527,11 +575,16 @@ def camara():
 
 
 torso(); cabeza(); letrero(); astillas(); monton()
-brazo("I", (-1.42, 0.05, 3.1), ((-0.78, -0.12, 0.55), (0.22, -0.2, 0.95)), mano_abierta=False)
+# los brazos van a su colección: se crean en la del jefe y se mueven
+antes = set(col_jefe.objects)
+brazo("I", (-1.42, 0.05, 3.1), ((-0.88, -0.12, 0.42), (0.18, -0.25, 0.85)), mano_abierta=False)
 brazo("D", (1.42, 0.05, 3.1), ((0.75, -0.25, -0.45), (0.55, -0.35, -0.75)), mano_abierta=True)
+for o in list(col_jefe.objects):
+    if o not in antes:
+        col_jefe.objects.unlink(o); col_brazos.objects.link(o)
 ESC_JEFE = 0.86
 actualizar()
-for o in col_jefe.objects:
+for o in list(col_jefe.objects) + list(col_brazos.objects):
     o.matrix_world = Matrix.Scale(ESC_JEFE, 4) @ o.matrix_world
 NUCLEO = NUCLEO * ESC_JEFE
 tienda(); luces(); camara()
@@ -552,11 +605,18 @@ esc.render.threads_mode = "AUTO"
 esc.render.film_transparent = False
 esc.render.filepath = os.path.join(OUT, "escena.png")
 bpy.ops.render.render(write_still=True)
-# 2) solo el jefe (con su montón) sobre transparente: el fondo tapa como un recorte
+# 2) capas para la Genesis: fondo (plano A), cuerpo con su montón (plano B) y brazos (sprites)
 vl = esc.view_layers[0]
-vl.layer_collection.children["fondo"].holdout = True
+lc = vl.layer_collection.children
 esc.render.film_transparent = True
 esc.render.image_settings.color_mode = "RGBA"
-esc.render.filepath = os.path.join(OUT, "jefe.png")
-bpy.ops.render.render(write_still=True)
+def capa(nombre, ver, tapa):
+    for c in ("fondo", "jefe", "brazos"):
+        lc[c].exclude = c not in ver and c not in tapa
+        lc[c].holdout = c in tapa
+    esc.render.filepath = os.path.join(OUT, nombre + ".png")
+    bpy.ops.render.render(write_still=True)
+capa("fondo", ["fondo"], [])
+capa("cuerpo", ["jefe"], ["fondo"])
+capa("brazos", ["brazos"], ["fondo", "jefe"])
 print("listo", OUT)
