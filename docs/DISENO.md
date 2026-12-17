@@ -60,13 +60,15 @@ Controles (aprobados por Edwin el 17 dic; se pueden cambiar en Opciones, de fáb
 - **Caminar y correr.** La cruceta camina; con A sostenido, a medio segundo SERA acelera y corre. Soltar A al saltar
   no corta la carrera: el impulso sigue en el aire.
   Al dar la vuelta en el suelo derrapa unos cuadros, con polvo.
-- **Salto.** B salta; mientras se sostiene sube más, al soltarlo corta la subida. En el aire recoge las piernas como si
-  fuera a sentarse, con los brazos cerca del cuerpo (pedido de Edwin, 16 dic). Tras una caída larga aterriza en
-  cuclillas un instante.
-- **Salto giratorio** (pedido de Edwin, 16 dic). Si SERA salta yendo más rápido que caminando (corriendo, desde el
-  overclock o desde la barrida), se hace un ovillo y da vueltas hacia adelante hasta caer. Mismo alto y alcance que el
-  salto normal; conserva el impulso. Apuntar o disparar lo corta y vuelve a la pose de salto normal; tocar una pared
-  no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). Mejora **Salto sierra** (nombre de Edwin, 16 dic;
+- **Salto.** B salta; mientras se sostiene sube más, al soltarlo corta la subida. Saltando desde quieta recoge las
+  piernas como si fuera a sentarse, con los brazos cerca del cuerpo (pedido de Edwin, 16 dic). Tras una caída larga
+  aterriza en cuclillas un instante.
+- **Salto giratorio** (pedido de Edwin, 16 dic; regla aprobada por Edwin el 17 dic). Todo salto en movimiento,
+  caminando o corriendo (también desde el overclock o la barrida), sale en ovillo y da vueltas hacia adelante hasta
+  caer; solo el salto desde quieta sale sentada. Mismo alto y alcance que el salto normal; conserva el impulso.
+  Mantener A sostenido en el aire no lo corta, y un disparo hecho en el suelo justo antes de saltar tampoco; solo lo
+  cortan un disparo nuevo en el aire (pulsar A otra vez) o apuntar, y vuelve a la pose de salto normal. Tocar una
+  pared no lo corta. Es el único salto desde el que se rebota en las paredes (ver Adherentes). Mejora **Salto sierra** (nombre de Edwin, 16 dic;
   en inglés *saw spin*): le da filo al giro. [propuesta] Efecto: girando, SERA daña a los enemigos que toca y rompe
   bloques blandos; Edwin confirma el efecto.
 - **Doble salto (mejora; Edwin, 17 dic).** Solo funciona durante el salto giratorio: justo cuando SERA deja de subir

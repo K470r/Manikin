@@ -118,20 +118,37 @@ int main(void)
         CHECK(j.anim == ANIM_CORRE_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
     }
 
-    /* salto giratorio: saltar a la carrera da vueltas; caminando no; disparar lo corta */
+    /* salto giratorio (regla del 17 dic): saltar moviéndose, a la carrera o caminando, da vueltas; desde quieta sale
+     * sentada; mantener A en el aire no corta el giro, un disparo nuevo sí; un disparo hecho en el suelo justo antes
+     * de saltar tampoco lo corta */
     {
-        int giro_corriendo = 0, giro_caminando = 0, cortado = 0;
+        int giro_corriendo = 0, giro_caminando = 0, giro_quieta = 0, cortado = 0, sostenido = 1, tras_tiro = 0;
         jugador_init(&j, 100, 464); pasos(&j, 20, 0);
         pasos(&j, 50, BTN_DER | BTN_DISPARO);
-        for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_DER | BTN_SALTO); giro_corriendo |= j.anim == ANIM_SALTO_GIRO; }
+        for (int i = 0; i < 10; i++) {
+            jugador_paso(&j, &sala, BTN_DER | BTN_SALTO | BTN_DISPARO);
+            giro_corriendo |= j.anim == ANIM_SALTO_GIRO;
+            if (i > 2) sostenido &= j.gira_aire && j.anim == ANIM_SALTO_GIRO;
+        }
+        jugador_paso(&j, &sala, BTN_DER | BTN_SALTO);
         jugador_paso(&j, &sala, BTN_DER | BTN_SALTO | BTN_DISPARO);
         cortado = !j.gira_aire && j.anim != ANIM_SALTO_GIRO;
         pasos(&j, 80, 0);
         jugador_init(&j, 100, 464); pasos(&j, 20, 0);
         pasos(&j, 3, BTN_DER);
         for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_DER | BTN_SALTO); giro_caminando |= j.anim == ANIM_SALTO_GIRO; }
-        CHECK(giro_corriendo && !giro_caminando && cortado, "giro corriendo %d, caminando %d, disparo lo corta %d",
-              giro_corriendo, giro_caminando, cortado);
+        pasos(&j, 80, 0);
+        jugador_init(&j, 100, 464); pasos(&j, 40, 0);
+        for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_SALTO); giro_quieta |= j.anim == ANIM_SALTO_GIRO; }
+        pasos(&j, 80, 0);
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0);
+        pasos(&j, 3, BTN_DER);
+        jugador_paso(&j, &sala, BTN_DER | BTN_DISPARO);          /* dispara en el suelo y salta enseguida */
+        for (int i = 0; i < 10; i++) { jugador_paso(&j, &sala, BTN_DER | BTN_SALTO); tras_tiro |= j.anim == ANIM_SALTO_GIRO; }
+        pasos(&j, 80, 0);
+        CHECK(giro_corriendo && giro_caminando && !giro_quieta && cortado && sostenido && tras_tiro,
+              "giro corriendo %d, caminando %d, quieta %d, disparo nuevo lo corta %d, A sostenido no %d, tras tiro %d",
+              giro_corriendo, giro_caminando, giro_quieta, cortado, sostenido, tras_tiro);
     }
 
     /* girar: al cambiar de dirección en el suelo se ve la animación de giro */
@@ -422,10 +439,13 @@ int main(void)
         for (int i = 0; i < 12; i++) mundo_paso(&w, BTN_IZQ);
         CHECK(!q->lento && q->vx == -aj.vcamina, "con Lastre camina a %d", q->vx);
         aj.mejoras &= ~M_LASTRE;
-        /* sale de la pileta por la escalera de la derecha (escalones de 32 px) */
+        /* sale de la pileta por la escalera de la derecha (escalones de 32 px); sin doble salto, que ahora saldría en
+         * cada salto caminando y lo sacaría por arriba */
+        aj.mejoras &= ~M_DOBLE;
         q->x = 430 * SUB; q->y = 432 * SUB; q->vx = 0;
         for (int i = 0; i < 300; i++) mundo_paso(&w, (i % 40) < 2 ? BTN_DER | BTN_SALTO : (i % 40) < 30 ? BTN_DER | BTN_SALTO : BTN_DER);
         CHECK((q->y >> 8) <= 240, "no salió de la pileta (x %ld, y %ld)", (long)(q->x >> 8), (long)(q->y >> 8));
+        aj.mejoras |= M_DOBLE;
     }
 
     /* magma sin Refrigerante: frena y quema; se puede salir de la fosa saltando */

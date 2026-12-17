@@ -537,5 +537,7 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
   enfriador.
 - Edwin (Dec 17 16:46): las salas deben tener tramos mucho más largos entre entrada y salida para usar las
   habilidades; el centro comercial es más apretado, pero donde quepa (estacionamiento, bodegas, ducto) y en las
-  zonas grandes que vienen, recorridos largos. Regla del salto sentado o en ovillo: pendiente de que Edwin apruebe
-  la propuesta del chat; no cambiarla todavía.
+  zonas grandes que vienen, recorridos largos. Regla del salto aprobada por Edwin (17:13) y en la ROM:
+  ovillo en todo salto en movimiento, sentada solo desde quieta; A sostenido no corta el giro, solo un disparo nuevo
+  en el aire o apuntar (quizas_girar en src/core/jugador.c). Con esto el doble salto sale también saltando caminando;
+  la prueba de la escalera de la pileta lo apaga. Pausa aprobada por Edwin (17:13) tal como está.

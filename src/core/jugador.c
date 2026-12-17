@@ -109,8 +109,14 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
 
 static void cambiar(Jugador *j, uint8_t e) { j->estado = e; j->t_estado = 0; j->gira_aire = 0; }
 
-/* salto giratorio: cualquier salto que sale a más velocidad que caminando da la vuelta en el aire */
-static void quizas_girar(Jugador *j) { j->gira_aire = j->vx > aj.vcamina || j->vx < -aj.vcamina; }
+/* salto giratorio (regla aprobada por Edwin el 17 dic): todo salto en movimiento, caminando o corriendo, sale en
+ * ovillo; solo el salto desde quieta sale sentada. La pose de un disparo hecho en el suelo no pasa al aire: el giro
+ * solo lo corta un disparo nuevo en el aire o apuntar (mantener A sostenido no lo corta). */
+static void quizas_girar(Jugador *j)
+{
+    j->gira_aire = j->vx != 0;
+    if (j->gira_aire) j->pose_tiro = 0;
+}
 
 /* frena hacia 0 */
 static void frenar(Jugador *j, int16_t f)
