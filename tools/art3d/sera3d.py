@@ -15,7 +15,7 @@ import bpy
 from mathutils import Vector, Matrix
 import bl
 
-CREMA = (0.82, 0.76, 0.6)
+CREMA = (0.74, 0.70, 0.44)   # crema amarillento del sprite (219,219,182)
 CIAN = (0.15, 0.85, 1.0)
 
 

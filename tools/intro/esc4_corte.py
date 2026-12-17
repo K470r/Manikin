@@ -72,23 +72,53 @@ base += c_corteza * (Yw < CUEVAS)[..., None]
 # cuevas: roca azulada; huecos grandes con fondo oscuro, estalactitas
 c_cueva = np.array([0.10, 0.13, 0.19])
 en_cuevas = (Yw >= CUEVAS) & (Yw < MANTO)
-hueco_n = gaussian_filter(fbm(38, 4, 5), (2 * ESC, 6 * ESC))
-dentro = suave(CUEVAS + 10, CUEVAS + 40, Yw) * (1 - suave(MANTO - 40, MANTO - 10, Yw))
-hueco = (hueco_n > 0.6 - 0.14 * dentro) & en_cuevas & (dentro > 0.05)
-# estalactitas y estalagmitas: puntas que cuelgan del techo y suben del piso de cada hueco
-def _corrida(m):
-    r = np.zeros(m.shape); acc = np.zeros(m.shape[1])
-    for y in range(m.shape[0]):
-        acc = (acc + 1) * m[y]; r[y] = acc
-    return r
-arr = _corrida(hueco); aba = _corrida(hueco[::-1])[::-1]
+# tres cavernas con forma clara: techo en bóveda, piso más plano; la de la derecha la abre el túnel del rayo y
+# tiene un lago subterráneo. Estalactitas y estalagmitas sueltas, de tamaños muy distintos (nada de dientes en fila).
+xs = X[0]
+def _ruido1(escala, sem):
+    r = np.random.default_rng(sem)
+    return zoom(r.random(int(W / (escala * ESC)) + 4), escala * ESC, order=3)[:W] - 0.5
+def cavidad(cx, cy, rx, h_top, h_bot, sem):
+    u = (xs - cx) / rx
+    ins = np.clip(1 - u ** 2, 0, 1)
+    n1, n2 = _ruido1(26, sem), _ruido1(7, sem + 1)
+    top = cy - h_top * ins ** 0.55 + n1 * 14 + n2 * 4
+    bot = cy + h_bot * ins ** 0.3 + n1 * 5 + n2 * 2
+    m = (Y > top[None, :]) & (Y < bot[None, :]) & (ins > 0)[None, :]
+    return m, top, bot
+CAVS = [(62, 392, 58, 40, 26, 31), (236, 428, 84, 58, 34, 41), (88, 482, 42, 17, 11, 51)]
+hueco = np.zeros((H, W), bool)
 pic = np.random.default_rng(77)
-fase = np.cumsum(pic.uniform(0.25, 0.9, W)) / ESC
-punta = np.abs(np.sin(fase)) ** 6 * (0.3 + 0.7 * zoom(pic.random(W // (8 * ESC) + 4), 8 * ESC, order=1)[:W])
-hueco = hueco & (arr > punta * 16 * ESC) & (aba > punta[::-1] * 9 * ESC)
+espel = []
+for cx, cy, rx, ht, hb, sem in CAVS:
+    m, top, bot = cavidad(cx, cy, rx, ht, hb, sem)
+    hueco |= m
+    espel.append((cx, cy, rx, top, bot))
+roca_extra = np.zeros((H, W), bool)
+for cx, cy, rx, top, bot in espel:
+    x0 = cx - rx * 0.92
+    while x0 < cx + rx * 0.92:
+        i = int(np.clip(x0 * ESC, 0, W - 1))
+        if abs(x0 - BX) > 16:
+            for arriba in (True, False):
+                if pic.random() < (0.6 if arriba else 0.35):
+                    L = min(pic.exponential(9 if arriba else 5) + 4, 30 if arriba else 14)
+                    w = L * pic.uniform(0.2, 0.38) + pic.uniform(1.5, 3.0)
+                    y0 = top[i] if arriba else bot[i]
+                    y_a = int(max((y0 - (0 if arriba else L) - 1) * ESC, 0)); y_b = int((y0 + (L if arriba else 0) + 1) * ESC)
+                    x_a = int(max((x0 - w - 1) * ESC, 0)); x_b = int((x0 + w + 1) * ESC)
+                    Yb, Xb = Y[y_a:y_b, x_a:x_b], X[y_a:y_b, x_a:x_b]
+                    t = ((Yb - y0) / L) if arriba else ((y0 - Yb) / L)
+                    cono = (t >= -0.2) & (t <= 1) & (np.abs(Xb - x0) < w * (1 - np.clip(t, 0, 1)) ** 1.3)
+                    roca_extra[y_a:y_b, x_a:x_b] |= cono
+        x0 += pic.uniform(9, 24)
+hueco &= ~roca_extra
+hueco &= Y > CUEVAS
+lago_y = 428 + 34 * 0.55
+lago = hueco & (Y > lago_y) & (X > 160)
 # estalactitas: el borde superior de cada hueco se alarga hacia abajo en puntas
 gotas = fbm(2.5, 2, 6)
-alt += (0.35 * detalle + 0.6 * fbm(14, 3, 7) + 0.05 * grano) * en_cuevas
+alt += (0.12 * detalle + 0.7 * fbm(18, 3, 7)) * en_cuevas
 base += c_cueva * en_cuevas[..., None]
 # manto: roca oscura rojiza, con venas de magma
 en_manto = (Yw >= MANTO) & (Yw < NUCLEO)
@@ -147,6 +177,7 @@ brillo_magma = gaussian_filter(magma, 5 * ESC) * 2.5
 luz += (brillo_magma * dif)[..., None] * np.array([1.0, 0.4, 0.1])
 # luz ambiente por profundidad: azul oscuro arriba, rojo abajo
 prof = np.clip((Y - CORTEZA) / (NUCLEO - CORTEZA), 0, 1)[..., None]
+prof = prof ** 1.8      # las cuevas quedan frías y azules; el rojo empieza en el manto
 amb = (1 - prof) * np.array([0.10, 0.14, 0.26]) + prof * np.array([0.45, 0.10, 0.06])
 luz += amb * (0.6 + 1.0 * dif[..., None])
 lin = base * luz
@@ -159,15 +190,30 @@ g2y, g2x = np.gradient(gaussian_filter(alt2, 1.0 * ESC))
 n2 = np.stack([-g2x * 7, -g2y * 7, np.ones_like(alt2)], -1); n2 /= np.linalg.norm(n2, axis=-1, keepdims=True)
 dif2 = np.clip((n2 * Ln).sum(-1), 0, 1)
 fondo_cueva = c_cueva * 1.0 * (amb * (0.4 + 0.6 * dif2[..., None]) + (dif2 * caida * 0.9)[..., None] * col_rayo)
-fondo_cueva *= (0.45 + 0.55 * (1 - lab_in))[..., None]       # sombra de contacto junto al borde
+fondo_cueva = fondo_cueva * 1.5 + np.array([0.004, 0.008, 0.016])
+fondo_cueva *= (0.25 + 0.75 * (1 - lab_in))[..., None] ** 1.5  # sombra de contacto junto al borde
 lin = np.where(hueco[..., None], fondo_cueva, lin)
 lin += (borde_luz * (~hueco))[..., None] * col_rayo * 0.0
 # borde de los huecos: algo más claro (labio de roca) y estalactitas oscuras colgando del techo del hueco
 lab = gaussian_filter(hueco.astype(float), 1.2 * ESC)
 lin += ((lab > 0.15) & (lab < 0.6) & ~hueco)[..., None] * np.array([0.012, 0.018, 0.03])
-# cristales cian en las cuevas (puntos que brillan)
-crist = (fbm(2, 2, 16) > 0.985) & en_cuevas & ~hueco & (lab > 0.05)
-lin += crist[..., None] * np.array([0.2, 0.8, 1.0]) * 0.9
+# la luz del rayo entra en la caverna de la derecha por el túnel
+dentro_luz = np.exp(-np.maximum(dx - 10, 0) / 45) * (X > BX) * hueco
+lin += dentro_luz[..., None] * col_rayo * 0.10
+# lago subterráneo: agua oscura con el reflejo del rayo en franjas
+ola = fbm(3, 2, 21)
+refl = np.exp(-np.maximum(dx - 10, 0) / 30) * (0.4 + 0.6 * (np.sin(Y * 2.1 + ola * 9) > 0.55))
+agua = np.array([0.006, 0.02, 0.03]) + refl[..., None] * col_rayo * 0.5
+lin = np.where(lago[..., None], agua, lin)
+lin += (lago & (Y < lago_y + 1.2))[..., None] * col_rayo * 0.9 * np.exp(-np.maximum(dx - 10, 0) / 60)[..., None]
+# racimos de cristales cian en la caverna de la izquierda
+for cx_, cy_, n_ in ((40, 412, 9), (92, 412, 7), (66, 360, 5), (100, 489, 5)):
+    for _ in range(n_):
+        ang = rng.uniform(-2.6, -0.5) if cy_ > 380 else rng.uniform(0.5, 2.6)
+        l_ = rng.uniform(3, 9)
+        x0_, y0_ = cx_ + rng.normal(0, 3), cy_ + rng.normal(0, 1)
+        comun.trazo(lin, x0_ * ESC, y0_ * ESC, (x0_ + l_ * np.cos(ang)) * ESC, (y0_ + l_ * np.sin(ang)) * ESC,
+                    np.array([0.25, 0.9, 1.2]) * rng.uniform(0.6, 1.4), ancho=1.5)
 # magma
 lin += magma[..., None] * np.array([3.0, 0.9, 0.18])
 # núcleo
@@ -205,7 +251,7 @@ genesis.guardar(os.path.join(OUT, "franja_320.png"), peq)
 cuadros = []
 for k, y0 in enumerate([0, 300, 728]):
     c = peq[y0:y0 + comun.H]
-    g = genesis.a_genesis(c, fuerza=0.06, negro=0.02)
+    g = genesis.a_genesis(c, fuerza=0.06 if k != 1 else 0.025, negro=0.02)
     pant = comun.formato_cine(g["prev"])
     genesis.guardar(os.path.join(OUT, f"genesis_{k}.png"), pant)
     genesis.guardar(os.path.join(OUT, f"genesis_{k}_x3.png"), pant, 3)
