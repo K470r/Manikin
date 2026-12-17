@@ -506,3 +506,20 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
 - En opciones el fondo baja a 10/16 de luz (solo paleta, el arte no cambia) para que se lean las 6 filas y la ayuda.
 - Durante el título no hay sprites, así que los tiles del menú usan también la VRAM de sprites; el juego la rellena.
 - tests/check_menu.py compara la captura del título con el PNG (100% igual arriba) y busca EMPEZAR en blanco.
+
+## Controles nuevos (Dec 17, aprobados por Edwin a las 16:27)
+
+- Botones lógicos: BTN_DISPARO = A (correr mantenido, disparar o usar la habilidad), BTN_SALTO = B, BTN_ESP = C
+  (habilidad siguiente). Opciones guarda la versión 2 de la SRAM (filas Correr/disparar, Saltar, Habilidad;
+  de fábrica A, B, C); una partida guardada con la versión 1 vuelve a los botones de fábrica.
+- Correr: `arranque` solo sube con A sostenido y una dirección; a J_ARRANQUE (30) corre. Al saltar no se pone a 0
+  aunque se suelte A ese cuadro (prueba en test_core.c).
+- Overclock = turbo: corriendo con A sostenido J_TURBO (120) cuadros. Ya no hay overclock en el aire.
+- Barrida: abajo recién pulsado mientras corre. Esfera: abajo dos veces quieta (igual que antes).
+- Habilidades: `Jugador.habilidad` (HAB_NINGUNA, HAB_DRON por ahora). C pasa a la siguiente que SERA tenga. Con
+  NINGUNA, A dispara la Chispa; con DRON, A en el suelo suelta la cabeza. El HUD muestra el nombre (ES/EN).
+- Agarrar objetos con A: pendiente, todavía no hay objetos.
+- Escenas del emulador: la carrera de vuelta del rebote dura 103 cuadros (102 a 104 llegan arriba), porque la
+  primera A dispara una chispa y atrasa 5 px. Medido repitiendo la escena en el PC con el núcleo.
+- El pasaje del piso con la boca de tubo de 32 px (sala de ventas, x 190..236) se cruza saltando; caminando se cae.
+  Duda de diseño para más adelante.

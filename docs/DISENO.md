@@ -47,12 +47,20 @@ tablas, constantes o estructuras.
 
 ## Mecánicas de SERA (descripción propia, se programan desde aquí)
 
-Controles de prueba [propuesta, Edwin decide]: cruceta mueve y apunta, **C** salta, **B** dispara, **A** es el
-botón especial (su efecto cambia con la dirección), **START** abre el menú de prueba.
+Controles (aprobados por Edwin el 17 dic; se pueden cambiar en Opciones, de fábrica A, B y C):
 
-- **Caminar y correr.** La cruceta camina; si se mantiene medio segundo en la misma dirección, SERA acelera y corre.
+| Botón | Qué hace |
+|---|---|
+| **A** | Mantenido con una dirección: correr. Pulsado: usa la habilidad elegida, o dispara la Chispa si la habilidad es NINGUNA. Más adelante también agarra objetos (estilo de los plataformas clásicos; aún no hay objetos para agarrar). |
+| **B** | Saltar. |
+| **C** | Elige la habilidad en ciclo, solo entre las que SERA ya tiene: NINGUNA, DRON (cabeza dron) y las que vengan (misiles, láser, bombas, gancho, cable…). El HUD muestra la elegida arriba a la derecha. |
+| **Cruceta** | Mueve y apunta: arriba o abajo mientras dispara apunta en diagonal. |
+| **START** | Pausa (ver Menú de pausa). En las ROM de prueba abre también el menú de prueba. |
+
+- **Caminar y correr.** La cruceta camina; con A sostenido, a medio segundo SERA acelera y corre. Soltar A al saltar
+  no corta la carrera: el impulso sigue en el aire.
   Al dar la vuelta en el suelo derrapa unos cuadros, con polvo.
-- **Salto.** C salta; mientras se sostiene sube más, al soltarlo corta la subida. En el aire recoge las piernas como si
+- **Salto.** B salta; mientras se sostiene sube más, al soltarlo corta la subida. En el aire recoge las piernas como si
   fuera a sentarse, con los brazos cerca del cuerpo (pedido de Edwin, 16 dic). Tras una caída larga aterriza en
   cuclillas un instante.
 - **Salto giratorio** (pedido de Edwin, 16 dic). Si SERA salta yendo más rápido que caminando (corriendo, desde el
@@ -62,26 +70,27 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
   en inglés *saw spin*): le da filo al giro. [propuesta] Efecto: girando, SERA daña a los enemigos que toca y rompe
   bloques blandos; Edwin confirma el efecto.
 - **Doble salto (mejora; Edwin, 17 dic).** Solo funciona durante el salto giratorio: justo cuando SERA deja de subir
-  y empieza a caer, se pulsa C y da un segundo salto girando. Una vez por salto; se recupera al tocar el suelo o al
-  rebotar en una pared. Fuera de ese momento C no hace nada en el aire. [propuesta] Margen: desde 6 cuadros antes del
+  y empieza a caer, se pulsa B y da un segundo salto girando. Una vez por salto; se recupera al tocar el suelo o al
+  rebotar en una pared. Fuera de ese momento B no hace nada en el aire. [propuesta] Margen: desde 6 cuadros antes del
   punto más alto hasta 10 cuadros después.
 - **Agacharse.** Abajo quieto en el suelo. La caja baja; se levanta sola si hay lugar.
 - **Apuntar en ocho direcciones.** Adelante, diagonal arriba, arriba, diagonal abajo (corriendo o en el aire) y abajo
-  (solo en el aire); hacia los dos lados. Agachado apunta al frente. B dispara la Chispa desde la boca del cañón.
+  (solo en el aire); hacia los dos lados. Agachado apunta al frente. A dispara la Chispa desde la boca del cañón (con la habilidad NINGUNA).
 - **Adherentes (rebote en la pared).** Decisión de Edwin (16 dic): solo funciona durante el salto giratorio, y es el
-  rebote clásico. Girando junto a una pared (a 6 px o menos), se pulsa la dirección contraria a la pared y C a la
+  rebote clásico. Girando junto a una pared (a 6 px o menos), se pulsa la dirección contraria a la pared y B a la
   vez (con 6 cuadros de margen entre uno y otro): SERA sale hacia el otro lado con un salto casi tan alto como el normal
   y sigue girando; por un momento no se puede volver hacia la pared. Encadenando rebotes sube por un hueco estrecho
   entre dos paredes. Desde el salto normal no se rebota, y SERA ya no se pega ni resbala por la pared. Nombre de la
   mejora provisional (ya no se adhiere): lo decide Edwin.
-- **Overclock (embestida).** A sin arriba ni abajo: una ráfaga horizontal muy rápida, con estela cian, que ignora la
-  gravedad mientras dura. Una por salto en el aire; en el suelo sin límite. Al terminar sigue corriendo.
-- **Barrida (slide).** Abajo + A en el suelo: se lanza a ras del piso y frena poco a poco. Pasa por huecos de tres
+- **Overclock (embestida).** Sale solo, como un turbo: tras correr un rato (unos 2 segundos) con A sostenido, SERA
+  lanza una ráfaga horizontal muy rápida, con estela cian. Solo en el suelo. Al terminar sigue corriendo si se
+  mantienen A y la dirección.
+- **Barrida (slide).** Abajo mientras corre: se lanza a ras del piso y frena poco a poco. Pasa por huecos de tres
   tiles de alto. Si al terminar no cabe de pie, sigue barriendo despacio hasta salir.
 - **Esfera (bola).** Abajo dos veces seguidas en el suelo: el cuerpo se cierra en una esfera con engranajes a la
-  vista. Rueda, hace saltitos con C, cabe en huecos de dos tiles. Arriba la abre si hay lugar.
-- **Desacople (cabeza dron).** Arriba + A en el suelo: la cabeza se suelta y vuela como un dron de 16×16. La cruceta la
-  mueve; C hace una vuelta completa (rápida, como esquive); A la llama de regreso. El cuerpo queda de pie, inerte.
+  vista. Rueda, hace saltitos con B, cabe en huecos de dos tiles. Arriba la abre si hay lugar.
+- **Desacople (cabeza dron).** Con la habilidad DRON elegida (C), A en el suelo: la cabeza se suelta y vuela como un dron de 16×16. La cruceta la
+  mueve; B hace una vuelta completa (rápida, como esquive); A o C la llaman de regreso. El cuerpo queda de pie, inerte.
   - **Barra del cuerpo solo:** mide cuánto aguanta el cuerpo sin cabeza; se vacía con el tiempo y más rápido si algo
     lo golpea. Verde, luego amarilla y roja. Si llega a cero, la cabeza vuelve sola a toda velocidad y el cuerpo
     pierde energía.
@@ -90,13 +99,22 @@ botón especial (su efecto cambia con la dirección), **START** abre el menú de
     le quitan menos); Guardia II además apunta y dispara solo a lo que se acerque. Más alcance = volver a zonas
     viejas.
 - **Cable de datos (techo).** Con la cabeza fuera, si llega a una toma del techo se engancha y tiende un cable de luz.
-  C hace que el cuerpo suba por el cable hasta la toma; ahí la cabeza vuelve a su sitio y SERA queda colgada de un
-  riel del techo: se mueve a los lados por el riel, y abajo o C la sueltan.
+  B hace que el cuerpo suba por el cable hasta la toma; ahí la cabeza vuelve a su sitio y SERA queda colgada de un
+  riel del techo: se mueve a los lados por el riel, y abajo o B la sueltan.
 - **Daño y energía.** 99 de energía. Un golpe quita energía, empuja hacia atrás y deja unos cuadros de
   invulnerabilidad (parpadeo). Con poca energía se usa la paleta B (dañado). En cero SERA se apaga y reinicia.
 
 Sala de prueba (no es un nivel): blancos que se rompen y reaparecen, un rastreador que patrulla y golpea, un piso
 eléctrico, dos columnas para rebotar entre ellas, un hueco de barrida, un hueco de esfera y un entrepiso con toma y riel.
+
+## Menú de pausa (aprobado por Edwin, 17 dic)
+
+- **START** pausa y abre el **mapa** de la zona, centrado en la sala actual, con los pedestales de recarga marcados.
+- **B** mueve el mapa por las zonas ya visitadas.
+- **C** muestra la **pantalla de SERA**: su sprite con las mejoras puestas, la vida, las habilidades desbloqueadas y los
+  fragmentos de código encontrados (x/12).
+- **A** abre las **opciones** (idioma y botones) sin salir de la partida.
+- **START** vuelve al juego. Todo el texto en español e inglés.
 
 ## Diseño de Edwin (cabeza dron y otros movimientos)
 
