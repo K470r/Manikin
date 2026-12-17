@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(AQUI, "..", "realista"))
 from estrella2_fija import cargar, preparar, nitidez, conv, sera, sera3d, W, H, PISO
 import realista_fija as R
 
-PRES_B, PRES_A, PRES_T = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "300"), ("PRES_A", "560"), ("PRES_T", "120")))
+PRES_B, PRES_A, PRES_T = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "240"), ("PRES_A", "600"), ("PRES_T", "100")))
 Y0 = int(os.environ.get("Y0", "32"))         # fila del plano B de la base que queda arriba de la pantalla
 X0 = int(os.environ.get("X0", "130"))        # columnas: una columna de humo a cada lado de la cúpula
 TILES_LLUVIA = 48
@@ -47,17 +47,26 @@ def main():
     # el render sale tibio por el óxido y las luces rojas: el blindaje vuelve a su gris verdoso frío; las luces
     # rojas (ojo, juntas, troneras) y el amarillo de las franjas se quedan como están
     def enfriar(img):
-        vivo = ((img[..., 0] > 0.55) & (img[..., 1:].max(-1) < 0.25)) | ((img[..., :2].min(-1) > 0.5) & (img[..., 2] < 0.25))
+        vivo = ((img[..., 0] > 0.5) & (img[..., 0] > 1.8 * img[..., 1:].max(-1))) | ((img[..., 0] > 0.3) & (img[..., 1] > 0.55 * img[..., 0]) & (img[..., 2] < 0.4 * img[..., 1]))
+        # brillo rosado de las juntas y franjas encendidas (el óxido es naranja: azul mucho menor que verde)
+        glow = (img[..., 0] > 0.5) & (img[..., 0] > 1.4 * img[..., 1]) & (img[..., 2] > 0.7 * img[..., 1])
+        r_ = img[..., 0:1]
+        img = np.where(glow[..., None], np.clip(np.concatenate([r_ * 1.05, r_ * 0.12 + np.clip(r_ - 0.85, 0, 1) * 2.5, r_ * 0.06 + np.clip(r_ - 0.85, 0, 1) * 1.8], -1), 0, 1), img)
+        vivo |= glow
         g = img.mean(-1, keepdims=True)
-        x = g + (img - g) * float(os.environ.get("DESAT", "0.45"))
-        x = x * np.array([float(v) for v in os.environ.get("TINTE", "0.9,1.0,1.04").split(",")])
+        x = g + (img - g) * float(os.environ.get("DESAT", "0.35"))
+        x = x * np.array([float(v) for v in os.environ.get("TINTE", "0.95,0.98,1.02").split(",")])
         return np.where(vivo[..., None], img, np.clip(x, 0, 1))
     cuerpo, torr = enfriar(cuerpo), enfriar(torr)
     # el ojo-radar: la emisión sale blanca quemada en el render; se vuelve rojo con el centro claro
     ys, xs = np.nonzero(a_j & (cuerpo.min(-1) > 0.8))
     sel = ys < 90
     if sel.any():
-        cy, cx = ys[sel].mean(), xs[sel].mean()
+        # el ojo es la mancha brillante más cercana a donde cae en pantalla (la cúpula blanca también brilla)
+        oy_, ox_ = (float(v) for v in os.environ.get("OJO", "41,196").split(","))
+        dd = np.hypot(ys - oy_, xs - ox_)
+        sel &= dd < 9
+        cy, cx = np.median(ys[sel]), np.median(xs[sel])
         yy, xx = np.mgrid[0:H, 0:W]
         r = np.hypot(yy - cy, xx - cx)
         ojo = a_j & (r < 7)
@@ -78,20 +87,34 @@ def main():
 
     # ---- jefe y torretas: contraste, luz de borde fría arriba a la izquierda (relámpago), cálida a la derecha
     def subir(img):
-        vivo = ((img[..., 0] > 0.6) & (img[..., 1:].max(-1) < 0.2)) | (img.min(-1) > 0.85)
+        vivo = ((img[..., 0] > 0.5) & (img[..., 0] > 1.8 * img[..., 1:].max(-1))) | (img.min(-1) > 0.85)
         crudo = img.copy()
-        img = preparar(nitidez(img, float(os.environ.get("NIT", "0.4"))), exp=float(os.environ.get("EXP", "1.1")), gamma=0.9, sat=float(os.environ.get("SAT", "0.75")))
+        img = preparar(nitidez(img, float(os.environ.get("NIT", "0.4"))), exp=float(os.environ.get("EXP", "1.3")), gamma=0.9, sat=float(os.environ.get("SAT", "0.75")))
         img[vivo] = np.clip(crudo[vivo] * 1.1, 0, 1)
         img = R.borde(img, silueta, (-1, -1), (0.6, 0.78, 1.0), 2, 0.9)
         img = R.borde(img, silueta, (1, 0), (1.0, 0.55, 0.2), 1, 0.6)
         return img
+    # el óxido y los remaches salen como ruido de un píxel: se alisan (mediana 3x3) fuera de las luces rojas,
+    # así el blindaje queda en placas limpias y los tiles se repiten más
+    def alisar(img):
+        from PIL import Image, ImageFilter
+        vivo = (img[..., 0] > 0.45) & (img[..., 0] > 1.8 * img[..., 1:].max(-1))
+        m = np.asarray(Image.fromarray((img * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(int(os.environ.get("MEDIANA", "3"))))) / 255.0
+        return np.where(vivo[..., None], img, m)
+    cuerpo, torr = alisar(cuerpo), alisar(torr)
     jefe = subir(cuerpo)
     torr = subir(torr)
     silo = preparar(cuerpo, exp=1.1, gamma=0.95, sat=0.8)
     # ---- paletas
     PB = conv.paletas_conjuntas([(f, (~tapado).astype(float))], n=1, k=15, comun=0)[0]
-    fijos_j = [(0, 0, 0), (1.0, 0.14, 0.0), (1.0, 0.86, 0.71), (0.57, 0.0, 0.0), (0.71, 0.71, 0.71)]
-    PJ = conv.paleta(np.concatenate([jefe[a_j], torr[a_t]]), 15, fijos=[conv.ajustar(np.array(c)) for c in fijos_j], seed=4)
+    fijos_j = [(0, 0, 0), (1.0, 0.14, 0.0), (1.0, 0.86, 0.71), (0.71, 0.04, 0.0), (0.43, 0.02, 0.0), (0.86, 0.29, 0.14)]
+    todo = np.concatenate([jefe[a_j], torr[a_t]])
+    rojo_ = (todo[:, 0] > 0.45) & (todo[:, 0] > 1.8 * todo[:, 1:].max(1))
+    PJ = conv.paleta(todo[~rojo_], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos_j], seed=4)
+    # los grises oscuros con un poco de rojo se redondean en la Genesis a granate puro (36,0,0): se dejan neutros
+    for i, c in enumerate(PJ):
+        if c.max() < 0.5 and not (c[0] > 0.3 and c[0] > 2.5 * c[1:].max()):
+            PJ[i] = conv.ajustar(np.full(3, c.mean()) * np.array([0.97, 1.0, 1.04]))
     fijos_s = [(0, 0, 0), (0.86, 0.57, 0.0), (1.0, 0.57, 0.14)]
     PS = conv.paleta(silo[a_silo], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos_s], seed=5)
     pals = [PB, PJ, None, PS]
@@ -104,13 +127,13 @@ def main():
     jefe[anillo] = 0
     i_si, _ = R.convertir(silo, [PS], 999, alfa=a_silo, base=0.05)
     i_si = np.where(i_si > 0, i_si + 48, 0)
-    i_je, _ = R.convertir(jefe, [PJ], 999, alfa=a_j | anillo, base=0.04)
+    i_je, _ = R.convertir(jefe, [PJ], 999, alfa=a_j | anillo, base=0.025)
     i_a = np.where(i_je > 0, i_je + 16, i_si).astype(np.uint8)
     i_a, n_a = conv.reducir(i_a, pr, PRES_A)
     # torretas (sprites) con su contorno
     anillo_t = R.anillo(a_t)
     torr[anillo_t] = 0
-    i_t, n_t = R.convertir(torr, [PJ], PRES_T, alfa=a_t | anillo_t, base=0.04)
+    i_t, n_t = R.convertir(torr, [PJ], PRES_T, alfa=a_t | anillo_t, base=0.025)
     i_t = np.where(i_t > 0, i_t + 16, 0)
     scr = conv.a_rgb(i_b, pr)
     for i in (i_a, i_t):

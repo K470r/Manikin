@@ -62,3 +62,16 @@ un juego de tiles que se cambia al abrirse el blindaje.
 - Tiles: plano B 300, plano A 573, torretas 121 (sprites), SERA 72, lluvia 48 = 1114 de 1147.
 - Imagen: `docs/img/jefe_silo_realista.png` y `_detalle.png`.
 - Al animar: las torretas son sprites (sus cuellos y cabezas cargan tiles por cuadro con DMA); el torso y la cúpula quedan quietos en el plano A.
+
+## Imagen fija nueva: máquina alienígena (17 dic, v3)
+
+Edwin rechazó la v2 ("parece el robot de las películas viejas"). La v3 sigue de cerca su referencia en silueta y proporciones, sin copiarla:
+
+- Torso en V con placas por capas, hombreras grandes, núcleo mecánico oscuro, mangueras y pistones hacia el muro; columna de anillos hacia abajo.
+- Cabeza: cara cilíndrica con un ojo rojo grande, orejas-cánister con antenas, barba de cables y una cúpula de radar alta y rota (placas blancas viejas con agujeros, rejilla por dentro, costillas) con plato de radar al costado.
+- Tres cuellos de serpiente blindados: manguitos de placa con bridas oscuras y una junta roja encendida entre cada uno, franjas rojas a los lados y cables a lo largo.
+- Tres cabezas lanzamisiles tipo cocodrilo: cráneo y hocico de placa, mandíbula abierta con dientes de metal y garganta roja, ojo rojo, tres tubos encima con aros y punta roja.
+- Escena 3D: `tools/jefes/blender_silo_alien.py /tmp/silo_a 48 2`. Conversión: `tools/jefes/silo_fija.py /tmp/silo_a salida.png`.
+- Tiles: plano B 240, plano A 612, torretas 157 (sprites), SERA 72, lluvia 48 = 1129 de 1147.
+- Imagen: `docs/img/jefe_silo_alien.png`, `_detalle.png` y `jefe_silo_alien_vs_referencia.png` (al lado de la referencia).
+- Límite: SERA mide 72 px, así que el jefe no puede ser tan enorme en proporción como en la referencia; llena casi toda la pantalla.

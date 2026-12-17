@@ -466,3 +466,12 @@ línea cuando haya enemigos.
 - ~~¿Cartucho estándar o mapeador grande?~~ Resuelta: hasta 16 MB con SSF2 (ver Cartucho y mapeador).
 - ~~¿Aprobado el mapa del mundo?~~ Sí (16 dic), con caminos alternativos y secretos.
 - ~~¿Aprobado el estilo realista?~~ Sí (16 dic, 22:40).
+
+## Pasada de color planeada (Edwin, 17 dic)
+
+Al final, cuando se vea el juego en emulador y en consola, si los fondos prerrenderizados se ven demasiado grises se
+les hace una pasada de color con tonos más vivos, del tipo Contra: Hard Corps o Doom Troopers. Para que sea barato:
+- Cada fondo guarda sus paletas por separado (PAL0 y PAL3 de cada zona y de cada jefe), y los índices de color de los
+  tiles no cambian al cambiar la paleta: se puede reteñir una paleta sin volver a convertir.
+- Los conversores (`tools/realista/`, `tools/jefes/*_fija.py`) son repetibles: aceptan un tinte o una paleta objetivo
+  (variables de entorno como TINTE, VALOR, SAT) para rehacer la reducción de color con otra paleta si hace falta.

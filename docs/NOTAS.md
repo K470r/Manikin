@@ -351,3 +351,9 @@ cian de las hojas de Edwin.
 
 ## Silo-Hidra, imagen fija realista (17 dic)
 - 1114/1147 tiles con lluvia (48) y SERA (72). El render de Blender sale rojizo: `silo_fija.py` enfría el blindaje (DESAT 0.45, TINTE 0.9,1.0,1.04) sin tocar luces rojas ni franjas amarillas, y pinta el ojo-radar rojo con centro claro.
+
+## Silo-Hidra v3, máquina alienígena (17 dic)
+- `silo_fija.py`: el brillo rosado de las juntas (rojo > 1.4 verde y azul > 0.7 verde) se vuelve rojo saturado antes de enfriar;
+  el óxido es naranja (azul mucho menor que verde) y no entra. Mediana 3x3 fuera de las luces para que el blindaje haga
+  placas limpias. Los grises oscuros con algo de rojo se redondean en la Genesis a granate puro (36,0,0): se dejan neutros.
+  El ojo se busca cerca de su sitio en pantalla (OJO=fila,columna), porque la cúpula blanca también brilla.
