@@ -69,7 +69,9 @@ def paleta(pix, k=15, fijos=(), iters=16, seed=1):
     c = [pix[rng.integers(len(pix))]]
     for _ in range(libres - 1):
         d = _d2(pix, np.array(c)).min(1).clip(0)
-        c.append(pix[rng.choice(len(pix), p=d / d.sum())])
+        tot = d.sum()
+        # pocos colores distintos: d puede quedar en cero (o NaN); entonces se toma uno al azar
+        c.append(pix[rng.choice(len(pix), p=d / tot)] if np.isfinite(tot) and tot > 0 else pix[rng.integers(len(pix))])
     c = np.array(c)
     for _ in range(iters):
         todos = np.vstack([np.array(fijos).reshape(-1, 3), c]) if fijos else c
