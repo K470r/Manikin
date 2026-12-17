@@ -1,0 +1,49 @@
+# Jefe de la ciudad destruida: Leviatán Vial (o Coloso de Asfalto) [idea de Edwin, 17 dic]
+
+Idea y fases de Edwin (17 dic), con su imagen de referencia. Nombre: Edwin dio los dos; queda "Leviatán Vial"
+hasta que elija.
+
+## Quién es
+
+Un monstruo mecánico gigantesco: el pulso alienígena fusionó el convoy militar destruido, grúas de construcción y
+vehículos civiles sobre una autopista colapsada.
+- Torso de grúa de carga pesada, blindaje de tanques soldados entre sí.
+- Faros de autos que brillan como muchos ojos; cables de alta tensión que laten con la energía alienígena (rojo, como
+  la posesión del centro comercial).
+- Arena: un tramo roto de autopista elevada. El jefe sube desde el abismo frente a la carretera y se aferra al borde
+  del asfalto con garras hechas de vigas de acero.
+
+Encaja con la historia: es el convoy cuya caja negra SERA busca en el punto de evacuación (HISTORIA.md, nivel 2). Al
+vencerlo, la caja negra queda en los restos y manda a SERA a la base militar [propuesta].
+
+## Cómo se arma en la Genesis (de Edwin)
+
+El cuerpo principal es fondo prerrenderizado gigante, por bloques de tiles con scroll (plano B), así es parte del
+escenario. Solo se animan sus puntos débiles y las extremidades que se mueven (garras, grúas, torretas), como
+sprites o tiles que cambian.
+
+## Fases (de Edwin, con las mejoras de la ciudad)
+
+1. **Artillería pesada.** Dispara ráfagas desde torretas incrustadas en el pecho y lanza escombros de autos. SERA
+   esquiva los barridos bajos con la Barrida y dispara la Chispa al núcleo expuesto de la cabina.
+2. **Sobrecarga** (a media vida). Electrifica el piso de la autopista. SERA se mantiene en el aire sobre plataformas
+   de escombros flotantes con el Doble salto y el Overclock (en el aire, uno por salto).
+3. **Blindaje cerrado.** Cierra la coraza del frente y los disparos normales no le hacen nada. SERA usa el Desacople:
+   la cabeza dron entra por los ductos de ventilación del hombro y destruye el nodo de control interno desde adentro.
+
+## Revisión contra el mapa
+
+- Barrida y Chispa se ganan en el centro comercial: llegan antes. Overclock y Doble salto se ganan en la ciudad.
+- **Desacople:** en la tabla de mejoras su área objetivo es el portón militar, a la salida de la ciudad. Para la
+  fase 3 hay que ganarlo antes del jefe. Propuesta: orden de la ciudad Overclock (autopista colapsada) → Doble salto
+  (puentes y azoteas) → Desacople → jefe en la autopista elevada → portón militar. El portón sigue siendo el primer
+  uso del dron fuera de la pelea.
+- **Alcance del dron:** al principio el vuelo es corto (el cuerpo queda indefenso). El ducto del hombro tiene que
+  quedar dentro de ese alcance inicial. Propuesta: en la fase 3 el jefe clava una garra en el borde del asfalto y baja
+  el hombro hasta la carretera; mientras está así, el ducto queda cerca del cuello de SERA. Las torretas siguen
+  disparando al cuerpo sin cabeza, así la barra del cuerpo solo marca el tiempo.
+- La caja negra del convoy y el portón no chocan con nada más del mapa.
+
+## Estado
+
+Falta la imagen fija en la Genesis para que Edwin la apruebe (su regla: nada se anima antes).

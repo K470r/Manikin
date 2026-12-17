@@ -347,6 +347,11 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
 - **Jefe de la zona 1:** La Estrella del Escaparate, el maniquí "estrella" de la vitrina principal,
   poseído por un invasor, que se arma en gigante con las vitrinas, el letrero y dos escaleras eléctricas.
   Detalle y muestra en [jefes/estrella.md](jefes/estrella.md) [propuesta].
+- **Jefe de la zona 2 (idea de Edwin, 17 dic):** Leviatán Vial (o Coloso de Asfalto), el convoy militar, grúas y
+  autos fusionados por el pulso alienígena, aferrado al borde de una autopista elevada rota. Cuerpo como fondo
+  prerrenderizado por tiles; solo se animan puntos débiles y extremidades. Tres fases: artillería (Barrida y Chispa),
+  sobrecarga con piso eléctrico (Doble salto y Overclock), blindaje cerrado (Desacople por los ductos del hombro).
+  Pide ganar el Desacople antes del jefe. Detalle en [jefes/leviatan.md](jefes/leviatan.md).
 
 ## Jefes (regla de Edwin, 17 dic)
 

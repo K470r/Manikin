@@ -43,6 +43,9 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   "limpian" los restos de la ciudad. Esquiva bombardeos orbitales y recolecta baterías de vehículos eléctricos y
   sensores de drones caídos para mejorar su movilidad. **Mejoras: Overclock (el impulso), Doble salto (con los
   rotores de un dron de reparto; solo funciona girando), Desacople (la cabeza dron) y una Celda.**
+- **Jefe (idea de Edwin, 17 dic):** en un tramo roto de la autopista elevada, el convoy militar, grúas y autos
+  fusionados por el pulso alienígena forman el Leviatán Vial. Orden propuesto de la ciudad: Overclock, Doble salto,
+  Desacople, jefe y portón militar ([jefes/leviatan.md](jefes/leviatan.md)).
 - **Justificación para ir al Nivel 3:** Al llegar al punto de evacuación en el centro de la ciudad, solo encuentra
   vehículos blindados calcinados y la caja negra de un convoy. Al descifrarla, descubre que las últimas fuerzas
   terrestres se replegaron hacia la Base Militar cercana, donde guardaban un arma experimental anti-blindaje.
