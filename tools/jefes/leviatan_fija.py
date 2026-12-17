@@ -16,9 +16,9 @@ sys.path.insert(0, AQUI)
 from estrella2_fija import cargar, preparar, nitidez, conv, sera, sera3d, W, H, PISO
 
 PRES_FONDO, PRES_CUERPO, PRES_GARRAS = 380, 560, 140
-# PAL0: grises de tormenta, azulados del humo y dos marrones del concreto sucio
-PAL_FRIA = np.array([[g, g, g] for g in range(8)] + [[1, 1, 2], [2, 2, 3], [3, 3, 4], [4, 4, 5], [5, 5, 6],
-                                                      [3, 2, 1], [4, 3, 2]]) / 7.0
+# PAL0: grises de tormenta y azulados del humo (con marrones, el cielo se llenaba de parches)
+PAL_FRIA = np.array([[g, g, g] for g in range(8)] + [[0, 0, 1], [1, 1, 2], [2, 2, 3], [3, 3, 4], [4, 4, 5],
+                                                      [5, 5, 6], [6, 6, 7]]) / 7.0
 # PAL1, a mano: verde oliva militar, óxido, amarillo de grúa, rojos de la posesión y luz de faros
 PAL_JEFE = np.array([[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4], [6, 6, 6],
                      [1, 2, 1], [2, 3, 1], [3, 4, 2], [3, 1, 0], [5, 3, 1], [6, 4, 1],
@@ -38,9 +38,9 @@ def main():
     m_c, m_g = a_c > 0.5, a_g > 0.5
     tapado = np.kron(a_c.reshape(H // 8, 8, W // 8, 8).min((1, 3)) > 0.5, np.ones((8, 8))) > 0
     # cielo y humo casi grises (si no, cada tile elige paleta y salen parches marrones); el fuego conserva su color
-    fuego = (fondo[..., 0] - fondo[..., 2]) > 0.12
+    fuego = (fondo[..., 0] - fondo[..., 2]) > 0.2
     g = fondo.mean(-1, keepdims=True)
-    fondo = np.where(fuego[..., None], fondo, g + (fondo - g) * 0.25)
+    fondo = np.where(fuego[..., None], fondo, g)
     fondo = preparar(fondo, exp=1.25, gamma=0.9, sat=1.1)
     fondo[tapado] = 0
 
@@ -52,8 +52,13 @@ def main():
         return img
     cuerpo, garras = subir(cuerpo), subir(garras)
     pals = [PAL_FRIA, PAL_JEFE, None, PAL_FUEGO]
-    i_f, n_f = conv.plano_multi(fondo, [PAL_FRIA, PAL_FUEGO], PRES_FONDO, 0.035)
-    i_f = np.where(i_f >= 16, i_f + 32, i_f)                    # la segunda paleta del fondo es PAL3
+    # solo los tiles con fuego pueden usar PAL3; el resto va con PAL0 (si no, el cielo sale con parches rojizos)
+    i_f1, _ = conv.plano_multi(fondo, [PAL_FRIA], 230, 0.035)
+    i_f2, _ = conv.plano_multi(fondo, [PAL_FRIA, PAL_FUEGO], PRES_FONDO // 2, 0.035)
+    i_f2 = np.where(i_f2 >= 16, i_f2 + 32, i_f2)                # la segunda paleta del fondo es PAL3
+    t_fuego = np.kron(fuego.reshape(H // 8, 8, W // 8, 8).any((1, 3)), np.ones((8, 8))) > 0
+    i_f = np.where(t_fuego, i_f2, i_f1)
+    n_f = len({conv._canon(x) for x in conv._tiles(i_f)})
     i_c, n_c = conv.plano_multi(cuerpo, [PAL_FRIA, PAL_JEFE], PRES_CUERPO, 0.05, alfa=m_c.astype(float))
     i_g, n_g = conv.plano_multi(garras, [PAL_JEFE], PRES_GARRAS, 0.04, alfa=m_g.astype(float))
     i_g = np.where(i_g > 0, i_g + 16, 0)

@@ -44,6 +44,25 @@ sprites o tiles que cambian.
   disparando al cuerpo sin cabeza, así la barra del cuerpo solo marca el tiempo.
 - La caja negra del convoy y el portón no chocan con nada más del mapa.
 
-## Estado
+## Imagen fija (17 dic, primera versión, para que Edwin la apruebe)
 
-Falta la imagen fija en la Genesis para que Edwin la apruebe (su regla: nada se anima antes).
+- Escena 3D: `tools/jefes/blender_leviatan.py`, con las piezas de `tools/art3d/chatarra.py` (tanques, camión,
+  autos, plumas de grúa en celosía, vigas doble T, orugas, faros) y el metal pintado con óxido de `bl.mat_oxido`.
+  - Jefe: pecho de casco blindado con la cabina de grúa reventada en el centro y el núcleo rojo adentro (fase 1);
+    dos torretas de doble caño en el pecho; cabeza de frente de camión con seis faros encendidos y cejas de blindaje;
+    dos tanques enteros como hombros, con el cañón hacia adelante; ducto de ventilación con rejilla en el hombro
+    izquierdo (fase 3); dos plumas de grúa con gancho que salen de la espalda; escapes; brazos de vigas con cables
+    rojos; antebrazos con oruga de tanque; garras de tres dedos de viga clavadas en la barrera, con chispas; vientre de
+    chatarra (autos, cajas) que se pierde en el abismo.
+  - Autopista: tablero de concreto con asfalto agrietado y charcos, borde roto con varillas, losa caída, barreras,
+    baranda y un auto chocado. Fondo: cielo de tormenta, torres en ruinas con pisos en llamas, tramos lejanos de
+    autopista con pilares, un camión colgando, columnas de humo y bruma del abismo.
+- Paso a la Genesis: `tools/jefes/leviatan_fija.py`. Plano B: cielo y ciudad con PAL0 (grises de tormenta) y PAL3
+  (incendios, solo en los tiles con fuego). Plano A: jefe y autopista, cada tile elige PAL0 o PAL1 (oliva, óxido,
+  amarillo de grúa, rojos y faros, a mano). Sprites: antebrazos y garras con PAL1. Medido: fondo 118 tiles, cuerpo 559,
+  garras 140 y SERA 72, unos 890 de 1147. El cuerpo es grande: al animar, el pecho se mueve con scroll del plano A y
+  solo garras, torretas y cabeza van como sprites.
+- Imágenes: `docs/img/jefe_leviatan_genesis.png` (pantalla a 3x), `..._genesis_detalle.png` (recorte a 4x) y
+  `jefe_leviatan_render.png`.
+- Nota técnica: `bl.CAJA_APLICA = True` pone la medida de cada caja en la malla, así las texturas quedan en metros
+  y no estiradas como cartón.
