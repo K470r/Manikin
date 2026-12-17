@@ -27,16 +27,17 @@ rnd = random.Random(7)
 ROJO = (1.0, 0.07, 0.04)
 
 esc = bl.nueva_escena()
+bl.CAJA_APLICA = True
 col_fondo = bl.coleccion("fondo")
 col_jefe = bl.coleccion("jefe")
 col_garras = bl.coleccion("garras")
 col_calle = bl.coleccion("calle")
 
 # ---------------------------------------------------------------- materiales
-OLIVA = bl.mat_oxido("oliva", (0.13, 0.15, 0.09), oxido=0.2, sucio=0.8, escala=0.8)
-AMARILLO = bl.mat_oxido("grua", (0.6, 0.42, 0.04), oxido=0.35, sucio=0.7, escala=0.8)
+OLIVA = bl.mat_oxido("oliva", (0.13, 0.15, 0.09), oxido=0.0, sucio=0.8, escala=0.8)
+AMARILLO = bl.mat_oxido("grua", (0.6, 0.42, 0.04), oxido=0.1, sucio=0.7, escala=0.8)
 OXIDO = bl.mat_oxido("oxido", (0.22, 0.12, 0.06), oxido=0.8, sucio=0.7, escala=0.8)
-ACERO = bl.mat_oxido("acero", (0.26, 0.26, 0.27), oxido=0.3, sucio=0.7, escala=0.8, metal=0.9)
+ACERO = bl.mat_oxido("acero", (0.26, 0.26, 0.27), oxido=0.0, sucio=0.7, escala=0.8, metal=0.9)
 GOMA = bl.mat_simple("goma", (0.03, 0.03, 0.03), rough=0.8)
 VIDRIO = bl.mat_simple("vidrio", (0.08, 0.09, 0.1), rough=0.1, metal=0.3)
 FARO = bl.mat_simple("faro", (1, 0.95, 0.8), emis=(1.0, 0.92, 0.7), fuerza=30)
@@ -231,7 +232,7 @@ def jefe():
     # brazos superiores: haces de vigas y cables desde el hombro hasta el codo
     codos = {}
     for s in (-1, 1):
-        h = Vector((s * 3.6, 0.0, 1.6)); c = Vector((s * 5.0, -4.2, -0.6))
+        h = Vector((s * 3.6, 0.0, 1.6)); c = Vector((s * 5.2, -6.5, -1.0))
         codos[s] = c
         o += kit_j.viga(h, c, 0.55, 0.4, OLIVA)
         o += kit_j.viga(h + Vector((0, 0.5, 0.2)), c + Vector((0, 0.4, 0)), 0.4, 0.3, OXIDO)
@@ -248,7 +249,7 @@ def garra(s, codo, agarre):
     Va en la capa de sprites."""
     G = col_garras
     o = []
-    c, m = codo, agarre + Vector((0, 1.1, 1.7))      # muñeca
+    c, m = codo, agarre + Vector((0, 1.1, 0.8))      # muñeca
     o += kit_g.viga(c, m, 0.6, 0.45, ACERO)
     d = (m - c); L = d.length
     oru = kit_g.oruga(L * 0.85, 0.5, 0.7)
@@ -285,15 +286,15 @@ def fondo():
     # cielo de tormenta: plano lejano con nubes por ruido y resplandor de incendios abajo
     m, n, l, b = bl.nodos("cielo")
     n.remove(b)
-    tc = n.new("ShaderNodeTexCoord")
-    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.012, 0.012, 0.03)
-    l.new(tc.outputs["Object"], mp.inputs["Vector"])
-    r = bl.ruido(n, 1.0, 10, mp.outputs["Vector"], l, 0.8)
-    c = bl.rampa(n, (0.03, 0.032, 0.036), (0.16, 0.165, 0.17), 0.35, 0.75)
+    tc = n.new("ShaderNodeNewGeometry")      # posición en el mundo: la caja del cielo está escalada
+    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.03, 0.03, 0.06)
+    l.new(tc.outputs["Position"], mp.inputs["Vector"])
+    r = bl.ruido(n, 1.0, 12, mp.outputs["Vector"], l, 0.9)
+    c = bl.rampa(n, (0.015, 0.016, 0.019), (0.2, 0.2, 0.21), 0.38, 0.72)
     l.new(r.outputs["Fac"], c.inputs["Fac"])
-    sep = n.new("ShaderNodeSeparateXYZ"); l.new(tc.outputs["Object"], sep.inputs["Vector"])
-    h = bl.mate(n, l, "MULTIPLY", sep.outputs["Z"], 1 / 90.0)
-    hr = bl.rampa(n, (0.06, 0.025, 0.01), (0, 0, 0), 0.0, 0.3)
+    sep = n.new("ShaderNodeSeparateXYZ"); l.new(tc.outputs["Position"], sep.inputs["Vector"])
+    h = bl.mate(n, l, "MULTIPLY", sep.outputs["Z"], 1 / 40.0)
+    hr = bl.rampa(n, (0.22, 0.07, 0.015), (0, 0, 0), 0.0, 0.8)
     l.new(h.outputs["Value"], hr.inputs["Fac"])
     mz = bl.mezcla(n, l, c.outputs["Color"], hr.outputs["Color"], 1.0, modo="ADD")
     em = n.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = 1.0
@@ -303,13 +304,13 @@ def fondo():
     # edificios en ruinas: torres con ventanas (ladrillo como grilla), techos rotos
     VENT = bpy.data.materials.new("ventanas"); VENT.use_nodes = True
     n2 = VENT.node_tree.nodes; l2 = VENT.node_tree.links; b2 = n2["Principled BSDF"]
-    tc2 = n2.new("ShaderNodeTexCoord")
+    tc2 = n2.new("ShaderNodeNewGeometry")
     br = n2.new("ShaderNodeTexBrick"); br.offset = 0.0; br.squash = 1.0
-    br.inputs["Scale"].default_value = 0.25; br.inputs["Mortar Size"].default_value = 0.35
+    br.inputs["Scale"].default_value = 0.3; br.inputs["Mortar Size"].default_value = 0.4
     br.inputs["Color1"].default_value = (0.015, 0.015, 0.017, 1); br.inputs["Color2"].default_value = (0.03, 0.02, 0.015, 1)
     br.inputs["Mortar"].default_value = (0.13, 0.13, 0.135, 1)
     br.inputs["Brick Width"].default_value = 1.0; br.inputs["Row Height"].default_value = 1.3
-    l2.new(tc2.outputs["Object"], br.inputs["Vector"])
+    l2.new(tc2.outputs["Position"], br.inputs["Vector"])
     l2.new(br.outputs["Color"], b2.inputs["Base Color"])
     b2.inputs["Roughness"].default_value = 0.9
     for k in range(26):
@@ -365,7 +366,7 @@ def fondo():
 autopista()
 fondo()
 cuerpo, codos = jefe()
-POS, GIRO_J, ESC_J = Vector((0.4, 13.0, 0.4)), 0.0, 1.3
+POS, GIRO_J, ESC_J = Vector((0.4, 19.0, 0.0)), 0.0, 1.25
 M = Matrix.Translation(POS) @ Matrix.Rotation(math.radians(GIRO_J), 4, "Z") @ Matrix.Scale(ESC_J, 4)
 mover(cuerpo, tuple(POS), (0, 0, GIRO_J), ESC_J)
 for s in (-1, 1):

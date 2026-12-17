@@ -318,10 +318,18 @@ def esfera(nombre, c, r, mat, col, esc=(1, 1, 1), rot=(0, 0, 0), seg=32):
     return ob
 
 
+CAJA_APLICA = False    # True: la medida va a la malla (las texturas por coordenadas del objeto quedan en metros)
+
+
 def caja(nombre, c, med, mat, col, rot=(0, 0, 0), bisel=0.0):
     bpy.ops.mesh.primitive_cube_add(size=1)
     ob = bpy.context.active_object
-    ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector(med))
+    if CAJA_APLICA:
+        for v in ob.data.vertices:
+            v.co = Vector((v.co.x * med[0], v.co.y * med[1], v.co.z * med[2]))
+        ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector((1, 1, 1)))
+    else:
+        ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector(med))
     _a_col(ob, col)
     ob.data.materials.append(mat)
     if bisel:
