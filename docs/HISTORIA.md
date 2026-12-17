@@ -58,7 +58,10 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
 - **Qué hace y qué consigue:** Se infiltra en los búnkeres de armamento pesado. Integra tecnología militar real en su
   chasis de maniquí: cohetes anti-blindaje, blindaje balístico para el cuerpo y giroscopios de combate que le permiten
   rebotar entre paredes mientras gira. **Mejoras: Granizo (cohetes), Adherentes (el rebote) y Guardia I.**
-- **Justificación para ir al Nivel 4:** En la sala de radares de la base, logra reactivar el sismógrafo satelital.
+- **Jefe (idea de Edwin, 17 dic):** antes de la sala de radares, el silo de lanzamiento inundado guarda al
+  Silo-Hidra, el silo fusionado con las baterías antiaéreas y el radar. SERA lo vence con las tres mejoras de la base.
+  Detalle en [jefes/silo_hidra.md](jefes/silo_hidra.md).
+- **Justificación para ir al Nivel 4:** Ya vencido el jefe, en la sala de radares de la base, logra reactivar el sismógrafo satelital.
   Descubre la verdad: la nave nodriza no está en el cielo, sino que perforó la corteza terrestre a pocos kilómetros de
   allí, en medio de la reserva forestal que rodea la base. Los cohetes del Granizo rompen el muro sellado de los
   túneles de servicio que salen a la selva.

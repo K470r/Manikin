@@ -352,6 +352,12 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
   prerrenderizado por tiles; solo se animan puntos débiles y extremidades. Tres fases: artillería (Barrida y Chispa),
   sobrecarga con piso eléctrico (Doble salto y Overclock), blindaje cerrado (Desacople por los ductos del hombro).
   Pide ganar el Desacople antes del jefe. Detalle en [jefes/leviatan.md](jefes/leviatan.md).
+- **Jefe de la zona 3 (idea de Edwin, 17 dic):** Silo-Hidra (o Centinela Búnker), torso colosal incrustado en el muro
+  de un silo de misiles abierto a la tormenta, con una cúpula de radar como ojo rojo y tres cabezas-torreta con cuellos
+  de manguera hidráulica. Tres fases: torretas (Adherentes para subir y Granizo), núcleo con láser y onda de choque
+  (Guardia I: propuesta de anclarse agachada, porque la Guardia es pasiva), piso en llamas (Doble salto, rebote y
+  Desacople para soltar los seguros y dejarle caer las compuertas). Va al final de la base, cuando ya se tienen las
+  tres mejoras de la zona. Detalle en [jefes/silo_hidra.md](jefes/silo_hidra.md).
 
 ## Sprite de SERA y sus mejoras (regla de Edwin, 17 dic)
 
