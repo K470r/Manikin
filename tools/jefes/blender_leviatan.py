@@ -222,7 +222,7 @@ def jefe():
         o.append(cable_rojo([(s_ * 0.7, -1.4, 2.4), (s_ * 0.95, -1.7, 2.0), (s_ * 1.2, -1.6, 1.7)], 0.05))
     # hombros: tanques enteros con el cañón apuntando hacia adelante, un poco abiertos
     for s_ in (-1, 1):
-        t = kit_j.tanque(rnd)      # v2: de perfil, con el cañón hacia afuera (silueta de tanque)
+        t = kit_j.tanque(rnd, grosor=2.2)      # v2: de perfil, con el cañón hacia afuera (silueta de tanque)
         o += mover(t, (s_ * 3.3, 0.6, 2.5), (-18, 0, s_ * 90 - s_ * 12), 0.62)
     # ducto de ventilación en el hombro izquierdo (fase 3: entra la cabeza dron)
     o.append(bl.caja("ducto", (-3.2, -1.3, 1.6), (0.9, 0.5, 0.7), ACERO, J, bisel=0.04))

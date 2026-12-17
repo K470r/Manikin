@@ -116,7 +116,7 @@ arriba es el segundo piso de donde cuelga el letrero que baja como corona.
 Ver DISENO.md: todos los jefes son enormes y fluidos (60 cuadros por segundo), se arman en una escena antes de la
 pelea y pierden partes a medida que se les dispara.
 
-## Fondo nuevo con sombreado tipo cómic (17 dic)
+## Fondo con sombreado tipo cómic (17 dic, RECHAZADO por Edwin: "parece del juego de los Simpsons")
 
 Edwin aprobó el jefe de la cuarta versión (visor rojo, sin capa), pero el fondo se veía casi todo gris y sin formas:
 el render fotográfico bajado a pocos colores junta los tonos medios en grises y el tramado borra las formas. Se rehízo
@@ -153,3 +153,18 @@ y `jefe_estrella_comic_fondo.png` (solo el fondo).
 
 Uso: `python3 tools/jefes/blender_comic_fondo.py /tmp/comic 32` (unos 10 segundos) y
 `python3 tools/jefes/estrella_comic_fija.py /tmp/comic DIR_CAPAS_JEFE salida.png`.
+
+## Fondo en estilo realista (17 dic, tercera versión del fondo, para aprobar)
+
+Edwin rechazó el cómic de colores planos. Ahora el fondo es el atrio de la zona 1 tal como él lo aprobó
+(tools/realista/zona_comercial.py) y el jefe se separa con luz y contraste:
+
+- Plano B: el atrio aprobado (balcones, tiendas, tragaluz), más oscuro (66 %), un poco menos saturado y frío.
+- Plano A: el piso del pasillo de la zona 1 y el cuerpo del jefe.
+- El jefe: luz de borde fría desde arriba a la izquierda y rosada a la derecha, sombra suave sobre el fondo
+  alrededor de la silueta y contorno oscuro de 1 píxel. El visor y las venas rojas quedan encendidos.
+- Tramado solo en degradados suaves (conv acepta la fuerza de la trama por píxel); nunca sobre bordes.
+- Medido: plano B 454 tiles, plano A 262, brazos 74, SERA 72 = 862 de 1147.
+- Imágenes: docs/img/jefe_estrella_realista.png y jefe_estrella_realista_detalle.png.
+- Script: tools/jefes/estrella_realista_fija.py (usa las capas de blender_estrella2.py y los renders de la zona 1).
+

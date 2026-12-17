@@ -87,7 +87,7 @@ class Kit:
                              self.OX, self.col, lados=16))
         return o
 
-    def tanque(self, rnd, canon=True):
+    def tanque(self, rnd, canon=True, grosor=1.0):
         """Tanque de batalla: casco con frente inclinado, orugas, torreta y cañón (frente -y)."""
         o = []
         o += mover(self.oruga(6.0, 0.9, 0.6), (-1.45, 0, 0))
@@ -99,8 +99,10 @@ class Kit:
         o.append(bl.caja("torreta", (0, 0.5, 1.72), (2.1, 2.8, 0.6), self.P, self.col, rot=(0, 0, 0), bisel=0.18))
         o.append(bl.caja("torreta_frente", (0, -0.95, 1.65), (1.7, 0.6, 0.45), self.P, self.col, rot=(math.radians(-25), 0, 0), bisel=0.08))
         if canon:
-            o.append(bl.tubo("canon", (0, -1.1, 1.72), (0, -5.2, 1.78), 0.11, self.P, self.col, lados=12))
-            o.append(bl.tubo("manguito", (0, -2.6, 1.75), (0, -3.4, 1.76), 0.16, self.P, self.col, lados=12))
+            o.append(bl.tubo("canon", (0, -1.1, 1.72), (0, -5.2, 1.78), 0.11 * grosor, self.P, self.col, lados=12))
+            o.append(bl.tubo("manguito", (0, -2.6, 1.75), (0, -3.4, 1.76), 0.16 * grosor, self.P, self.col, lados=12))
+            if grosor > 1:      # freno de boca: hace que el caño se lea como cañón a distancia
+                o.append(bl.tubo("freno", (0, -5.0, 1.78), (0, -5.45, 1.78), 0.16 * grosor, self.P, self.col, lados=12))
         o.append(bl.tubo("escotilla", (0.5, 1.0, 2.0), (0.5, 1.0, 2.1), 0.32, self.P, self.col, lados=16))
         o.append(bl.tubo("ametralladora", (0.5, 0.7, 2.25), (0.5, -0.6, 2.28), 0.03, self.GOMA, self.col, lados=6))
         for k in range(4):

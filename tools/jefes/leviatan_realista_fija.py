@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(AQUI, "..", "realista"))
 from estrella2_fija import cargar, preparar, nitidez, conv, sera, sera3d, W, H, PISO
 import realista_fija as R
 
-PRES_B, PRES_A, PRES_GARRAS = 380, 520, 130
+PRES_B, PRES_A, PRES_GARRAS = 230, 620, 150
 # PAL0: azules de tormenta y grises del concreto
 PAL_FRIA = np.array([[0, 0, 1], [1, 1, 1], [1, 1, 2], [2, 2, 2], [2, 2, 3], [3, 3, 3], [3, 3, 4], [4, 4, 4],
                      [4, 4, 5], [5, 5, 5], [5, 5, 6], [6, 6, 6], [7, 7, 7], [2, 3, 4], [3, 4, 5]]) / 7.0
@@ -31,7 +31,8 @@ PAL_FUEGO = np.array([[0, 0, 1], [1, 1, 2], [2, 2, 3], [3, 3, 4], [2, 1, 1], [3,
 def pal_jefe(img, m):
     """PAL1: k-medias del jefe con los colores que lo hacen reconocible fijos (rojo de la posesión, faros,
     amarillo de grúa, oliva, negro del contorno)."""
-    fijos = [(0, 0, 0), (1.0, 0.14, 0.0), (1.0, 1.0, 0.86), (0.86, 0.57, 0.0), (0.43, 0.43, 0.29)]
+    fijos = [(0, 0, 0), (1.0, 0.14, 0.0), (1.0, 1.0, 0.86), (0.86, 0.57, 0.0), (0.29, 0.43, 0.14), (0.43, 0.57, 0.29),
+             (0.14, 0.14, 0.14)]
     return conv.paleta(img[m], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos], seed=4)
 
 
@@ -49,7 +50,7 @@ def main():
     silueta = (a_j | a_g).astype(float)
     # ---- fondo: oscuro, frío, poco contraste; el fuego conserva su color
     fuego = (fondo[..., 0] - fondo[..., 2]) > 0.15
-    f = R.graduar_fondo(fondo, valor=float(os.environ.get("VALOR", "0.7")), sat=0.6, tinte=(0.85, 0.95, 1.15), luces=0.7)
+    f = R.graduar_fondo(fondo, valor=float(os.environ.get("VALOR", "1.0")), sat=0.6, tinte=(0.85, 0.95, 1.15), luces=0.7)
     gl = f.mean(-1, keepdims=True)
     f = gl + (f - gl) * 0.85
     f = np.where(fuego[..., None], np.clip(fondo * 1.1, 0, 1), f)
@@ -60,7 +61,7 @@ def main():
     def subir(img, al):
         vivo = ((img[..., 0] - img[..., 1:].max(-1)) > 0.25) | (img.min(-1) > 0.85)
         crudo = img.copy()
-        img = preparar(nitidez(img, 0.8), exp=1.55, gamma=0.85, sat=1.2)
+        img = preparar(nitidez(img, 0.7), exp=float(os.environ.get("EXP", "1.25")), gamma=0.9, sat=1.0)
         img[vivo] = np.clip(crudo[vivo] * 1.1, 0, 1)
         img = R.borde(img, silueta, (-1, -1), (0.55, 0.75, 1.0), 2, 0.9)
         img = R.borde(img, silueta, (1, 0), (1.0, 0.5, 0.15), 2, 0.7)
@@ -72,8 +73,13 @@ def main():
     pals = [PAL_FRIA, PJ, None, PAL_FUEGO]
     pr = [p if p is not None else PAL_FRIA for p in pals]
     # plano B
-    i_b, n_b = R.convertir(f, [PAL_FRIA, PAL_FUEGO], PRES_B, base=0.05)
-    i_b = np.where(i_b >= 16, i_b + 32, i_b)
+    # solo los tiles con fuego pueden usar PAL3 (si no, el cielo se llena de parches pardos)
+    i_b1, _ = R.convertir(f, [PAL_FRIA], 999, base=0.05)
+    i_b2, _ = R.convertir(f, [PAL_FRIA, PAL_FUEGO], 999, base=0.05)
+    i_b2 = np.where(i_b2 >= 16, i_b2 + 32, i_b2)
+    t_fuego = np.kron(fuego.reshape(H // 8, 8, W // 8, 8).mean((1, 3)) > 0.08, np.ones((8, 8))) > 0
+    i_b = np.where(t_fuego, i_b2, i_b1).astype(np.uint8)
+    i_b, n_b = conv.reducir(i_b, pr, PRES_B)
     # plano A: autopista con PAL0 y jefe con PAL1, contorno oscuro alrededor del jefe
     anillo = R.anillo(a_j) & ~a_g & ~a_calle
     jefe[anillo] = 0

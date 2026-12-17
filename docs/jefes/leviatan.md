@@ -44,7 +44,7 @@ sprites o tiles que cambian.
   disparando al cuerpo sin cabeza, así la barra del cuerpo solo marca el tiempo.
 - La caja negra del convoy y el portón no chocan con nada más del mapa.
 
-## Imagen fija (17 dic, primera versión, para que Edwin la apruebe)
+## Imagen fija (17 dic, primera versión, RECHAZADA: no se distinguía del fondo ni se reconocía qué era)
 
 - Escena 3D: `tools/jefes/blender_leviatan.py`, con las piezas de `tools/art3d/chatarra.py` (tanques, camión,
   autos, plumas de grúa en celosía, vigas doble T, orugas, faros) y el metal pintado con óxido de `bl.mat_oxido`.
@@ -66,3 +66,24 @@ sprites o tiles que cambian.
   `jefe_leviatan_render.png`.
 - Nota técnica: `bl.CAJA_APLICA = True` pone la medida de cada caja en la malla, así las texturas quedan en metros
   y no estiradas como cartón.
+
+## Imagen fija, segunda versión (17 dic, para aprobar)
+
+Qué cambió para que se lea como convoy, grúas y tanques fusionados:
+
+- Cabeza: el frente de un camión militar: parabrisas partido con luz roja adentro, parrilla cromada, dos faros
+  redondos grandes como ojos, defensa y luces ámbar en el techo.
+- Hombros: dos tanques de perfil con el cañón grueso hacia afuera y arriba, con freno de boca; se ven la oruga y
+  las ruedas.
+- Grúas de obra en amarillo, con su celosía, a la espalda. Un auto rojo y uno azul incrustados en el pecho.
+- Luces de borde detrás del jefe (fría arriba a la izquierda, de fuego a la derecha) y una luz clave de frente.
+- El humo y la bruma van en su propia colección: en Cycles un volumen no se tapa con holdout y se colaba en la
+  capa del jefe (por eso en la primera versión el jefe y el cielo se mezclaban).
+- Paso a la Genesis: cielo y ciudad más oscuros, fríos y con poco contraste; solo los tiles con fuego usan PAL3;
+  el jefe tiene su propia PAL1 (oliva, amarillo de grúa, óxido, rojos, faros) con sombra suave alrededor y
+  contorno oscuro; tramado solo en degradados.
+- Medido: plano B 230 tiles, plano A (jefe y autopista) 644, garras 157, SERA 72 = 1103 de 1147. Queda justo:
+  al animar, las garras pueden cargar sus tiles por DMA cuadro a cuadro.
+- Imágenes: docs/img/jefe_leviatan_realista.png, jefe_leviatan_realista_detalle.png y el render
+  jefe_leviatan_render_v2.png. Scripts: tools/jefes/blender_leviatan.py y leviatan_realista_fija.py.
+

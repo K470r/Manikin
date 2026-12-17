@@ -330,3 +330,14 @@ cian de las hojas de Edwin.
 - Cámara ortográfica alineada: múltiplos de 0,2 m = bordes de tile, las piezas repetidas comparten tiles.
 - Leviatán: `bl.CAJA_APLICA = True` pone la medida de la caja en la malla (texturas por coordenadas del objeto en
   metros); `chatarra.viga` compone con la matriz que ya tiene (antes perdía la escala).
+
+## Jefes en estilo realista (17 dic)
+
+- Edwin rechazó el cómic de colores planos ("parece del juego de los Simpsons"). Se vuelve al estilo de las zonas
+  aprobadas. Para que el jefe se lea: fondo más oscuro y frío, sombra suave alrededor del jefe, luz de borde,
+  partes encendidas y contorno oscuro de 1 píxel (tools/jefes/realista_fija.py).
+- Tramado solo en degradados: conv.tramar, plano_multi y reducir_rgb aceptan la fuerza de la trama por píxel.
+- conv.reducir ya no junta un tile con huecos transparentes con uno lleno (antes se veían tiles ajenos en el cielo).
+- En Cycles un volumen (humo, bruma) no se tapa con holdout: va en una colección aparte y se excluye de las capas
+  del jefe.
+
