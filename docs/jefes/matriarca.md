@@ -48,6 +48,21 @@ Para que cuadre, el recorrido de la zona 5 queda: grieta (Lanza) → subestació
 
 ## Imagen fija
 
+Tercera versión (17 dic). Edwin rechazó la segunda: "parece una langosta, no quiero una langosta porque se ve muy
+terrícola, quiero que se vea alienígena como mi dibujo". Se rehízo la silueta siguiendo su dibujo:
+- Sin pinzas: dos patas raptoras de mantis (fémur, nudo, tibia plana con fila de dientes y una hoz curva al final;
+  la de arriba lleva dos garfios). Son los sprites (antes eran las pinzas).
+- Cabeza ancha en cuña de escamas en capas, ceja de escamas levantadas, racimo de seis ojos ámbar (dos grandes) en
+  cuencas oscuras, cuatro colmillos curvos con diente y dos palpos con garfio.
+- Tórax de cinco anillos con su banda de escamas; cinco patas de nudos gruesos clavadas en la bóveda y dos que se
+  arquean a la derecha y bajan con garfio.
+- Cola de tres anillos que baja del tórax a un saco de magma grande: celdas que arden distinto, escamas sueltas de
+  obsidiana en la mitad derecha y espinas en el borde. Collar de cristales bajo el tórax y corona en el lomo.
+- Armado: las metabolas dejan la piel al 68 % del tamaño dado; ahora el modelo lo corrige (la piel queda al 88 % del
+  radio) y escamas (93 %), cristales (85 %) y ojos quedan encajados, nada flota.
+- Tiles: plano B 340, plano A 596, hoces 95, SERA 72 = 1103 de 1147. Sprites: 14 de 32x32, máximo 6 por línea con
+  SERA. Ancla: 420 píxeles del hombro dentro del sprite. La hoja de armado (hoces movidas 2 px) no abre huecos.
+
 Segunda versión (17 dic), más cerca del dibujo de Edwin, como él pidió ("Acércala a mi dibujo"):
 - Cristales: 13 racimos en el cuerpo (corona en los hombros, fila por el lomo y collar colgando bajo el tórax), todos
   nacen dentro del cuerpo (base al 85 % del radio, crecen por la normal), y 16 en las cornisas y las paredes.

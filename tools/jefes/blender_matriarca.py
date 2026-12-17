@@ -95,7 +95,7 @@ def mat_magma(nombre):
     zr = bl.rampa(n, (0.35, 0.35, 0.35), (1.6, 1.6, 1.6), 0.4, 0.65)
     l.new(rz.outputs["Fac"], zr.inputs["Fac"])
     s1 = bl.mate(n, l, "MULTIPLY", s.outputs[2], zr.outputs["Color"])
-    s2 = bl.mate(n, l, "MULTIPLY", s1.outputs["Value"], 1.8)
+    s2 = bl.mate(n, l, "MULTIPLY", s1.outputs["Value"], 1.3)
     l.new(s2.outputs["Value"], b.inputs["Emission Strength"])
     b.inputs["Roughness"].default_value = 0.3
     b.inputs["Coat Weight"].default_value = 0.6
@@ -122,9 +122,9 @@ MAG = mat_magma("magma")
 ROCA = mat_roca("roca")
 ROCA_OSC = mat_roca("roca_osc", (0.11, 0.09, 0.075), 1.0)
 ROCA_F = mat_roca("roca_f", (0.09, 0.07, 0.055), 1.2)
-CRISTAL = bl.mat_simple("cristal", (0.6, 0.22, 0.02), rough=0.12, emis=(1.0, 0.38, 0.02), fuerza=0.55)
+CRISTAL = bl.mat_simple("cristal", (0.6, 0.22, 0.02), rough=0.12, emis=(1.0, 0.38, 0.02), fuerza=0.35)
 TUNEL = bl.mat_simple("tunel", (0.01, 0.008, 0.006), rough=0.9)
-OJO = bl.mat_simple("ojo", (0.7, 0.3, 0.01), rough=0.05, coat=1.0, emis=(1.0, 0.42, 0.0), fuerza=0.08)
+OJO = bl.mat_simple("ojo", (0.9, 0.45, 0.02), rough=0.05, coat=1.0, emis=(1.0, 0.5, 0.02), fuerza=0.4)
 ARTIC = bl.mat_simple("articulacion", (0.05, 0.035, 0.03), rough=0.35, coat=0.5)
 PLACA_C = mat_obsidiana("placa_caliente", grietas=2.0, escala=4.0, calor=0.35)
 LAVA = bl.mat_simple("lava", (1, 0.3, 0.02), emis=MAGMA, fuerza=2.5)
@@ -288,10 +288,10 @@ def cuerpo():
         z = CAB.z + 0.55 + 0.18 * math.sin(math.pi * k / 4)
         espina_curva(f"arista{k}", (x, CAB.y - 0.25, z), (0.7, -0.2, 0.7), 0.45, 0.1, OBS_P, J, 0.3, atras=(1, 0, 0), n=3)
     # racimo de ojos ámbar en la cara (dos grandes atrás, cuatro chicos hacia el hocico), con aro oscuro
-    for (dx, dz, r) in ((0.3, 0.1, 0.25), (-0.05, -0.12, 0.2), (-0.38, -0.22, 0.11), (-0.12, 0.25, 0.1),
-                        (0.15, -0.35, 0.09), (-0.6, -0.05, 0.08)):
+    for (dx, dz, r) in ((0.3, 0.08, 0.33), (-0.08, -0.15, 0.27), (-0.42, -0.25, 0.16), (-0.15, 0.27, 0.14),
+                        (0.2, -0.38, 0.13), (-0.66, -0.06, 0.12)):
         c = sup(CAB, tuple(v * PIEL for v in CAB_R), dx * 1.1, dz * 1.05) + Vector((0, 0.02, 0))     # medio hundido en su cuenca
-        bl.esfera("aro_ojo", tuple(c + Vector((0, 0.03, 0))), r * 1.5, ARTIC, J, esc=(1, 0.55, 1))
+        bl.esfera("aro_ojo", tuple(c + Vector((0, 0.04, 0))), r * 1.3, ARTIC, J, esc=(1, 0.3, 1))     # cuenca detrás del ojo
         bl.esfera("ojo", tuple(c + Vector((0, -0.02, 0))), r, OJO, J, esc=(1, 0.6, 1))
     # colmillos: cuatro quelíceros curvos con un diente, y dos palpos de tres tramos con garfio
     boca = CAB + Vector((-0.55, -0.45, -0.55))
@@ -382,7 +382,7 @@ def raptora(nombre, raiz, rodilla, punta, garfios, col):
 def brazos():
     P = col_pinzas
     # la de abajo baja hacia SERA: hoz larga con la punta curvada hacia arriba
-    raptora("rap_cerca", (-1.45, Y - 0.85, 1.75), (-1.0, Y - 1.25, 0.95), (-2.75, Y - 1.45, 0.55),
+    raptora("rap_cerca", (-1.45, Y - 0.85, 1.75), (-0.85, Y - 1.25, 1.05), (-2.35, Y - 1.45, 1.0),
             [(1, (-1, 0, 0.35), 1.05)], P)
     # la de arriba se abre a la izquierda y baja con dos garfios (como en el dibujo)
     raptora("rap_lejos", (-1.95, Y + 0.25, 2.85), (-2.95, Y + 0.15, 3.65), (-3.75, Y + 0.05, 2.35),

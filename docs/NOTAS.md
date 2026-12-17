@@ -375,3 +375,13 @@ cian de las hojas de Edwin.
   menos los naranjas de verdad (r > 1.8 b).
 - Matriarca v2: un café oscuro que en la Genesis redondea a R=G con poco azul se ve verde oliva; se baja el verde un
   nivel (función cafe() en matriarca_fija.py). Desenfocar 1.2 px el plano B lejano reduce los bloques del reductor.
+
+### Matriarca v3 (17 dic): alienígena, no langosta
+- Edwin rechazó las pinzas (palma + dos dedos): leen como crustáceo terrícola. Para bichos alienígenas usar patas
+  raptoras (hoz curva, dientes en fila) y patas finas de nudos gruesos.
+- Metabolas de blender con radio 1, rigidez 2 y umbral 0.3: la superficie queda al 68.4 % del tamaño del elipsoide.
+  `metabolas()` ahora escala el tamaño para que la piel quede al 88 % del radio dado (PIEL), y así escamas y
+  cristales colocados con ese radio quedan encajados.
+- Un aro de ojo más ancho y más adelantado que el ojo lo tapa: la cuenca va detrás (esc y 0.3).
+- El saco grande se veía en bloques con plano A 515: se pasó presupuesto de B a A (B 340, A 575). `reducir_rgb`
+  (promediar grupos) queda apagado: emborrona el saco.

@@ -134,7 +134,13 @@ def main():
     i_s = np.where(i_s > 0, i_s + 48, 0)
     i_j, _ = R.convertir(jefe, [PJ], 999, alfa=a_j | anillo, base=0.03)
     i_a = np.where(i_j > 0, i_j + 16, i_s).astype(np.uint8)
-    i_a, n_a = conv.reducir(i_a, pr, PRES_A)
+    if os.environ.get("REDUCIR_RGB", "0") == "1":
+        # agrupa los tiles por su imagen y los vuelve a tramar: sin escalones de tiles copiados (el saco grande)
+        rgb_a = np.where(a_j[..., None] | anillo[..., None], jefe, suelo)
+        pr_a = [PB, PJ, np.full((15, 3), 9.0), PS]
+        i_a, n_a = conv.reducir_rgb(i_a, rgb_a, pr_a, PRES_A, fuerza=0.06)
+    else:
+        i_a, n_a = conv.reducir(i_a, pr, PRES_A)
     # sprites de las pinzas: contorno solo hacia afuera, nunca hacia el cuerpo
     anillo_p = R.anillo(a_ps) & ~a_j
     pz[anillo_p] = 0
@@ -182,7 +188,7 @@ def main():
         s2 = np.where((i_a % 16 != 0)[..., None], conv.a_rgb(i_a, pr), s2)
         ip = np.roll(np.roll(i_p, dy, 0), dx, 1)
         s2 = np.where((ip % 16 != 0)[..., None], conv.a_rgb(ip, pr), s2)
-        hojas.append(conv.png(conv.ajustar(s2))[0:150, 20:220])
+        hojas.append(conv.png(conv.ajustar(s2))[30:180, 10:210])     # las dos hoces y sus hombros
     hoja = np.concatenate([np.concatenate(hojas[:3], 1), np.concatenate(hojas[3:], 1)], 0)
     Image.fromarray(hoja).resize((hoja.shape[1] * 2, hoja.shape[0] * 2), Image.NEAREST).save(out.replace(".png", "_armado.png"))
 
