@@ -23,21 +23,6 @@ X0 = int(os.environ.get("X0", "48"))           # columna del atrio (512 de ancho
 PRES_B, PRES_A, PRES_BRAZOS = 470, 400, 90
 
 
-def borde(rgb, alfa, direccion, color, grosor=2, fuerza=0.9):
-    """Luz de borde en 2D: ilumina la franja de la silueta que mira hacia `direccion` (dx, dy)."""
-    m = alfa > 0.5
-    dx, dy = direccion
-    salida = np.zeros(m.shape)
-    for k in range(1, grosor + 1):
-        sh = np.zeros_like(m)
-        ys, xs = slice(max(0, -dy * k), m.shape[0] - max(0, dy * k)), slice(max(0, -dx * k), m.shape[1] - max(0, dx * k))
-        yd, xd = slice(max(0, dy * k), m.shape[0] - max(0, -dy * k)), slice(max(0, dx * k), m.shape[1] - max(0, -dx * k))
-        sh[ys, xs] = m[yd, xd]                         # sh[y,x] = m[y+dy*k, x+dx*k]: el vecino hacia la luz
-        salida = np.maximum(salida, (m & ~sh) * (1.0 - (k - 1) / grosor))
-    l = R.lum(rgb)[..., None]
-    return np.clip(rgb + salida[..., None] * np.array(color) * fuerza * (0.5 + l), 0, 1)
-
-
 def main():
     dj = sys.argv[1] if len(sys.argv) > 1 else "/tmp/est4f"
     out = sys.argv[2] if len(sys.argv) > 2 else "/tmp/estr/genesis.png"
@@ -61,8 +46,8 @@ def main():
     cuerpo[rojo_c] = np.clip(crudo[rojo_c] * 1.2, 0, 1)
     brazos = preparar(nitidez(brazos, 0.8), exp=1.8, gamma=0.8)
     for img, al in ((cuerpo, a_c), (brazos, a_b)):
-        img[:] = borde(img, a_j, (-1, -1), (0.55, 0.8, 1.0), 2, 0.8)
-        img[:] = borde(img, a_j, (1, 0), (1.0, 0.45, 0.6), 1, 0.6)
+        img[:] = R.borde(img, a_j, (-1, -1), (0.55, 0.8, 1.0), 2, 0.8)
+        img[:] = R.borde(img, a_j, (1, 0), (1.0, 0.45, 0.6), 1, 0.6)
     # ---- paletas: fondo y piso comparten PAL0 y PAL3; el jefe usa PAL1 (la aprobada)
     pals_f = conv.paletas_conjuntas([(fondo, None), (piso, a_p)], n=2, k=15, comun=3, rampa=4)
     pals = [pals_f[0], PAL_JEFE, None, pals_f[1]]

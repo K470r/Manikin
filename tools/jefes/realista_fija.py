@@ -69,3 +69,18 @@ def tiles_distintos(idx, mascara=None):
         M = conv._tiles(mascara.astype(np.uint8)).reshape(len(T), -1).any(1)
         T = T[M]
     return len({conv._canon(t) for t in T if t.any()})
+
+
+def borde(rgb, alfa, direccion, color, grosor=2, fuerza=0.9):
+    """Luz de borde en 2D: ilumina la franja de la silueta que mira hacia `direccion` (dx, dy)."""
+    m = alfa > 0.5
+    dx, dy = direccion
+    salida = np.zeros(m.shape)
+    for k in range(1, grosor + 1):
+        sh = np.zeros_like(m)
+        ys, xs = slice(max(0, -dy * k), m.shape[0] - max(0, dy * k)), slice(max(0, -dx * k), m.shape[1] - max(0, dx * k))
+        yd, xd = slice(max(0, dy * k), m.shape[0] - max(0, -dy * k)), slice(max(0, dx * k), m.shape[1] - max(0, -dx * k))
+        sh[ys, xs] = m[yd, xd]                         # sh[y,x] = m[y+dy*k, x+dx*k]: el vecino hacia la luz
+        salida = np.maximum(salida, (m & ~sh) * (1.0 - (k - 1) / grosor))
+    l = lum(rgb)[..., None]
+    return np.clip(rgb + salida[..., None] * np.array(color) * fuerza * (0.5 + l), 0, 1)

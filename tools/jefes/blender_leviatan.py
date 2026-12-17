@@ -32,6 +32,7 @@ col_fondo = bl.coleccion("fondo")
 col_jefe = bl.coleccion("jefe")
 col_garras = bl.coleccion("garras")
 col_calle = bl.coleccion("calle")
+col_aire = bl.coleccion("aire")      # humo y bruma (volúmenes): en Cycles no se tapan con holdout, van aparte
 
 # ---------------------------------------------------------------- materiales
 OLIVA = bl.mat_oxido("oliva", (0.2, 0.21, 0.12), oxido=0.08, sucio=0.65, escala=0.8)   # v2: más claro, se separa del cielo
@@ -359,13 +360,13 @@ def fondo():
         ob = bpy.context.active_object
         ob.matrix_world = Matrix.LocRotScale(Vector((x, y, 40)), Euler((0, math.radians(rnd.uniform(-15, 15)), 0)), Vector((1, 1, 1)))
         for cc in ob.users_collection: cc.objects.unlink(ob)
-        F.objects.link(ob); ob.data.materials.append(hum)
+        col_aire.objects.link(ob); ob.data.materials.append(hum)
     # bruma del abismo, detrás del jefe
     bpy.ops.mesh.primitive_cube_add(size=1)
     ob = bpy.context.active_object
     ob.matrix_world = Matrix.LocRotScale(Vector((0, 62, 10)), Euler((0, 0, 0)), Vector((240, 60, 80)))
     for cc in ob.users_collection: cc.objects.unlink(ob)
-    F.objects.link(ob)
+    col_aire.objects.link(ob)
     bm = bpy.data.materials.new("bruma"); bm.use_nodes = True
     bn = bm.node_tree.nodes; bn.remove(bn["Principled BSDF"])
     bv = bn.new("ShaderNodeVolumePrincipled"); bv.inputs["Density"].default_value = float(os.environ.get("BRUMA", "0.012"))
@@ -406,8 +407,9 @@ for c_ in os.environ.get("OCULTAR", "").split(","):
     if c_: bpy.context.scene.view_layers[0].layer_collection.children[c_].exclude = True
 bl.render(os.path.join(OUT, "escena.png"))
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
-bl.capas(OUT, ["fondo", "jefe", "garras", "calle"],
-         [("fondo.png", ["fondo"], []),
+bl.capas(OUT, ["fondo", "jefe", "garras", "calle", "aire"],
+         [("fondo.png", ["fondo", "aire"], []),
           ("cuerpo.png", ["jefe", "calle"], ["fondo", "garras"]),
-          ("garras.png", ["garras"], ["fondo", "jefe", "calle"])])
+          ("garras.png", ["garras"], ["fondo", "jefe", "calle"]),
+          ("solo_jefe.png", ["jefe"], ["fondo", "garras", "calle"])])     # máscara del jefe dentro del plano A
 print("listo", OUT)

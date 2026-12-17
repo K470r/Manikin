@@ -146,8 +146,11 @@ def reducir(idx, pals, presupuesto, quietos=None, iters=8, seed=3):
     lut = np.zeros((16 * len(pals), 3))
     for p, pal in enumerate(pals): lut[p * 16 + 1:p * 16 + 1 + len(pal)] = pal
     X = _reducido(lut[rep])
+    hueco = (rep == 0)
+    if hueco.any():     # los huecos (transparentes) cuentan como rasgo propio: un tile con hueco no se junta con uno lleno
+        X = np.hstack([X, hueco.reshape(n, -1).astype(float) * 2.0])
     uso = np.bincount(inv, minlength=n).astype(float)
-    fijo = np.zeros(n, bool)
+    fijo = hueco.all((1, 2))     # el tile vacío no se toca
     if quietos is not None: fijo[inv[quietos.reshape(-1)]] = True
     k = presupuesto - fijo.sum()
     libres = np.where(~fijo)[0]
@@ -170,6 +173,9 @@ def reducir(idx, pals, presupuesto, quietos=None, iters=8, seed=3):
         mejor = m[d[m, j].argmin()]        # el tile real más cercano al centro del grupo
         destino[libres[m]] = libres[mejor]
     nuevo = rep[destino[inv]]
+    if hueco.any():     # donde el original era transparente, sigue siéndolo (el fondo se ve, no un tile ajeno)
+        nuevo = np.where(T == 0, 0, nuevo)
+        return _de_tiles(nuevo, h, w), len({_canon(t) for t in nuevo})
     return _de_tiles(nuevo, h, w), len(set(destino[inv]))
 
 
