@@ -61,5 +61,14 @@ La Esfera es lo que da el jefe, así que la pelea no la pide.
 
 ## Imagen fija
 
-Pendiente, después de que Edwin vea el Silo-Hidra: estilo realista aprobado, jefe separado del fondo por la luz de
-los sacos de esporas y el musgo (fuente de luz propia), fondo del plano B de la selva aprobada con niebla verde.
+Primera imagen fija (17 dic), con el concepto de Edwin como dirección de arte (sin copiarlo):
+
+- Escena 3D: `tools/jefes/blender_devorador.py /tmp/dev_r 48 2`. Bestia de metabolas fundidas (cuerpo, patas gruesas, cuello) con piel de escamas y placas, musgo, espinas de hueso y placas de corteza en el lomo, sacos de esporas en el flanco y el vientre, hongos, cabeza enorme con la boca abierta, colmillos, mandíbulas laterales de hueso y cuernos.
+- Conversión: `tools/jefes/devorador_fija.py /tmp/dev_r salida.png`.
+- Plano B: la selva aprobada mucho más oscura, con niebla verde que sube del suelo (el bosque mutado por el vapor del jefe), y los troncos retorcidos y lianas del render encima.
+- Plano A: el suelo del claro (lodo, escalones con musgo a la izquierda, raíces, espinas clavadas) en PAL3 y el cuerpo en PAL1 con contorno oscuro.
+- Sprites: la cabeza con las mandíbulas (PAL1), esporas que flotan y SERA (PAL2) al pie de los escalones.
+- Los sacos de esporas y los ojos se pasan a amarillo-verde encendido: son la luz propia del jefe y lo separan del bosque oscuro.
+- Tiles: plano B 300, plano A 588, cabeza 123, SERA 72, esporas 4 = 1087 de 1147.
+- Imagen: `docs/img/jefe_devorador.png`, `_detalle.png` y `jefe_devorador_vs_referencia.png`.
+- Diferencias con el concepto: la cola queda fuera de cuadro y las patas traseras se cortan a la derecha, porque SERA mide 72 px y la bestia tiene que caber en 320x224.

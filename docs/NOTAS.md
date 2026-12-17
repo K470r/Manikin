@@ -357,3 +357,9 @@ cian de las hojas de Edwin.
   el óxido es naranja (azul mucho menor que verde) y no entra. Mediana 3x3 fuera de las luces para que el blindaje haga
   placas limpias. Los grises oscuros con algo de rojo se redondean en la Genesis a granate puro (36,0,0): se dejan neutros.
   El ojo se busca cerca de su sitio en pantalla (OJO=fila,columna), porque la cúpula blanca también brilla.
+
+## Devorador de Esporas, imagen fija (17 dic)
+- Metabolas: con el umbral por defecto (0.6) las piezas no se funden y la bestia queda en bolas sueltas; con
+  `mb.threshold = 0.3` y elipsoides solapados a lo largo de cada hueso de la pata, el cuerpo sale de una pieza.
+- Las luces puntuales pegadas a los sacos emisivos los queman a blanco: van a más de un metro del cuerpo.
+- `devorador_fija.py` reconoce los sacos por el color (verde alto, azul bajo) y los pasa a amarillo-verde encendido.
