@@ -283,3 +283,14 @@ cian de las hojas de Edwin.
     distancia (cerca, medio, lejos) y bordes de banda con tramado bayer para que no se vea plano.
   - Planeta (escena 3): región de 192x184 copiada en 3 borrados verticales con doble banco (20 fps). Nave en el plano
     A movida por scroll, cápsulas como sprites, temblor con scroll vertical.
+
+## 2026-12-17 — Jefe gigante del centro comercial
+
+- Edwin pidió jefes enormes y súper fluidos, con escena de armado y partes que se pierden al dispararles. Regla en
+  DISENO.md ("Jefes"); propuesta en docs/jefes/estrella.md.
+- tools/jefes/sdf.py: trazador de campos de distancia con numpy (luz principal, contorno, luces de punto, sombra
+  suave, oclusión). estrella_partes.py arma las piezas; estrella.py hace la muestra (SS=1 para probar rápido).
+- La primera versión del cuerpo con máscaras 2.5D se veía tosca; se rehízo en 3D. La luz magenta del núcleo teñía
+  todo el torso: radio bajado a 26.
+- Medido: cuerpo entero 402 tiles distintos, fondo 297. Los recortes de los brazos por ángulo (36 tiles) son una
+  estimación, falta medirlos.

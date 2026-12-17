@@ -20,8 +20,8 @@ y 42 pantallas; el mapa general estimaba 32 y crece por los recovecos. El diagra
 7. **Juguetes y deportes (8):** al fondo hay una persiana a media altura que se pasa con la Barrida. Es el primer
    acertijo: la persiana baja y sube y hay que deslizarse a tiempo.
 8. **Antesala (9):** recarga y guardado.
-9. **Vitrina principal (10), jefe:** el maniquí estrella, poseído por un invasor, pelea con piezas de las otras
-   vitrinas. Al caer, su núcleo **devuelve la luz al centro comercial**: se abren todas las puertas blancas del
+9. **Vitrina principal (10), jefe:** el maniquí estrella, poseído por un invasor, se arma en gigante con las
+   vitrinas, el letrero y las escaleras eléctricas ([jefes/estrella.md](../jefes/estrella.md)). Al caer, su núcleo **devuelve la luz al centro comercial**: se abren todas las puertas blancas del
    diagrama y la zona cambia (luces, escaleras eléctricas que vuelven a moverse).
 10. **Oficina de seguridad (13):** en la terminal SERA capta la transmisión militar que la manda a la ciudad. La
     terminal abre la persiana del estacionamiento.

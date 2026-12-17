@@ -344,8 +344,18 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
 - **Asistentes infectados:** robots domésticos tomados por la red alienígena (atacan con
   aspiradoras, brazos de cocina...).
 - **Esporas de hielo/fuego** según la zona.
-- **Jefe de la zona 1:** el maniquí "estrella" de la vitrina principal, poseído por un
-  invasor, que pelea con piezas de las otras vitrinas.
+- **Jefe de la zona 1:** La Estrella del Escaparate, el maniquí "estrella" de la vitrina principal,
+  poseído por un invasor, que se arma en gigante con las vitrinas, el letrero y dos escaleras eléctricas.
+  Detalle y muestra en [jefes/estrella.md](jefes/estrella.md) [propuesta].
+
+## Jefes (regla de Edwin, 17 dic)
+
+- **Todos los jefes son enormes y fluidos:** ocupan buena parte de la pantalla y se mueven a 60 cuadros por
+  segundo. Cuerpo grande en el plano B (se mueve con scroll y se inclina con scroll por línea), partes articuladas
+  como sprites precalculados en muchos ángulos, efectos con paleta.
+- **Se arman antes de pelear:** una escena corta muestra cómo el invasor posee lo que hay en la sala y arma al jefe.
+- **Pierden partes al recibir disparos:** cada parte rota se suelta y cae, y el jefe cambia sus ataques, hasta que
+  queda expuesto el núcleo.
 
 ## Plan técnico
 

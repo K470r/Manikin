@@ -15,13 +15,17 @@ HOMBROS = [(56.0, 118.0), (168.0, 118.0)]
 def m_crema(p, n):
     a = np.broadcast_to(np.array([0.84, 0.79, 0.70]), p.shape).copy()
     r = np.linalg.norm(p - NUC, axis=1)
-    v = np.abs(ruido.fbm(p[:, 0] / 13 + 3, p[:, 1] / 13 + p[:, 2] / 30, 4, 5) - 0.5) < 0.022
-    v &= r < 78 * (0.6 + 0.4 * ruido.fbm(p[:, 0] / 30, p[:, 1] / 30, 2, 8))
-    grieta = (np.abs(ruido.fbm(p[:, 0] / 9, p[:, 1] / 9, 3, 11) - 0.5) < 0.012) & (r < 60)
-    a[v] = [0.30, 0.04, 0.26]
-    a[grieta] = [0.18, 0.12, 0.12]
+    # venas: crestas de ruido de baja frecuencia que nacen del núcleo y se adelgazan
+    alc = 70 * (0.65 + 0.35 * ruido.fbm(p[:, 0] / 40, p[:, 1] / 40, 2, 8))
+    ancho = 0.05 * np.clip(1 - r / alc, 0, 1) ** 0.7
+    c = np.abs(ruido.fbm(p[:, 0] / 22 + 3, p[:, 1] / 22 + p[:, 2] / 40, 2, 5) - 0.5)
+    v = (c < ancho) & (r < alc)
+    k = np.clip(1 - c / np.maximum(ancho, 1e-6), 0, 1)
+    a[v] = (a[v] * (1 - k[v, None]) + np.array([0.28, 0.03, 0.25]) * k[v, None])
     e = np.zeros(p.shape)
-    e[v] = (np.array([0.55, 0.05, 0.45]) * np.clip(1 - r[v] / 80, 0, 1)[:, None])
+    e[v] = np.array([0.6, 0.06, 0.5]) * (k[v] * np.clip(1 - r[v] / alc[v], 0, 1))[:, None]
+    # desgaste suave del plástico
+    a *= (0.93 + 0.07 * ruido.fbm(p[:, 0] / 8, p[:, 1] / 8, 3, 2))[:, None]
     return a, 0.55, 45, e
 
 
@@ -79,20 +83,19 @@ def montón():
 
 
 def torso():
+    # busto de maniquí: pecho ancho, cintura fina, cadera; forma de V
     cuerpo = S.union_suave([
-        S.elipsoide((112, 104, 0), (54, 38, 30)),
-        S.elipsoide((112, 74, 0), (34, 26, 23)),
-        S.elipsoide((112, 54, 0), (40, 16, 24)),
-    ], 12)
-    # costuras de placas: surcos verticales y uno a la altura del pecho
-    surcos = S.union_suave([S.caja((112, 100, 30), (0.7, 60, 40)), S.caja((112, 86, 30), (70, 0.7, 40)),
-                            S.caja((84, 110, 30), (0.6, 30, 40)), S.caja((140, 110, 30), (0.6, 30, 40))], 0.1)
-    cuerpo = S.resta(cuerpo, S.interseccion(surcos, S.esfera((112, 100, 0), 200)))
+        S.elipsoide((112, 112, 0), (60, 30, 28)),
+        S.elipsoide((92, 108, 12), (24, 18, 16)), S.elipsoide((132, 108, 12), (24, 18, 16)),   # pectorales
+        S.elipsoide((112, 84, 0), (36, 24, 22)),
+        S.elipsoide((112, 46, 0), (44, 16, 25)),
+    ], 14)
+    surco = S.caja((112, 63, 0), (80, 1.0, 60))                 # costura de la cintura
+    cuerpo = S.resta(cuerpo, surco)
     cuerpo = S.resta(cuerpo, S.esfera(tuple(NUC), 15))
     negro = S.union_suave([
-        S.elipsoide((112, 62, 0), (36, 8, 24)),                       # cintura
         S.esfera((HOMBROS[0][0], HOMBROS[0][1], 0), 16), S.esfera((HOMBROS[1][0], HOMBROS[1][1], 0), 16),
-        S.capsula((112, 134, 0), (114, 146, 0), 9),                   # cuello
+        S.capsula((112, 134, 0), (114, 148, 0), 10),                  # cuello
         S.toro(tuple(NUC), 14, 3.2, S.rot(math.pi / 2, 0, 0)),        # anillo del núcleo
     ], 2)
     return [S.Parte("torso", cuerpo, m_crema), S.Parte("uniones", negro, m_negro),
@@ -105,12 +108,16 @@ def cabeza():
 
 
 def alas():
+    """Esquirlas de vitrina que flotan detrás de los hombros (plano B, lado de atrás)."""
     fs = []
-    for (sx, sy, d) in ((40, 140, -1), (184, 140, 1)):
+    for (sx, sy, d) in ((44, 134, -1), (180, 134, 1)):
         for k in range(3):
-            az = d * (0.45 + k * 0.28)
-            c = (sx + d * (8 + k * 9), sy - 6 + k * 10, -26 - k * 4)
-            fs.append(S.caja(c, (3, 26 - k * 4, 1.2), 0.3, S.rot(0.2 * k, 0.1 * d, az)))
+            az = d * (0.35 + k * 0.42)
+            c = (sx + d * (14 + k * 12), sy + 4 + k * 6, -30 - k * 3)
+            R = S.rot(0.15 * k, 0.25 * d, az)
+            hoja = S.caja(c, (7 - k, 24 - k * 4, 1.2), 0.3, R)
+            corte = S.caja((c[0], c[1] + 20, c[2]), (20, 6, 5), 0, S.rot(0, 0, az + d * 0.7))   # punta en diagonal
+            fs.append(S.resta(hoja, corte))
     return [S.Parte("alas", S.union_suave(fs, 0.5), m_vidrio)]
 
 
@@ -130,14 +137,14 @@ def grupo(nombre):
     return {"montón": montón, "torso": torso, "cabeza": cabeza, "alas": alas, "corona": corona}[nombre]()
 
 
-PUNTUALES = [(tuple(NUC + np.array([0, 0, 25])), (1.0, 0.15, 0.7), 46), ((114, 190, 30), (0.5, 0.12, 0.35), 40)]
+PUNTUALES = [(tuple(NUC + np.array([0, 0, 22])), (0.75, 0.1, 0.55), 26), ((114, 186, 24), (0.35, 0.08, 0.26), 26)]
 
 
 def render_grupos(nombres, ss=2):
     partes = []
     for g in nombres: partes += grupo(g)
     rgb, al, pid = S.render(partes, BW, BH, ss=ss, puntuales=PUNTUALES)
-    return rgb, al
+    return rgb, al, pid, [p.nombre for p in partes]
 
 
 # ---------------------------------------------------------------- brazos
