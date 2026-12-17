@@ -45,6 +45,8 @@ class Androide:
         self.M_CROMO = bl.mat_simple(nombre + "_cromo", (0.55, 0.55, 0.57), rough=0.25, metal=1.0)
         self.M_TELA = bl.mat_tela(nombre + "_tela", tela, sucio=0.7, rotos=0.5, escala=e * 0.6) if gabardina else None
         self.musc_col = musculo
+        self.trozos = 1 if estilo == "maniqui" else 2
+        self.rasgos = 0.25 if estilo == "maniqui" else 0.4   # cuánto se marcan cejas, nariz y mentón
         self.objs = []
         p = {"cabeza": (-10, 0, 0),
              "hombro_I": (0.28, 0.02, -1), "codo_I": (0.18, -0.3, -1),
@@ -73,8 +75,23 @@ class Androide:
         vs, cs = bl.lofteo(sec, n=16)
         return self._r(bl.malla(nombre, vs, cs, self.M_MUSC, col, subdiv=1))
 
+    def haz(self, nombre, a, b, r0, r1, col, n=7, bulto=0.22, giro=0.6):
+        """Músculo de cables: un alma oscura y n cables que la rodean con una torsión leve y se hinchan al medio."""
+        a, b = Vector(a), Vector(b); d = b - a
+        ex, ey = _frente(d)
+        self._r(bl.tubo(nombre + "_alma", a, b, (r0 + r1) * 0.32, self.M_UNION, col, lados=10))
+        rr = (r0 + r1) / 2
+        for k in range(n):
+            a0 = 2 * math.pi * k / n
+            pts = []
+            for t in (0.0, 0.2, 0.5, 0.8, 1.0):
+                r = (r0 + (r1 - r0) * t) * (0.62 + bulto * math.sin(math.pi * t))
+                ang = a0 + giro * t
+                pts.append(tuple(a + d * t + (ex * math.cos(ang) + ey * math.sin(ang)) * r))
+            self._r(bl.cable(nombre + "_c%d" % k, pts, rr * (0.26 + 0.06 * (k % 3)), self.M_MUSC, col, lados=8))
+
     def placa(self, nombre, a, b, r0, r1, col, t0=0.08, t1=0.9, abre=1.35, centro=math.pi / 2, gros=0.012,
-              forma=None, cerrada=False):
+              forma=None, cerrada=False, trozos=None):
         """Placa sobre el segmento a-b: arco de +-abre radianes alrededor del frente (centro pi/2 = cámara)."""
         if nombre in self.sin: return None
         a, b = Vector(a), Vector(b); d = b - a
@@ -88,8 +105,20 @@ class Androide:
         if cerrada or self.estilo == "maniqui":
             vs, cs = bl.lofteo(sec, n=24)
             return self._r(bl.malla(nombre, vs, cs, self.M_PLACA, col, subdiv=2))
-        vs, cs = bl.cascara(sec, centro - abre, centro + abre, n=18)
-        return self._r(bl.malla(nombre, vs, cs, self.M_PLACA, col, subdiv=2, grosor=gros))
+        trozos = trozos or self.trozos
+        hueco = 0.022
+        largo = (t1 - t0 - hueco * (trozos - 1)) / trozos
+        ult = None
+        for k in range(trozos):
+            u0 = t0 + k * (largo + hueco); u1 = u0 + largo
+            sec = []
+            for t in np.linspace(u0, u1, 5):
+                r = (r0 + (r1 - r0) * t) * (1.0 + 0.05 * k)
+                if forma: r *= forma(t)
+                sec.append((tuple(a + d * t), tuple(ex), tuple(ey), r, r * 0.92, 3.0, None))
+            vs, cs = bl.cascara(sec, centro - abre, centro + abre, n=18)
+            ult = self._r(bl.malla(nombre + "_%d" % k, vs, cs, self.M_PLACA, col, subdiv=1, grosor=gros, bisel=gros * 0.4))
+        return ult
 
     def articulacion(self, nombre, c, d, r, col):
         """Unión mecánica: rótula oscura con un tambor de eje lateral (rodilla o codo)."""
@@ -146,7 +175,8 @@ class Androide:
         banda("pelvis", 0.86, 0.99, 1.15, inflar=1.08)
         # pieza de la entrepierna
         if "pelvis" not in self.sin:
-            self._r(bl.esfera(self.n + "_entrepierna", (0, -0.06, 0.86), 0.085, self.M_PLACA, c, esc=(0.95, 0.7, 1.15)))
+            self._r(bl.caja(self.n + "_bastidor", (0, 0.0, 0.88), (0.2, 0.15, 0.07), self.M_UNION, c, bisel=0.01))
+            self._r(bl.caja(self.n + "_entrepierna", (0, -0.075, 0.86), (0.09, 0.03, 0.1), self.M_PLACA, c, bisel=0.008))
         # cuello: cables y anillos
         for k in range(6):
             a = 2 * math.pi * k / 6
@@ -177,7 +207,7 @@ class Androide:
             d -= 0.035 * (g(-0.33, 0.16, 0.2, 0.12) + g(0.33, 0.16, 0.2, 0.12)) * fr ** 2
             d += 0.04 * g(0, -0.78, 0.3, 0.14) * fr ** 2
             n = Vector((X, Y, Z)).normalized()
-            v.co = Vector((X, Y, Z)) + n * d * 0.25
+            v.co = Vector((X, Y, Z)) + n * d * self.rasgos
         rx, ry, rz = self.pose["cabeza"]
         ob.matrix_world = Matrix.LocRotScale(Vector((0, -0.005, 1.66)), Euler((math.radians(rx), math.radians(ry), math.radians(rz))), Vector((1, 1, 1)))
         for cc in ob.users_collection: cc.objects.unlink(ob)
@@ -209,21 +239,21 @@ class Androide:
         else:
             self._r(bl.esfera(self.n + "_hombroB" + lado, h, 0.055, self.M_UNION, col))
             if "hombrera_" + lado not in self.sin:
-                cen = h + Vector((0.025 * s, 0, 0.03))
-                self._r(bl.esfera(self.n + "_hombrera" + lado, cen, 0.085, self.M_PLACA, col, esc=(1.1, 1.0, 0.9)))
-                self._r(bl.tubo(self.n + "_toma" + lado, cen + Vector((0.05 * s, -0.045, 0)), cen + Vector((0.07 * s, -0.062, 0)),
-                                0.028, self.M_UNION, col))
-                self._r(bl.tubo(self.n + "_tomac" + lado, cen + Vector((0.068 * s, -0.06, 0)), cen + Vector((0.075 * s, -0.066, 0)),
-                                0.018, self.M_CROMO, col))
+                cen = h + Vector((0.03 * s, 0, 0.035))
+                for k, (dz, rr, esc) in enumerate(((0.0, 0.095, (1.15, 1.05, 0.82)), (-0.065, 0.088, (1.12, 1.02, 0.5)))):
+                    self._r(bl.esfera(self.n + "_hombrera%s%d" % (lado, k), cen + Vector((0.012 * s * k, 0, dz)), rr,
+                                      self.M_PLACA, col, esc=esc, rot=(0, math.radians(-14 * s), 0)))
+                self._r(bl.esfera(self.n + "_hombroM" + lado, cen + Vector((0.02 * s, 0, -0.03)), 0.07, self.M_UNION, col,
+                                  esc=(1.0, 0.95, 1.0)))
         if self.estilo != "maniqui":
-            self.musculo(self.n + "_bm" + lado, h, codo, 0.048, 0.04, col)
-            self.musculo(self.n + "_am" + lado, codo, mun, 0.04, 0.03, col, bulto=0.25)
-        self.placa("brazo_" + lado, h, codo, 0.056, 0.047, col, t0=0.12, t1=0.86, abre=1.5)
+            self.haz(self.n + "_bm" + lado, h, codo, 0.052, 0.042, col)
+            self.haz(self.n + "_am" + lado, codo, mun, 0.044, 0.03, col, bulto=0.3)
+        self.placa("brazo_" + lado, h, codo, 0.056, 0.047, col, t0=0.12, t1=0.86, abre=0.95)
         self.articulacion(self.n + "_codo" + lado, codo, d1, 0.038, col)
         if "canon_" + lado in self.extras:
             self.canon(lado, codo, mun, col)
         else:
-            self.placa("antebrazo_" + lado, codo, mun, 0.048, 0.037, col, t0=0.12, t1=0.92, abre=1.6,
+            self.placa("antebrazo_" + lado, codo, mun, 0.048, 0.037, col, t0=0.12, t1=0.92, abre=0.95,
                        forma=lambda t: 1 + 0.15 * math.sin(math.pi * t))
             self.mano(lado, mun, d2, col)
 
@@ -278,16 +308,16 @@ class Androide:
         rod = cad + d1 * 0.43
         tob = rod + d2 * 0.41
         if self.estilo != "maniqui":
-            self.musculo(self.n + "_mm" + lado, cad, rod, 0.075, 0.055, c, bulto=0.15)
-            self.musculo(self.n + "_pm" + lado, rod, tob, 0.055, 0.035, c, bulto=0.3)
+            self.haz(self.n + "_mm" + lado, cad, rod, 0.08, 0.058, c, n=9, bulto=0.2)
+            self.haz(self.n + "_pm" + lado, rod, tob, 0.06, 0.036, c, n=8, bulto=0.32)
         else:
             self._r(bl.esfera(self.n + "_cad" + lado, cad, 0.07, self.M_UNION, c))
-        self.placa("muslo_" + lado, cad, rod, 0.09, 0.066, c, t0=0.06, t1=0.86, abre=1.6)
+        self.placa("muslo_" + lado, cad, rod, 0.09, 0.066, c, t0=0.06, t1=0.86, abre=1.0)
         self.articulacion(self.n + "_rod" + lado, rod, d1, 0.05, c)
         if self.estilo != "maniqui" and "rodillera_" + lado not in self.sin:
             ex, ey = _frente(d1)
             self._r(bl.esfera(self.n + "_rodillera", rod + ey * 0.04 + d2 * 0.01, 0.045, self.M_PLACA, c, esc=(1.0, 0.6, 1.15)))
-        self.placa("canilla_" + lado, rod, tob, 0.064, 0.045, c, t0=0.1, t1=0.95, abre=1.4,
+        self.placa("canilla_" + lado, rod, tob, 0.064, 0.045, c, t0=0.1, t1=0.95, abre=0.95,
                    forma=lambda t: 1 + 0.1 * math.sin(math.pi * t * 0.8))
         self.articulacion(self.n + "_tob" + lado, tob, d2, 0.034, c)
         # pie: bota con puntera

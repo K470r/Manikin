@@ -124,7 +124,18 @@ def mat_placa(nombre, color=(0.78, 0.77, 0.74), desgaste=0.5, sucio=0.5, tinte_s
     l.new(co, pv.inputs["Vector"])
     pan = rampa(n, (1, 1, 1), (0, 0, 0), 0.0, 0.012)
     l.new(pv.outputs["Distance"], pan.inputs["Fac"])
-    base0 = mezcla(n, l, color, tinte_sucio, k.outputs["Value"])
+    base_c = mezcla(n, l, color, tinte_sucio, k.outputs["Value"])
+    # mugre fina por toda la placa y chorreado vertical (agua sucia que bajó por la carcasa)
+    rg = ruido(n, 9.0, 8, co, l, 0.3)
+    mug = rampa(n, tuple(1 - 0.55 * sucio for _ in range(3)), (1, 1, 1), 0.3, 0.7)
+    l.new(rg.outputs["Fac"], mug.inputs["Fac"])
+    mch = n.new("ShaderNodeMapping"); mch.inputs["Scale"].default_value = (22 / escala, 22 / escala, 1.2 / escala)
+    l.new(tc.outputs["Object"], mch.inputs["Vector"])
+    rc = ruido(n, 2.0, 3, mch.outputs["Vector"], l)
+    cho = rampa(n, (1, 1, 1), tuple(1 - 0.35 * sucio for _ in range(3)), 0.55, 0.75)
+    l.new(rc.outputs["Fac"], cho.inputs["Fac"])
+    m1 = mezcla(n, l, base_c.outputs["Result"], mug.outputs["Color"], 1.0, modo="MULTIPLY")
+    base0 = mezcla(n, l, m1.outputs["Result"], cho.outputs["Color"], 1.0, modo="MULTIPLY")
     base = mezcla(n, l, base0.outputs["Result"], (0.05, 0.05, 0.05), mate(n, l, "MULTIPLY", pan.outputs["Color"], 0.85 * paneles).outputs["Value"])
     con_ray = mezcla(n, l, base.outputs["Result"], (0.35, 0.34, 0.33), mate(n, l, "MULTIPLY", ray.outputs["Color"], 0.5 * desgaste).outputs["Value"])
     con_pel = mezcla(n, l, con_ray.outputs["Result"], (0.10, 0.10, 0.11), pel.outputs["Color"])
@@ -195,7 +206,14 @@ def malla(nombre, verts, caras, mat, col, subdiv=2, suave=True, grosor=0.0, bise
     if suave:
         for p in me.polygons: p.use_smooth = True
     if grosor:
-        md = ob.modifiers.new("grosor", "SOLIDIFY"); md.thickness = grosor; md.offset = 1.0
+        # cáscara dura: primero se suaviza la forma y después se le da grosor, así el canto queda recto y nítido
+        # (al revés el canto se redondea y la placa parece un almohadón)
+        if subdiv:
+            md = ob.modifiers.new("sub", "SUBSURF"); md.levels = subdiv + 1; md.render_levels = subdiv + 1
+        md = ob.modifiers.new("grosor", "SOLIDIFY"); md.thickness = grosor; md.offset = 1.0; md.use_even_offset = True
+        md = ob.modifiers.new("bisel", "BEVEL"); md.width = bisel or grosor * 0.3; md.segments = 2
+        md.limit_method = "ANGLE"
+        return ob
     if bisel:
         md = ob.modifiers.new("bisel", "BEVEL"); md.width = bisel; md.segments = 2
     if subdiv:
