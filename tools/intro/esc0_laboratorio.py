@@ -186,7 +186,8 @@ bl.luz("contra", "AREA", (0.0, 9.5, 2.6), comun.mirar((0.0, 9.5, 2.6), (0.0, 3.0
 CAM = Vector((0.05, 1.2, 1.6))
 bl.camara(tuple(CAM), comun.mirar(CAM, (0.1, NUCLEO.y, 1.3)), lente=29)
 bl.actualizar()
-bl.render(os.path.join(OUT, "render.png"))
+if "--post" not in sys.argv:
+    bl.render(os.path.join(OUT, "render.png"))
 
 rgba = comun.leer_png(os.path.join(OUT, "render.png"))
 lin = comun.a_lineal(rgba[..., :3])
@@ -194,7 +195,7 @@ lin = comun.halo(lin, umbral=0.6, radios=(1 * ESC, 4 * ESC, 12 * ESC), fuerza=0.
 img = comun.a_srgb(lin)
 gris = img.mean(-1, keepdims=True)
 img = np.clip(gris + (img - gris) * 1.35, 0, 1)            # más color
-img = np.clip((img - 0.03) / 0.97, 0, 1) ** 1.1             # negros más profundos
+img = np.clip((img - 0.02) / 0.98, 0, 1) ** 0.85            # medios más claros: la Genesis los oscurece al tramar
 img = comun.vineta(img, 0.35)
 from PIL import Image
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "post.png"))
