@@ -76,7 +76,7 @@ class Persona:
         self.cabeza_giro = (0.0, 0.0)      # (inclinación hacia atrás, giro a la izquierda) en radianes
         self.zancada = 0.0
         self.risa = 1.0
-        self.cab_esc = 1.2      # cabeza un poco grande: a 8 píxeles la cara se lee mejor
+        self.cab_esc = 1.06      # cabeza un poco grande: a 8 píxeles la cara se lee mejor
 
     def pose(self, brazo_d=None, brazo_i=None, cabeza=None, zancada=None, risa=None):
         if brazo_d: self.brazo[-1] = brazo_d

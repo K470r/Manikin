@@ -33,13 +33,13 @@ mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0, 0, 0, 1)
 col = bl.coleccion("escena")
 
 piso = mat_piso()
-metal = nave.mat_casco("metal", base=(0.16, 0.18, 0.21), escala=2.0)
+metal = bl.mat_simple("metal", (0.2, 0.22, 0.25), rough=0.28, metal=0.9)
 frente = mat_frente()
 techo = bl.mat_simple("techo", (0.06, 0.065, 0.07), rough=0.7)
 goma = bl.mat_simple("goma", (0.012, 0.012, 0.014), rough=0.35, coat=0.3)
 vidrio = bl.mat_simple("vidrio", (0.8, 0.9, 1.0), rough=0.02, trans=1.0, ior=1.5)
 luz_nucleo = nave.mat_luz("nucleo", AZUL, 40.0)
-panel = nave.mat_luz("panel", (0.85, 0.92, 1.0), 6.0)
+panel = nave.mat_luz("panel", (0.85, 0.92, 1.0), 2.5)
 pasillo = nave.mat_luz("pasillo", (1.0, 0.75, 0.45), 2.5)
 
 
@@ -123,7 +123,7 @@ for k, (x, y, g) in enumerate([(-3.2, 5.0, 0.5), (-3.3, 8.3, 0.9), (3.3, 8.6, -0
 for i in range(4):
     for s in (-1, 1):
         bl.caja(f"panel{i}{s}", (s * 2.0, 1.5 + i * 2.8, 3.55), (1.2, 0.6, 0.04), panel, col)
-        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 180.0, (1.0, 0.93, 0.85), tam=1.0)
+        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 45.0, (1.0, 0.93, 0.85), tam=1.0)
 for i in range(8):
     bl.caja(f"viga{i}", (0, 0.2 + i * 1.6, 3.4), (12, 0.18, 0.35), metal, col)
 # la máquina: tarima, base, columna, esfera de vidrio y anillos (como en la sala de servidores)
@@ -142,7 +142,7 @@ for k in range(6):
     pts = [(x0 * 3, NUCLEO.y + 5, 0.05), (x0 * 1.6, NUCLEO.y + 2.6, 0.08), (NUCLEO.x + x0 * 0.5, NUCLEO.y + 1.3, 0.3),
            (NUCLEO.x + x0 * 0.2, NUCLEO.y + 0.5, 0.6)]
     bl.cable(f"cable{k}", pts, 0.04 + 0.015 * (k % 3), goma, col)
-bl.luz("nucleo_luz", "POINT", tuple(NUCLEO), (0, 0, 0), 1500.0, AZUL, tam=0.1, reflejos=True)
+bl.luz("nucleo_luz", "POINT", tuple(NUCLEO), (0, 0, 0), 3200.0, AZUL, tam=0.1, reflejos=True)
 
 # la gente
 gente = []
@@ -175,10 +175,14 @@ bpy.ops.mesh.primitive_cube_add(size=1); v = bpy.context.active_object
 v.scale = (9, 13, 3.55); v.location = (0, 6, 1.79)
 mv = bpy.data.materials.new("neblina"); mv.use_nodes = True
 nn = mv.node_tree.nodes; nn.remove(nn["Principled BSDF"])
-vol = nn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.006
+vol = nn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.012
 mv.node_tree.links.new(vol.outputs[0], nn["Material Output"].inputs["Volume"])
 v.data.materials.append(mv)
 
+# luz de relleno cálida y baja desde la izquierda (las pantallas de los escritorios), para dar volumen a las caras
+bl.luz("relleno", "AREA", (-3.2, 2.2, 1.4), comun.mirar((-3.2, 2.2, 1.4), (0.0, 6.0, 1.4)), 160.0, (1.0, 0.78, 0.55), tam=1.2)
+# contraluz azul del núcleo hacia la cámara: recorta a la gente
+bl.luz("contra", "AREA", (0.0, 9.5, 2.6), comun.mirar((0.0, 9.5, 2.6), (0.0, 3.0, 1.2)), 260.0, AZUL, tam=2.0)
 CAM = Vector((0.05, 1.2, 1.6))
 bl.camara(tuple(CAM), comun.mirar(CAM, (0.1, NUCLEO.y, 1.3)), lente=29)
 bl.actualizar()
