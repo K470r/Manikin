@@ -354,6 +354,9 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
   segundo. Cuerpo grande en el plano B (se mueve con scroll y se inclina con scroll por línea), partes articuladas
   como sprites precalculados en muchos ángulos, efectos con paleta.
 - **Se arman antes de pelear:** una escena corta muestra cómo el invasor posee lo que hay en la sala y arma al jefe.
+- **Primero una imagen fija (regla de Edwin, 17 dic):** todo enemigo, de cualquier tipo y jefes incluidos, se
+  muestra primero como imagen fija con el detalle y el sombreado finales, tal como quedará en la Genesis. Solo se
+  anima cuando Edwin aprueba el aspecto.
 - **Pierden partes al recibir disparos:** cada parte rota se suelta y cae, y el jefe cambia sus ataques, hasta que
   queda expuesto el núcleo.
 
