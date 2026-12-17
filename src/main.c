@@ -43,9 +43,10 @@ static const SalaGfx sala_gfx[SALAS_N] = {
     [SALA_Z1] = VITRINA_GFX(1), [SALA_Z2] = VITRINA_GFX(2), [SALA_Z3] = VITRINA_GFX(3), [SALA_Z4] = VITRINA_GFX(4),
     [SALA_Z5] = VITRINA_GFX(5), [SALA_Z6] = VITRINA_GFX(6), [SALA_Z7] = VITRINA_GFX(7), [SALA_Z8] = VITRINA_GFX(8),
     [SALA_Z9] = VITRINA_GFX(9),
+    [SALA_ATRIO]    = { &ts_real_z11, &map_real_z11, NULL, 0, NULL, NULL, 11 },   /* atrio colapsado */
 };
 static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDOS", "Z1 COMERCIAL", "Z2 CIUDAD",
-    "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE" };
+    "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE", "ATRIO" };
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -173,6 +174,8 @@ static const Lugar lugares[SALAS_N][4] = {
     [SALA_Z1] = VITRINA_LUGARES(1), [SALA_Z2] = VITRINA_LUGARES(2), [SALA_Z3] = VITRINA_LUGARES(3),
     [SALA_Z4] = VITRINA_LUGARES(4), [SALA_Z5] = VITRINA_LUGARES(5), [SALA_Z6] = VITRINA_LUGARES(6),
     [SALA_Z7] = VITRINA_LUGARES(7), [SALA_Z8] = VITRINA_LUGARES(8), [SALA_Z9] = VITRINA_LUGARES(9),
+    [SALA_ATRIO] = { { "SOTANO", ATRIO_INICIO_X, ATRIO_INICIO_Y }, { "PLANTA BAJA", 48, 448 },
+                     { "PRIMER PISO", 296, 256 }, { "ARRIBA", 48, 96 } },
 };
 static u8 lugar;
 static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,

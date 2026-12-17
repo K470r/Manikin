@@ -25,7 +25,7 @@ typedef struct {
 
 /* Z1..Z9: vitrinas de las zonas realistas (la sala de muestra de cada zona, para recorrerla con SERA) */
 enum { SALA_RECARGA = 0, SALA_PRUEBA, SALA_LIQUIDOS, SALA_Z1, SALA_Z2, SALA_Z3, SALA_Z4, SALA_Z5, SALA_Z6,
-       SALA_Z7, SALA_Z8, SALA_Z9, SALAS_N };
+       SALA_Z7, SALA_Z8, SALA_Z9, SALA_ATRIO, SALAS_N };
 extern const Sala salas[SALAS_N];
 
 static inline int sala_solida(const Sala *s, int32_t px, int32_t py)

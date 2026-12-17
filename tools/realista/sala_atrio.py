@@ -128,6 +128,7 @@ AMB = (0.025, 0.027, 0.04)
 LUNA = (0.62, 0.72, 1.0)
 CALIDA = (1.2, 0.9, 0.62)
 SODIO = (1.3, 0.62, 0.18)
+TUBO = (0.75, 0.88, 1.0)        # fluorescente frío del sótano
 ZF = -70                    # muro del fondo de cada piso
 # pisos: (y del piso, y del techo) en el mundo (y hacia arriba) y el hueco del atrio en el muro del fondo
 PISOS = [(576, 656), (416, 560), (224, 400), (32, 208)]
@@ -149,7 +150,7 @@ def rayas(a=(0.75, 0.6, 0.08), b=(0.06, 0.06, 0.06), ancho=6, seed=40):
     return T.Material(color, brillo=0.2)
 
 
-def tienda(objs, x0, x1, y0, y1, rng, letrero, interior, roto=0.5):
+def tienda(objs, x0, x1, y0, y1, rng, letrero, interior, roto=0.75):
     """Frente de tienda en el muro del fondo: paneles, letrero arriba y la vitrina con su interior."""
     pared = M.yeso((0.34, 0.32, 0.31), 0.35, seed=int(rng.integers(1000)))
     marco = M.metal((0.2, 0.2, 0.22), panel=999, seed=int(rng.integers(1000)), brillo=0.9)
@@ -162,13 +163,13 @@ def tienda(objs, x0, x1, y0, y1, rng, letrero, interior, roto=0.5):
     objs.append(T.Caja((x1 - 6, y0, ZF - 6), (x1, yl, ZF), marco))
     objs.append(T.Caja((x0, yl - 3, ZF - 4), (x1, yl, ZF + 2), marco))
     # interior: piso, fondo oscuro y lo que haya
-    objs.append(T.Caja((x0 + 6, y0, ZF - 60), (x1 - 6, yl - 3, ZF - 56), M.yeso((0.16, 0.15, 0.15), 0.4,
+    objs.append(T.Caja((x0 + 6, y0, ZF - 84), (x1 - 6, yl - 3, ZF - 80), M.yeso((0.13, 0.12, 0.12), 0.4,
                                                                                seed=int(rng.integers(1000)))))
-    objs.append(T.Caja((x0 + 6, y0 - 4, ZF - 60), (x1 - 6, y0, ZF), M.marmol((0.3, 0.29, 0.28), (0.15, 0.14,
+    objs.append(T.Caja((x0 + 6, y0 - 4, ZF - 84), (x1 - 6, y0, ZF), M.marmol((0.3, 0.29, 0.28), (0.15, 0.14,
                                                                                 0.15), losa=24, reflejo=0.15)))
     interior(objs, x0 + 8, x1 - 8, y0, yl - 4)
     # vidrio: paños que quedan (el resto se cayó)
-    vid = M.vidrio((0.05, 0.07, 0.08), reflejo=0.3, seed=int(rng.integers(1000)))
+    vid = M.vidrio((0.04, 0.05, 0.06), reflejo=0.15, seed=int(rng.integers(1000)))
     x = x0 + 6
     while x < x1 - 6:
         w = min(int(rng.integers(14, 30)), x1 - 6 - x)
@@ -236,12 +237,13 @@ def _deportes(objs, a, b, y0, y1):
 def escena():
     rng = np.random.default_rng(7)
     objs, luces = [], []
-    conc = M.concreto((0.36, 0.35, 0.34), seed=41)
+    conc = M.concreto((0.33, 0.33, 0.34), seed=41, grietas=False)
+    conc.er = 0.25
     conc_o = M.concreto((0.26, 0.25, 0.25), seed=42)
     piso = M.marmol((0.42, 0.4, 0.38), (0.2, 0.19, 0.2), losa=48, seed=43, reflejo=0.25)
     plafon = M.yeso((0.3, 0.29, 0.29), 0.4, seed=44)
     acero = M.metal((0.3, 0.31, 0.33), panel=999, seed=45, brillo=1.0, oxido=0.3)
-    lamina = M.metal((0.52, 0.54, 0.56), panel=24, seed=46, brillo=0.9)
+    lamina = M.metal((0.26, 0.28, 0.3), panel=999, seed=46, brillo=1.2, oxido=0.2)
     cable = M.liso((0.05, 0.05, 0.06), brillo=0.4)
     oscuro = M.liso((0.015, 0.015, 0.02))
     # ---- muros de los lados (columnas de concreto con forro de metal) ----
@@ -280,7 +282,7 @@ def escena():
     tienda(objs, 16, 112, yp1, yt1, rng, letreros[1], lambda o, a, b, y0, y1: _herramientas(o, a, b, y0, y1))
     tienda(objs, HUECO[1], 368, yp1, yt1, rng, letreros[2], lambda o, a, b, y0, y1: _juguetes(o, a, b, y0, y1))
     tienda(objs, 16, HUECO[0] + 16, yp0, yt0, rng, ((1.25, 0.95, 0.7), 0.5),
-           lambda o, a, b, y0, y1: _ropa(o, a, b, y0, y1), roto=0.7)
+           lambda o, a, b, y0, y1: _ropa(o, a, b, y0, y1), roto=0.85)
     # planta baja derecha: local cerrado con persiana
     objs.append(T.Caja((HUECO[1] + 16, yp0, ZF - 6), (368, yt0, ZF), M.yeso((0.3, 0.29, 0.3), 0.4, seed=47)))
     for y in range(yp0 + 2, yt0 - 40, 5):
@@ -295,7 +297,8 @@ def escena():
         objs.append(T.Caja((HUECO[0], yp + 26, ZF - 3), (HUECO[1], yp + 28, ZF + 1), acero))
         objs.append(T.Caja((HUECO[0], yp - 10, ZF - 10), (HUECO[1], yp, ZF), conc_o))   # canto de la losa lejana
     # ---- sótano: muro de concreto, portón, tubos, lámparas de sodio ----
-    objs.append(T.Caja((16, yps, ZF - 6), (368, yts, ZF), M.concreto((0.3, 0.29, 0.27), seed=49)))
+    mb = M.concreto((0.3, 0.31, 0.32), seed=49, grietas=False); mb.er = 0.2
+    objs.append(T.Caja((16, yps, ZF - 6), (368, yts, ZF), mb))
     objs.append(T.Caja((16, yps + 50, ZF), (368, yps + 56, ZF + 1), M.liso((0.55, 0.45, 0.08))))      # franja
     for y in range(yps + 2, yps + 120, 6):
         objs.append(T.Caja((176, y, ZF), (256, y + 4, ZF + 2), M.metal((0.32, 0.33, 0.35), 999, seed=50,
@@ -305,9 +308,9 @@ def escena():
     for (y, r, c) in ((yts - 10, 5, (0.35, 0.36, 0.38)), (yts - 22, 3, (0.5, 0.2, 0.1)), (yts - 32, 3,
                                                                                          (0.25, 0.35, 0.25))):
         objs.append(T.Caja((16, y - r, ZF + 6), (368, y + r, ZF + 6 + 2 * r), M.metal(c, panel=96, seed=51,
-                                                                                    brillo=0.7, oxido=0.2)))
+                                                                                    brillo=0.7, oxido=0.05)))
     for x in (100, 300):
-        objs.append(T.Caja((x, yts - 6, -30), (x + 26, yts, -10), M.emisor(SODIO, 1.1)))
+        objs.append(T.Caja((x, yts - 4, -30), (x + 40, yts, -24), M.emisor(TUBO, 0.9)))
     objs.append(caja_t(80, 83, 2, 45, ZF - 10, 24, M.concreto((0.33, 0.32, 0.3), seed=60)))     # piso del sótano
     objs.append(caja_t(80, 80, 2, 45, ZF - 10, 26, M.concreto((0.4, 0.39, 0.37), seed=61, grietas=False), dy0=5))
     # andén de carga (x) con su borde de franjas
@@ -330,6 +333,12 @@ def escena():
         x = 292 + k * 13; w = int(rng.integers(8, 18))
         objs.append(T.Caja((x, H - 70 * 8 - 3, -50 + k * 5), (x + w, H - 70 * 8 + int(rng.integers(2, 7)),
                                                               -30 + k * 4), conc_o))
+    for k in range(9):                            # trozos al frente del montón, dentro de su parte sólida
+        c0 = 36 + (k * 3) % 9; r0 = 70 + (k * 5) % 5
+        c1 = min(c0 + 2, 45 if r0 + 2 <= 74 else 40)
+        objs.append(caja_t(r0, min(r0 + 1, 76 if c1 <= 40 else 74), c0, c1, 12, 22 + (k % 3) * 2,
+                           M.concreto((0.33 + 0.03 * (k % 3), 0.31, 0.3), seed=70 + k), dy0=1 + k % 3,
+                           dy1=-(k % 4)))
     objs.append(caja_t(77, 79, 36, 45, -70, -18, oscuro))                     # hueco oscuro del túnel
     objs.append(caja_t(75, 76, 41, 45, -70, -18, oscuro))
     # carrito de servicio
@@ -353,8 +362,11 @@ def escena():
     objs.append(T.Caja((232, 528, -4), (252, 530, 6), acero))                 # rejilla tirada en la repisa
     for y in range(529, 552, 4):
         objs.append(T.Caja((236, 528, -6 + (y - 529)), (248, 529, -5 + (y - 529)), acero))
-    for x in range(272, 360, 24):                                             # costuras del ducto
-        objs.append(T.Caja((x, 520, 16), (x + 2, 560, 17), M.metal((0.35, 0.36, 0.38), 999, seed=57)))
+    for x in range(272, 360, 24):                                             # bridas del ducto
+        objs.append(T.Caja((x, 519, -40), (x + 3, 561, 18), M.metal((0.16, 0.17, 0.18), 999, seed=57, brillo=0.8)))
+    objs.append(T.Caja((256, 512, -42), (368, 519, -36), M.liso((0.02, 0.02, 0.02))))     # sombra bajo el ducto
+    for x in (276, 340):                                                     # tirantes al techo
+        objs.append(T.Cilindro(x, -20, 1.2, 560, 576, acero))
     # ---- restos que sirven de plataforma en el pozo ----
     letrero = M.metal((0.12, 0.12, 0.14), panel=999, seed=58, brillo=0.7)
     for (r, c0, c1, col) in ((12, 22, 25, (0.3, 1.0, 1.25)), (22, 18, 22, (1.25, 0.4, 0.75)),
@@ -383,8 +395,9 @@ def escena():
     luces.append(T.Luz((0.75, 0.7, 0.85), pos=(300, 500, 30), radio=120))
     luces.append(T.Luz(CALIDA, pos=(70, 380, 30), radio=130))                  # tienda de ropa
     luces.append(T.Luz((0.55, 0.65, 0.85), pos=(320, 380, 30), radio=110))
-    luces.append(T.Luz(SODIO, pos=(113, 196, 0), radio=110))                   # sótano
-    luces.append(T.Luz(SODIO, pos=(313, 196, 0), radio=110))
+    luces.append(T.Luz(np.array(TUBO) * 0.6, pos=(120, 196, -10), radio=110))   # sótano: tubos fríos
+    luces.append(T.Luz(np.array(TUBO) * 0.45, pos=(320, 196, -10), radio=100))
+    luces.append(T.Luz(np.array(SODIO) * 0.35, pos=(215, 80, 10), radio=60))   # luz del portón
     luces.append(T.Luz(np.array(ROJO) * 0.5, pos=(330, 60, 30), radio=50, sombra=False))   # hueco escondido
     luces.append(T.Luz((0.12, 0.12, 0.14), pos=(190, 330, 400), radio=900, sombra=False))  # relleno
     return T.Escena(objs, luces, ambiente=AMB, ao=(3, 24))

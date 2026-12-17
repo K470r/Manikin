@@ -45,3 +45,7 @@ BIN r10_b_tiles "real/z10_b_tiles.bin" 2 2 0 NONE FALSE
 BIN r10_b_mapa "real/z10_b_mapa.bin" 2 2 0 NONE FALSE
 TILESET ts_real_z10 "gfx/real_z10.png" NONE ALL
 MAP map_real_z10 "gfx/real_z10.png" ts_real_z10 NONE 0
+BIN r11_b_tiles "real/z11_b_tiles.bin" 2 2 0 NONE FALSE
+BIN r11_b_mapa "real/z11_b_mapa.bin" 2 2 0 NONE FALSE
+TILESET ts_real_z11 "gfx/real_z11.png" NONE ALL
+MAP map_real_z11 "gfx/real_z11.png" ts_real_z11 NONE 0

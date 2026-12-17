@@ -42,3 +42,9 @@ extern const unsigned char vitrina8_col[VITRINA_H][VITRINA_W];
 extern const unsigned char vitrina9_col[VITRINA_H][VITRINA_W];
 #define VITRINA9_INICIO_X 96
 #define VITRINA9_INICIO_Y 192
+
+#define ATRIO_W 48
+#define ATRIO_H 84
+extern const unsigned char atrio_col[ATRIO_H][ATRIO_W];
+#define ATRIO_INICIO_X 40
+#define ATRIO_INICIO_Y 592

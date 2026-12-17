@@ -42,6 +42,9 @@ PLATAFORMAS = {4: [(144, 280, 472), (104, 152, 256)]}
 INICIO_N = 10                   # la sala de inicio va después de las 9 vitrinas: fondo_real(10)
 PRES_INICIO = 690               # tiles del plano A de la sala de inicio (800 px de ancho)
 PRES_B_INICIO = 420             # y del atrio detrás (solo se ve por la vitrina, la puerta y el pasillo)
+ATRIO_N = 11                    # atrio colapsado (sala vertical de la zona 1): fondo_real(11)
+PRES_ATRIO = 720                # tiles del plano A del atrio (384x672)
+PRES_B_ATRIO = 400
 
 
 def g8(c):
@@ -108,6 +111,22 @@ def inicio():
     zm = __import__("zona_comercial")
     return sala(INICIO_N, "inicio", b, a, al, capas, sala_inicio.COMUN, True, PRES_INICIO, None, PRES_B_INICIO,
                 peso_b=sala_inicio.PESO_B)
+
+
+def atrio():
+    """Atrio colapsado (tools/realista/sala_atrio.py): sala vertical de 4 pisos con su propia colisión (la
+    cuadrícula de la sala) y, detrás, el atrio lejano de la zona 1."""
+    import sala_atrio as S
+    fa, fl = "/tmp/atrio_a.npy", "/tmp/atrio_al.npy"
+    if os.path.exists(fa) and os.path.exists(fl):
+        a, al = np.load(fa), np.load(fl)
+    else:
+        a, al = S.sala_a()
+        np.save(fa, a); np.save(fl, al)
+    b, _, _, capas = muestra.render("comercial", 1, True)
+    z = sala(ATRIO_N, "atrio", b, a, al, capas, S.COMUN, True, PRES_ATRIO, None, PRES_B_ATRIO, peso_b=S.PESO_B)
+    z["propia"] = ("atrio", "ATRIO", S.colision(), S.INICIO)
+    return z
 
 
 def sala(n, mod, b, a, al, capas, comun, oscuro_gris, pres_a, piso, pres_b=PRES_B, peso_b=1.0):
@@ -184,7 +203,7 @@ def onda_de(banda):
 
 def main():
     os.makedirs(os.path.join(ROOT, "res/real"), exist_ok=True)
-    zs = [zona(mod, n, piso) for (mod, nombre, n, piso) in muestra.ZONAS if n >= 1] + [inicio()]
+    zs = [zona(mod, n, piso) for (mod, nombre, n, piso) in muestra.ZONAS if n >= 1] + [inicio(), atrio()]
     res = ["# Vitrinas de las zonas realistas. Generado por tools/realista/exportar.py: no editar a mano."]
     h = ["/* Generado por tools/realista/exportar.py: no editar a mano. Solo lo incluye src/fondo.c. */",
          "#pragma once", '#include "fondo.h"', '#include "real.h"', "", f"#define REALES_N {len(zs)}", ""]
@@ -237,8 +256,16 @@ def main():
     c = ["/* Generado por tools/realista/exportar.py: no editar a mano. Código portable. */",
          '#include "core/vitrinas_col.h"', ""]
     hh = ["/* Generado por tools/realista/exportar.py: no editar a mano. Código portable. */", "#pragma once", "",
-          "#define VITRINA_W 64", "#define VITRINA_H 28", f"#define VITRINAS_N {len(zs) - 1}", ""]
+          "#define VITRINA_W 64", "#define VITRINA_H 28", f"#define VITRINAS_N {sum(z['col'] is not None for z in zs)}", ""]
     for z in zs:
+        if "propia" in z:           # sala con su cuadrícula: nombre_col[NOMBRE_H][NOMBRE_W] y su punto de inicio
+            nom, NOM, col, ini = z["propia"]
+            filas = ",\n".join("    {" + ",".join(str(int(v)) for v in r) + "}" for r in col)
+            c.append(f"const unsigned char {nom}_col[{NOM}_H][{NOM}_W] = {{\n{filas}\n}};\n")
+            hh += [f"#define {NOM}_W {col.shape[1]}", f"#define {NOM}_H {col.shape[0]}",
+                   f"extern const unsigned char {nom}_col[{NOM}_H][{NOM}_W];",
+                   f"#define {NOM}_INICIO_X {ini[0]}", f"#define {NOM}_INICIO_Y {ini[1]}", ""]
+            continue
         if z["col"] is None: continue
         filas = ",\n".join("    {" + ",".join(str(int(v)) for v in r) + "}" for r in z["col"])
         c.append(f"const unsigned char vitrina{z['n']}_col[VITRINA_H][VITRINA_W] = {{\n{filas}\n}};\n")

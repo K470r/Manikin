@@ -11,6 +11,7 @@ sys.argv = sys.argv[:5]
 import escenas as E          # noqa: E402  (usa sus argumentos ROM CORE HARNESS SALIDA)
 
 PRIMERA_Z = 3                # SALA_Z1 en el enum de inc/core/sala.h (RECARGA, PRUEBA, LIQUIDOS, Z1…)
+ATRIO = 12                   # SALA_ATRIO
 
 
 class Vitrina(E.Escena):
@@ -33,6 +34,13 @@ def main():
     e.junto(["right", "c"], 14).junto(["right"], 30).foto("SOBRE EL MOSTRADOR").junto(["right"], 50).foto("PUERTA")
     e.junto(["right"], 50).foto("PASILLO").junto(["right", "c"], 14).junto(["right"], 60).foto("FINAL")
     E.hoja(e.correr(0), os.path.join(E.OUT, "inicio.png"), cols=3)
+    # atrio colapsado: entra por el sótano y visita cada piso con IR A
+    e = E.Escena.__new__(E.Escena)
+    e.nombre, e.t, e.ord, e.fotos = "atrio", E.G, [], []
+    e.menu(sala=ATRIO).nada(40).foto("SOTANO").junto(["right"], 60).foto("SOTANO DERECHA").nada(2)
+    for k, nom in ((1, "PLANTA BAJA"), (1, "PRIMER PISO"), (1, "ARRIBA")):
+        e.menu(ir=k).nada(40).foto(nom).nada(2)
+    E.hoja(e.correr(0), os.path.join(E.OUT, "atrio.png"), cols=3)
     print(f"{len(todas)} capturas en {E.OUT}/vitrinas.png")
 
 

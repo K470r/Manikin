@@ -20,4 +20,6 @@ const Sala salas[SALAS_N] = {
     [SALA_Z4] = VITRINA(4, 0, { 0 }), [SALA_Z5] = VITRINA(5, 0, { 0 }),
     [SALA_Z6] = VITRINA(6, 1, VITRINA6_LIQ0), [SALA_Z7] = VITRINA(7, 1, VITRINA7_LIQ0),
     [SALA_Z8] = VITRINA(8, 0, { 0 }), [SALA_Z9] = VITRINA(9, 0, { 0 }),
+    /* atrio colapsado del centro comercial: sala vertical de 4 pisos (tools/realista/sala_atrio.py) */
+    [SALA_ATRIO] = { &atrio_col[0][0], ATRIO_W, ATRIO_H, 0, -1, 0, 0, ATRIO_INICIO_X, ATRIO_INICIO_Y, 0, { { 0 } } },
 };
