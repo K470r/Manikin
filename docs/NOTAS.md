@@ -487,3 +487,10 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
   correr el acceso a la SRAM desde la RAM, y probarlo en ese momento.
 - Pruebas: tests/run_all.sh pasa; la prueba del emblema exige que el fondo del título sea el color 1 del emblema.
 - Imagen: docs/img/menu_opciones.png.
+
+## Nivel 1: salas y puertas (Dec 17)
+- El nivel 1 sale de `tools/nivel1/`: `mapa.py` (25 salas en celdas de pantalla y sus conexiones con cerrojo), `salas.py` (la forma de cada sala en una cuadrícula de caracteres), `arte.py` (boceto plano por ahora; el arte de calidad irá en `adornos.py`) y `exportar.py` (genera `inc/core/nivel1_ids.h`, `src/core/nivel1_col.c`, `src/core/nivel1_salas.inc`, `res/nivel1.res`, `res/gfx/n1_*.png` e `inc/nivel1_gen.h`). `python3 tools/nivel1/exportar.py --rapido` rehace todo con bocetos (~4 min); con números de sala solo rehace esas.
+- Puertas: `Puerta` en `inc/core/sala.h`; `mundo_bloqueos` pone un rectángulo sólido por cada puerta cerrada según `partida` (una vía, Chispa, Barrida a media altura, luz tras el jefe, terminal, mejoras de otras zonas cerradas). `revisar_puertas` marca `m.pasar`; `main.c` hace el fundido y `mundo_pasar` coloca a SERA en la puerta pareja.
+- El juego arranca en la bodega del nivel 1 (`SALA_N1_BODEGA`); los tests de escenas llegan a las salas de prueba restando su id.
+- Por ahora SERA empieza con todas las mejoras de prueba; cuando existan la Chispa (electrónica) y la Barrida (ferretería) como objetos, la partida nueva empieza sin mejoras.
+- La ROM pasó de 1.25 MB a 1.75 MB: el fin de ROM en `src/rom_header.c` hay que subirlo cuando crece (lo avisa el test).

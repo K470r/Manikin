@@ -12,6 +12,8 @@
 #include "core/mundo.h"
 #include "textos.h"
 #include "opciones.h"
+#include "core/partida.h"
+#include "nivel1_gen.h"
 
 #define PANTALLA_W 320
 #define PANTALLA_H 224
@@ -36,6 +38,7 @@ typedef struct {
     const TileSet *ts; const MapDefinition *map; const u16 *pal; u8 zona;
     const u16 *pal_agua, *fondo_agua;
     u8 real;                    /* zona realista (vitrina): paletas, agua y fondo salen de fondo_real() */
+    const Fondo *fondo;         /* salas del nivel 1: su fondo y sus dos paletas (tools/nivel1) */
 } SalaGfx;
 #define VITRINA_GFX(n) { &ts_real_z##n, &map_real_z##n, NULL, 0, NULL, NULL, n }
 static const SalaGfx sala_gfx[SALAS_N] = {
@@ -46,9 +49,11 @@ static const SalaGfx sala_gfx[SALAS_N] = {
     [SALA_Z5] = VITRINA_GFX(5), [SALA_Z6] = VITRINA_GFX(6), [SALA_Z7] = VITRINA_GFX(7), [SALA_Z8] = VITRINA_GFX(8),
     [SALA_Z9] = VITRINA_GFX(9),
     [SALA_ATRIO]    = { &ts_real_z11, &map_real_z11, NULL, 0, NULL, NULL, 11 },   /* atrio colapsado */
+    N1_GFX
 };
-static const char *const salas_nombre[SALAS_N] = { "RECARGA", "PRUEBA", "LIQUIDOS", "Z1 COMERCIAL", "Z2 CIUDAD",
+static const char *const salas_nombre[SALA_N1_PRIMERA] = { "RECARGA", "PRUEBA", "LIQUIDOS", "Z1 COMERCIAL", "Z2 CIUDAD",
     "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE", "ATRIO" };
+static const char *nombre_sala(u8 id) { return sala_es_n1(id) ? n1_nombres[id - SALA_N1_PRIMERA] : salas_nombre[id]; }
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -197,7 +202,7 @@ static void menu_valor(u16 i, char *t)
     case MI_AUTONOMIA: { u16 d = aj.autonomia * 10 / 60; sprintf(t, "%u.%u", d / 10, d % 10); } break;
     case MI_DEFECTO: t[0] = 0; break;
     case MI_INICIO: strcpy(t, lugares[m.sala_id][lugar].nombre); break;
-    case MI_SALA: strcpy(t, salas_nombre[m.sala_id]); break;
+    case MI_SALA: strcpy(t, nombre_sala(m.sala_id)); break;
     default: strcpy(t, (aj.mejoras & bits[i]) ? "SI" : "NO");
     }
 }
@@ -219,7 +224,8 @@ static void menu_cambiar(u16 i, s16 d)
     case MI_INICIO: {           /* lleva a SERA (y su punto de reinicio) a una parte de la sala */
         u16 e = m.j.energia;
         lugar = (lugar + 4 + d) % 4;
-        const Lugar *l = &lugares[m.sala_id][lugar];
+        Lugar n1 = { "INICIO", m.sala.inicio_x, m.sala.inicio_y };   /* salas del nivel 1: solo su inicio */
+        const Lugar *l = sala_es_n1(m.sala_id) ? &n1 : &lugares[m.sala_id][lugar];
         jugador_init(&m.j, l->x, l->y);
         m.j.energia = e;
         cam_x = l->x - PANTALLA_W / 2;
@@ -476,8 +482,8 @@ static void cargar_graficos(void)
     VDP_loadTileSet(g->ts, idx, DMA);
     mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
     idx += g->ts->numTile;
-    const Fondo *f = g->real ? fondo_real(g->real) : fondo_zona(g->zona);
-    memcpy(pal0, g->real ? f->pal_a : g->pal, sizeof(pal0));
+    const Fondo *f = g->fondo ? g->fondo : g->real ? fondo_real(g->real) : fondo_zona(g->zona);
+    memcpy(pal0, (g->real || g->fondo) ? f->pal_a : g->pal, sizeof(pal0));
     PAL_setColors(0, pal0, 16, DMA);
     VDP_clearPlane(BG_B, TRUE);
     u16 nb;
@@ -495,7 +501,7 @@ static void cargar_graficos(void)
     }
     s16 agua = -1;
     for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
-    const u16 *pa = g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
+    const u16 *pa = g->fondo ? NULL : g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
     fondo_agua(pa ? agua : -1, pa, fa, pal0, f ? f->pal_b : pal_ciudad);
     MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
 }
@@ -508,8 +514,42 @@ static void entrar_sala(u8 sala)
     cam_y = m.sala.h * 8 - PANTALLA_H;
     if (cam_x < 0) cam_x = 0;
     if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
-    intro = sala == SALA_RECARGA ? INTRO_T : 0;
+    intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA) ? INTRO_T : 0;
     particulas_sala(sala);
+}
+
+/* cámara sobre SERA, sin pasarse de la sala (al llegar por una puerta) */
+static void camara_a_sera(void)
+{
+    cam_x = a_px(m.j.x) - PANTALLA_W / 2;
+    cam_y = a_px(m.j.y) - 24 - PANTALLA_H / 2;
+    s32 mx = m.sala.w * 8 - PANTALLA_W, my = m.sala.h * 8 - PANTALLA_H;
+    if (cam_x > mx) cam_x = mx;
+    if (cam_x < 0) cam_x = 0;
+    if (cam_y > my) cam_y = my;
+    if (cam_y < -HUD_FILAS * 8) cam_y = -HUD_FILAS * 8;
+}
+
+/* SERA cruzó una puerta: fundido a negro, se carga la sala de al lado y vuelve la imagen */
+static void pasar_sala(void)
+{
+    u16 pal[64];
+    PAL_getColors(0, pal, 64);
+    PAL_fadeOutAll(6, FALSE);
+    VDP_setEnable(FALSE);
+    mundo_pasar(&m);
+    m.con_rastreador = 0;
+    intro = 0;
+    camara_a_sera();
+    cargar_graficos();
+    particulas_sala(m.sala_id);
+    ocultar_sprites();
+    SPR_update();
+    SYS_doVBlankProcess();
+    PAL_getColors(0, pal, 32);              /* las dos paletas de la sala nueva; SERA y objetos siguen igual */
+    PAL_setColors(0, palette_black, 64, CPU);
+    VDP_setEnable(TRUE);
+    PAL_fadeIn(0, 63, pal, 6, FALSE);
 }
 
 /* ciclos de color de la sala (PAL0): pulso del cable de la estación, el magma */
@@ -546,7 +586,8 @@ int main(bool hardReset)
     texto_acentos(idx_hud + ts_hud.numTile);
 
     ajustes_defecto(&aj);
-    entrar_sala(SALA_RECARGA);       /* el juego empieza donde la IA entra al cuerpo */
+    partida_nueva(&partida);
+    entrar_sala(SALA_N1_BODEGA);     /* el juego empieza donde la IA entra al cuerpo: el pedestal de la bodega */
     cargar_graficos();
 
     VDP_setWindowVPos(FALSE, HUD_FILAS);
@@ -572,6 +613,7 @@ int main(bool hardReset)
         prev = p;
         if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
         else mundo_paso(&m, leer_botones(p));
+        if (m.pasar) { pasar_sala(); continue; }
         camara();
 
         MAP_scrollTo(mapa, cam_x, cam_y0());
