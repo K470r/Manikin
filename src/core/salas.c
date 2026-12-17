@@ -2,6 +2,7 @@
 #include "core/sala.h"
 #include "core/salas_col.h"
 #include "core/vitrinas_col.h"
+#include "nivel1_salas.inc"
 
 #define VITRINA(n, nl, ...) { &vitrina##n##_col[0][0], VITRINA_W, VITRINA_H, 0, -1, 0, 0, \
     VITRINA##n##_INICIO_X, VITRINA##n##_INICIO_Y, nl, { __VA_ARGS__ } }
@@ -22,4 +23,6 @@ const Sala salas[SALAS_N] = {
     [SALA_Z8] = VITRINA(8, 0, { 0 }), [SALA_Z9] = VITRINA(9, 0, { 0 }),
     /* atrio colapsado del centro comercial: sala vertical de 4 pisos (tools/realista/sala_atrio.py) */
     [SALA_ATRIO] = { &atrio_col[0][0], ATRIO_W, ATRIO_H, 0, -1, 0, 0, ATRIO_INICIO_X, ATRIO_INICIO_Y, 0, { { 0 } } },
+    /* nivel 1: las 25 salas del centro comercial (tools/nivel1/exportar.py) */
+    N1_SALAS_TABLA
 };

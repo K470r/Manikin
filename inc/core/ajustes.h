@@ -14,7 +14,8 @@ enum {
     M_LASTRE     = 64,  /* moverse normal en el agua */
     M_REFRIG     = 128, /* el magma no daña ni frena */
     M_DOBLE      = 256, /* doble salto: solo girando, pulsando el salto justo al empezar a caer */
-    M_TODAS      = 511
+    M_CHISPA     = 512, /* el disparo (en el juego se toma en la vitrina de electrónica) */
+    M_TODAS      = 1023
 };
 
 typedef struct {

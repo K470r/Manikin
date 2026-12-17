@@ -1,6 +1,7 @@
 /* Objetos de la sala de prueba y cómo se tocan con SERA: los disparos rompen blancos y al rastreador, el
  * rastreador golpea a SERA o a su cuerpo solo, el piso eléctrico quema, y Guardia II dispara sola. */
 #include "core/mundo.h"
+#include "core/partida.h"
 
 static const int16_t blancos_pos[BLANCOS][2] = { {176, 433}, {240, 352}, {208, 290}, {336, 433} };
 
@@ -11,6 +12,7 @@ void mundo_init(Mundo *m, uint8_t sala)
     m->sala_id = sala;
     m->sala = salas[sala];
     jugador_init(&m->j, m->sala.inicio_x, m->sala.inicio_y);
+    if (sala_es_n1(sala)) { mundo_bloqueos(m); return; }
     if (sala != SALA_PRUEBA) return;        /* los blancos, el rastreador y el piso eléctrico son de la sala de prueba */
     for (int i = 0; i < BLANCOS; i++) {
         m->blanco[i].x = blancos_pos[i][0]; m->blanco[i].y = blancos_pos[i][1]; m->blanco[i].vida = 3;
@@ -32,12 +34,97 @@ static int toca_jugador(const Jugador *j, int32_t cx, int32_t cy, int32_t r)
     return x + J_ANCHO / 2 > cx - r && x - J_ANCHO / 2 < cx + r && y > cy - r && y - h < cy + r;
 }
 
+/* --- nivel 1: puertas ----------------------------------------------------------------------------------------- */
+int mundo_puerta_cerrada(const Mundo *m, uint8_t i)
+{
+    const Puerta *p = &m->sala.puertas[i];
+    uint32_t abierta = p->bit < 32 && (partida.puertas & ((uint32_t)1 << p->bit));
+    switch (p->cerrojo) {
+    case CERR_LIBRE: case CERR_BARRIDA: case CERR_JEFE: return 0;
+    case CERR_UNA_VIA: return !p->entra && !abierta;
+    case CERR_CHISPA: return !abierta;
+    case CERR_LUZ: return !partida.jefe1;
+    case CERR_TERMINAL: return !partida.terminal;
+    case CERR_ESFERA: return !(aj.mejoras & M_ESFERA);
+    case CERR_DOBLE: return !(aj.mejoras & M_DOBLE);
+    default: return 1;          /* desacople, guardia, cable, overclock: mejoras de otras zonas */
+    }
+}
+
+void mundo_bloqueos(Mundo *m)
+{
+    Sala *s = &m->sala;
+    s->n_bloq = 0;
+    for (uint8_t i = 0; i < s->n_puertas && s->n_bloq < BLOQ_MAX; i++) {
+        const Puerta *p = &s->puertas[i];
+        int barrida = p->cerrojo == CERR_BARRIDA;
+        if (!barrida && !mundo_puerta_cerrada(m, i)) continue;
+        Bloqueo *b = &s->bloq[s->n_bloq++];
+        b->x0 = p->c0 * 8; b->x1 = (p->c1 + 1) * 8; b->y0 = p->r0 * 8; b->y1 = (p->r1 + 1) * 8;
+        if (barrida) b->y1 -= 32;               /* persiana a media altura: abajo quedan 32 px (barrida: 26) */
+        b->puerta = i;
+    }
+}
+
+/* ¿SERA (el cuerpo) sale por la puerta p? */
+static int sale(const Mundo *m, const Puerta *p)
+{
+    const Jugador *j = &m->j;
+    int32_t x = a_px(j->x), y = a_px(j->y), h = jugador_alto(j);
+    int32_t W = m->sala.w * 8, H = m->sala.h * 8;
+    switch (p->lado) {
+    case LADO_IZQ: return x - J_ANCHO / 2 <= 1 && y > p->r0 * 8 && y <= (p->r1 + 1) * 8;
+    case LADO_DER: return x + J_ANCHO / 2 >= W - 1 && y > p->r0 * 8 && y <= (p->r1 + 1) * 8;
+    case LADO_ARR: return y - h <= 2 && x >= p->c0 * 8 && x < (p->c1 + 1) * 8;
+    default:       return y >= H - 2 && x >= p->c0 * 8 && x < (p->c1 + 1) * 8;
+    }
+}
+
+static void revisar_puertas(Mundo *m)
+{
+    const Jugador *j = &m->j;
+    if (m->espera) { m->espera--; return; }
+    if (j->dron.activo || j->estado == E_SOLO || j->estado == E_APAGADO) return;
+    for (uint8_t i = 0; i < m->sala.n_puertas; i++) {
+        const Puerta *p = &m->sala.puertas[i];
+        if (mundo_puerta_cerrada(m, i)) continue;
+        if (sale(m, p)) { m->pasar = i + 1; return; }
+    }
+}
+
+void mundo_pasar(Mundo *m)
+{
+    if (!m->pasar) return;
+    const Puerta *p = &m->sala.puertas[m->pasar - 1];
+    if (p->bit < 32) partida.puertas |= (uint32_t)1 << p->bit;      /* una vía: ya queda abierta */
+    uint8_t destino = p->destino, llega = p->pareja;
+    Jugador j = m->j;
+    uint8_t t = m->t;
+    mundo_init(m, destino);
+    m->t = t;
+    partida.visitadas |= (uint32_t)1 << (destino - SALA_N1_PRIMERA);
+    const Puerta *q = &m->sala.puertas[llega];
+    int32_t x, y;
+    switch (q->lado) {
+    case LADO_IZQ: x = (q->c1 + 1) * 8 + J_ANCHO / 2 + 4; y = (q->r1 + 1) * 8; break;
+    case LADO_DER: x = q->c0 * 8 - J_ANCHO / 2 - 4; y = (q->r1 + 1) * 8; break;
+    case LADO_ARR: x = (q->c0 + q->c1 + 1) * 4; y = (q->r1 + 1) * 8 + J_ALTO + 2; j.vy = 0; break;
+    default:       x = (q->c0 + q->c1 + 1) * 4; y = q->r0 * 8 + 4; j.vy = -aj.salto; break;
+    }
+    j.x = j.x0 = x * SUB; j.y = j.y0 = y * SUB;
+    if (q->lado == LADO_ARR || q->lado == LADO_ABA) { j.vx = 0; j.en_suelo = 0; m->espera = 24; }
+    j.dron.activo = 0;
+    for (int i = 0; i < CHISPA_MAX; i++) j.chispa[i].vida = 0;
+    m->j = j;
+}
+
 void mundo_paso(Mundo *m, uint8_t b)
 {
     Jugador *j = &m->j;
     Rastreador *r = &m->ras;
     m->t++;
     jugador_paso(j, &m->sala, b);
+    if (sala_es_n1(m->sala_id)) { revisar_puertas(m); return; }
     if (m->sala_id != SALA_PRUEBA) return;
 
     /* blancos */

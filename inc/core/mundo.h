@@ -24,7 +24,15 @@ typedef struct {
     uint16_t t;
     uint8_t sala_id;
     uint8_t con_rastreador;     /* el menú lo puede apagar */
+    uint8_t pasar;              /* nivel 1: puerta por la que SERA sale (índice + 1); main hace el cambio */
+    uint8_t espera;             /* cuadros sin revisar puertas (al llegar por una de piso o techo) */
 } Mundo;
 
 void mundo_init(Mundo *m, uint8_t sala);   /* SALA_* (core/sala.h) */
 void mundo_paso(Mundo *m, uint8_t botones);
+/* Nivel 1: puertas cerradas de la sala según la partida (core/partida.h). */
+void mundo_bloqueos(Mundo *m);
+/* Nivel 1: cambia a la sala de la puerta m->pasar y deja a SERA en la puerta de llegada, con su energía. */
+void mundo_pasar(Mundo *m);
+/* ¿está cerrada la puerta i de la sala? */
+int mundo_puerta_cerrada(const Mundo *m, uint8_t i);

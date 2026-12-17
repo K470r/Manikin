@@ -333,7 +333,7 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     fisica(j, s, 1);
     if (j->en_suelo || j->apunta != DIR_ADELANTE) j->gira_aire = 0;
 
-    if ((nuevo & BTN_DISPARO) && !j->recarga) disparar(j);
+    if ((nuevo & BTN_DISPARO) && !j->recarga && tiene(M_CHISPA)) disparar(j);
 }
 
 static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)

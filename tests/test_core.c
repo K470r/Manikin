@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "core/mundo.h"
+#include "core/partida.h"
 
 static int fallos;
 #define CHECK(c, ...) do { if (!(c)) { printf("FALLA %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); fallos++; } } while (0)
@@ -428,6 +429,52 @@ int main(void)
         for (int i = 0; i < 100; i++) mundo_paso(&w, 0);
         CHECK(q->energia == ENERGIA_MAX && !q->lento, "con Refrigerante el magma dañó o frenó");
         aj.mejoras &= ~M_REFRIG;
+    }
+
+    /* nivel 1: de la bodega de recarga se sale a la derecha al piso de ventas y de ahí al atrio; las puertas de la
+       luz están cerradas hasta vencer al jefe y las de una vía se abren al pasar */
+    {
+        static Mundo w;
+        partida_nueva(&partida);
+        mundo_init(&w, SALA_N1_BODEGA);
+        Jugador *q = &w.j;
+        for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+        CHECK(q->en_suelo, "en la bodega no llega al piso");
+        int n;
+        for (n = 0; n < 900 && !w.pasar; n++) mundo_paso(&w, BTN_DER | ((n & 63) < 30 ? BTN_SALTO : 0));
+        CHECK(w.pasar, "no salió de la bodega por la derecha (x %ld)", (long)(q->x >> 8));
+        mundo_pasar(&w);
+        CHECK(w.sala_id == SALA_N1_VENTAS, "llegó a la sala %d", w.sala_id);
+        CHECK((q->x >> 8) < 40 && q->energia == ENERGIA_MAX, "llegada al piso de ventas: x %ld", (long)(q->x >> 8));
+        for (n = 0; n < 900 && !w.pasar; n++) mundo_paso(&w, BTN_DER | ((n & 63) < 30 ? BTN_SALTO : 0));
+        CHECK(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_N1_ATRIO, "no llegó a la puerta del atrio");
+        mundo_pasar(&w);
+        CHECK(w.sala_id == SALA_N1_ATRIO, "llegó a la sala %d", w.sala_id);
+        for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+        CHECK(q->en_suelo && (q->y >> 8) == 56 * 8, "en el atrio no quedó en la planta baja (y %ld)", (long)(q->y >> 8));
+        /* la escotilla del sótano (a la rampa) es de la luz: cerrada */
+        int cerradas = 0;
+        for (int i = 0; i < w.sala.n_puertas; i++)
+            if (w.sala.puertas[i].cerrojo == CERR_LUZ) cerradas += mundo_puerta_cerrada(&w, i);
+        CHECK(cerradas == 1 && w.sala.n_bloq >= 1, "atrio: %d puertas de luz cerradas, %d bloqueos", cerradas, w.sala.n_bloq);
+        partida.jefe1 = 1; mundo_bloqueos(&w);
+        CHECK(!mundo_puerta_cerrada(&w, 7), "tras el jefe la escotilla sigue cerrada");
+        /* una vía: de la ferretería a la escalera; desde la escalera no se abre hasta pasar */
+        mundo_init(&w, SALA_N1_ESCALERA);
+        int una = -1;
+        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_FERRETERIA) una = i;
+        CHECK(una >= 0 && mundo_puerta_cerrada(&w, una), "la puerta de la escalera a la ferretería no está cerrada");
+        mundo_init(&w, SALA_N1_FERRETERIA);
+        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_ESCALERA) w.pasar = i + 1;
+        mundo_pasar(&w);
+        CHECK(w.sala_id == SALA_N1_ESCALERA && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
+        for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+        CHECK(q->en_suelo && (q->y >> 8) == 53 * 8, "en la escalera no quedó en el descanso (y %ld)", (long)(q->y >> 8));
+        /* sin la Chispa no dispara */
+        aj.mejoras &= ~M_CHISPA;
+        for (int i = 0; i < 20; i++) mundo_paso(&w, i == 2 ? BTN_DISPARO : 0);
+        CHECK(!q->chispa[0].vida, "disparó sin la Chispa");
+        aj.mejoras |= M_CHISPA;
     }
 
     if (fallos) { printf("%d fallas\n", fallos); return 1; }
