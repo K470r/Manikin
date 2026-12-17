@@ -48,6 +48,17 @@ Para que cuadre, el recorrido de la zona 5 queda: grieta (Lanza) → subestació
 
 ## Imagen fija
 
+Segunda versión (17 dic), más cerca del dibujo de Edwin, como él pidió ("Acércala a mi dibujo"):
+- Cristales: 13 racimos en el cuerpo (corona en los hombros, fila por el lomo y collar colgando bajo el tórax), todos
+  nacen dentro del cuerpo (base al 85 % del radio, crecen por la normal), y 16 en las cornisas y las paredes.
+- Cueva cálida: el plano B de las cuevas pasa a café con halos ámbar alrededor de los cristales y lava abajo; dos
+  bocas de túnel en las esquinas (la Esfera entra por ahí en la fase 2). Los cafés oscuros se corrigen para que la
+  Genesis no los redondee a granate ni a verde oliva.
+- Obsidiana con más grietas encendidas; abdomen de magma mucho más grande (unos 3.5 m de saco) y brillante, con
+  placas de costra más chicas para que el magma se vea.
+- Tiles: plano B 380, plano A 530, pinzas 143, SERA 72 = 1125 de 1147. Armado: igual que antes, sin huecos.
+
+
 Primera versión (17 dic), esperando aprobación de Edwin: `docs/img/jefe_matriarca.png`, detalle en
 `jefe_matriarca_detalle.png`, comparación con su imagen de referencia en `jefe_matriarca_vs_referencia.png`.
 

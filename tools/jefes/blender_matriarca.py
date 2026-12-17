@@ -75,11 +75,11 @@ def mat_magma(nombre):
     l.new(tc.outputs["Object"], va.inputs[0]); l.new(vm.outputs["Vector"], va.inputs[1])
     vo = n.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 2.6
     l.new(va.outputs["Vector"], vo.inputs["Vector"])
-    c = bl.rampa(n, (1.0, 0.32, 0.03), (0.07, 0.02, 0.012), 0.0, 0.06)
+    c = bl.rampa(n, (1.0, 0.45, 0.06), (0.35, 0.07, 0.015), 0.0, 0.07)
     l.new(vo.outputs["Distance"], c.inputs["Fac"])
     l.new(c.outputs["Color"], b.inputs["Base Color"])
     l.new(c.outputs["Color"], b.inputs["Emission Color"])
-    s = bl.rampa(n, (1, 1, 1), (0.04, 0.04, 0.04), 0.0, 0.05)
+    s = bl.rampa(n, (1, 1, 1), (0.16, 0.16, 0.16), 0.0, 0.06)
     l.new(vo.outputs["Distance"], s.inputs["Fac"])
     # zonas que arden más (ruido grande): el abdomen no brilla parejo
     rz = bl.ruido(n, 0.9, 2, tc.outputs["Object"], l)
@@ -299,7 +299,7 @@ def cuerpo():
             ph = rnd.uniform(-0.9, 0.9) + (0.6 if m_ else -0.4)
             u = Vector((math.sin(ph) * 0.9, -math.cos(ph), rnd.uniform(-0.4, 0.4))).normalized()
             q = c + Vector((u.x * r * 0.9, u.y * r * 0.85, u.z * r * 0.75)) * 0.92
-            ob = placa(f"costra{k}{m_}", tuple(q), (r * rnd.uniform(0.5, 0.75), r * 0.45, 0.13), (0, 0, 0), OBS, J)
+            ob = placa(f"costra{k}{m_}", tuple(q), (r * rnd.uniform(0.35, 0.5), r * 0.3, 0.12), (0, 0, 0), OBS, J)
             ob.rotation_euler = u.to_track_quat("Z", "X").to_euler()
     # aguijón al final del abdomen
     fin = curva(1.0)

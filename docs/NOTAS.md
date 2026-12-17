@@ -373,3 +373,5 @@ cian de las hojas de Edwin.
 - Armado: el cuerpo se renderiza sin hueco detrás de las pinzas (sin holdout) y el sprite se lleva 4 px del hombro.
 - Plano B: los oscuros rojizos de la paleta del fondo se fuerzan a neutros (si no, la Genesis los vuelve granate),
   menos los naranjas de verdad (r > 1.8 b).
+- Matriarca v2: un café oscuro que en la Genesis redondea a R=G con poco azul se ve verde oliva; se baja el verde un
+  nivel (función cafe() en matriarca_fija.py). Desenfocar 1.2 px el plano B lejano reduce los bloques del reductor.

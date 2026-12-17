@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(AQUI, "..", "realista"))
 from estrella2_fija import cargar, preparar, nitidez, conv, sera, sera3d, W, H, PISO
 import realista_fija as R
 
-PRES_B, PRES_A, PRES_P = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "340"), ("PRES_A", "640"), ("PRES_P", "170")))
+PRES_B, PRES_A, PRES_P = (int(os.environ.get(k, v)) for k, v in (("PRES_B", "380"), ("PRES_A", "515"), ("PRES_P", "170")))
 Y0 = int(os.environ.get("Y0", "16"))
 X0 = int(os.environ.get("X0", "120"))
 ANCLA = 4          # píxeles del cuerpo que el sprite de la pinza se lleva alrededor de la unión
@@ -33,6 +33,19 @@ def plano_cuevas():
         import zona_cuevas
         pickle.dump(zona_cuevas.fondo_b_capas(), open(f, "wb"))
     return pickle.load(open(f, "rb"))
+
+
+def cafe(c):
+    """Color cálido y oscuro que la Genesis (8 niveles por canal) no vuelva granate ni verde oliva: si al redondear
+    rojo y verde quedan iguales con poco azul, sale oliva, así que el verde baja un nivel; si el rojo queda solo
+    (36,0,0), sale granate, así que pasa a gris."""
+    q = np.round(np.clip(c, 0, 1) * 7) / 7
+    if q[0] > 0 and q[1] == 0 and q[2] == 0:
+        return np.full(3, q[0])
+    if q[0] == q[1] and q[2] < q[1] and q.max() < 0.75 and c[0] > c[2] + 0.05:
+        q = np.array([q[0], q[1] - 1 / 7, min(q[2], q[1] - 1 / 7)])
+        if q[1] == 0: q = np.full(3, q[0])
+    return conv.ajustar(q)
 
 
 def dilatar(m, r):
@@ -62,10 +75,16 @@ def main():
     silueta = (a_j | a_p).astype(float)
 
     # ---- plano B: la cueva aprobada, oscura y cálida (el magma de abajo); las estalactitas del render encima
-    lej = R.graduar_fondo(base, valor=float(os.environ.get("VALOR", "0.5")), sat=0.35, tinte=(1.03, 0.99, 0.96), luces=0.4)
+    lej = R.graduar_fondo(base, valor=float(os.environ.get("VALOR", "0.5")), sat=0.12, tinte=(1.2, 0.97, 0.74), luces=0.4)
     yy = np.linspace(0, 1, H)[:, None, None]
-    lej = np.clip(lej * (1 - 0.5 * np.clip(yy - 0.7, 0, 1)) + np.array([0.85, 0.3, 0.02]) * np.clip((yy - 0.68) / 0.32, 0, 1) ** 2 * 0.9, 0, 1)   # resplandor de lava abajo
-    est = preparar(fondo, exp=1.1, gamma=1.0, sat=0.5) * 0.85
+    lej = np.clip(lej * (1 - 0.5 * np.clip(yy - 0.7, 0, 1)) + np.array([0.85, 0.3, 0.02]) * np.clip((yy - 0.8) / 0.2, 0, 1) ** 2 * 0.6, 0, 1)   # resplandor de lava abajo
+    # los cristales ámbar alumbran la roca de alrededor (halo cálido sobre el plano B)
+    escena, _ = cargar(d, "escena")
+    cri = ((escena[..., 0] > 0.55) & (escena[..., 0] > 1.6 * escena[..., 2] + 0.1) & (escena[..., 1] > 0.25)).astype(float)
+    halo = np.clip(R.desenfocar(cri, 9) * 2.5, 0, 1)[..., None] * (yy < 0.8)
+    lej = np.clip(lej + halo * np.array([0.42, 0.2, 0.03]), 0, 1)
+    est = preparar(fondo, exp=1.1, gamma=1.0, sat=0.6) * np.array([0.95, 0.85, 0.78])
+    lej = np.stack([R.desenfocar(lej[..., k], 1.2) for k in range(3)], -1)    # lejos: un poco desenfocado
     f = np.where(a_f[..., None], est, lej)
     f = R.aura(f, silueta, radio=10, fuerza=0.5)
     tapado = np.kron((a_c | a_ps).reshape(H // 8, 8, W // 8, 8).all((1, 3)), np.ones((8, 8))) > 0
@@ -81,7 +100,7 @@ def main():
         crudo = img.copy()
         img = preparar(nitidez(img, float(os.environ.get("NIT", "0.55"))), exp=float(os.environ.get("EXP", "1.25")),
                        gamma=0.9, sat=float(os.environ.get("SAT", "1.0")))
-        img[vivo] = np.clip(crudo[vivo] * 1.1, 0, 1)
+        img[vivo] = np.clip(crudo[vivo] * 1.0, 0, 1)
         img = R.borde(img, alfa.astype(float), (-1, -1), (0.6, 0.75, 1.0), 2, 0.7)
         img = R.borde(img, alfa.astype(float), (1, 1), (1.0, 0.45, 0.1), 1, 0.5)
         return img
@@ -91,10 +110,8 @@ def main():
 
     # ---- paletas: PJ con negro, grises fríos de la obsidiana, rampa de magma y ámbar de los ojos y cristales
     PB = conv.paletas_conjuntas([(f, (~tapado).astype(float))], n=1, k=15, comun=0)[0]
-    for i, c in enumerate(PB):                     # en la Genesis, los oscuros rojizos se vuelven granate: neutros
-        if c.max() < 0.45 and c[2] + 0.03 < c[0] < 1.8 * c[2] + 0.05:
-            PB[i] = conv.ajustar(np.full(3, c.mean()) * np.array([1.02, 1.0, 0.98]))
-    fijos_j = [(0, 0, 0), (1.0, 0.86, 0.43), (1.0, 0.57, 0.0), (0.86, 0.29, 0.0), (0.43, 0.07, 0.0), (1.0, 0.71, 0.14)]
+    PB = np.array([cafe(c) for c in PB])
+    fijos_j = [(0, 0, 0), (1.0, 0.86, 0.43), (1.0, 0.57, 0.0), (0.86, 0.29, 0.0), (0.43, 0.07, 0.0), (1.0, 0.71, 0.14), (0.71, 0.43, 0.0)]
     todo = np.concatenate([jefe[a_j], pz[a_ps]])
     PJ = conv.paleta(todo[~vivo_de(todo)], 15, fijos=[conv.ajustar(np.array(c)) for c in fijos_j], seed=4)
     for i, c in enumerate(PJ[len(fijos_j):], len(fijos_j)):      # grises oscuros neutros, nunca granate
