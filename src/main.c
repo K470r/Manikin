@@ -6,7 +6,7 @@
 #include "particulas.h"
 #include "core/vitrinas_col.h"
 #include "paletas_gen.h"
-#include "emblema_gen.h"
+#include "menu_gen.h"
 #include "salas_gen.h"
 #include "fondo.h"
 #include "core/mundo.h"
@@ -292,91 +292,78 @@ static void menu(void)
     hud_marco();
 }
 
-/* --- Título: el emblema de SERA girando (escena precalculada en el PC, tools/precalc/emblema.py) -----------------
- * Cada cuadro trae sus 144 tiles listos. Dos bancos de VRAM: en cada borrado vertical se cambia el mapa al banco que
- * se llenó en el cuadro anterior y se copia el cuadro siguiente al otro banco (4,5 KB por DMA). Así nunca se ve un
- * cuadro a medio copiar. */
-#define EMB_X ((40 - EMBLEMA_TW) / 2)
-#define EMB_Y 3
-static u16 mapa_emb[2][EMBLEMA_TILES];
+/* --- Título: el fondo del planeta (docs/img/menu/fondo_menu.png, aprobado por Edwin) en el plano A y las letras en
+ * el plano B con la fuente del menú (transparente, con contorno). Mientras dura el título no hay sprites, así que el
+ * fondo puede ocupar también la VRAM que luego usan; el juego la vuelve a llenar al empezar. */
+#define MENU_IDX_FUENTE TILE_USER_INDEX
+#define MENU_IDX_SERA   (MENU_IDX_FUENTE + 3 * MENU_FUENTE_VARIANTE)
+#define MENU_IDX_FONDO  (MENU_IDX_SERA + MENU_SERA_TW * MENU_SERA_TH)
 
-static void emblema_subir(u16 cuadro, u16 banco, TransferMethod tm)
+/* claridad del fondo: 16 = tal cual (título); en opciones se baja para que se lean todas las filas */
+static void menu_fondo_luz(u16 luz)
 {
-    const u8 *src = emblema_tiles + (u32)cuadro * EMBLEMA_BYTES_CUADRO;
-    u16 tile = TILE_USER_INDEX + banco * EMBLEMA_TILES;
-    if (tm == DMA_QUEUE) DMA_queueDma(DMA_VRAM, (void *)src, tile * 32, EMBLEMA_BYTES_CUADRO / 2, 2);
-    else VDP_loadTileData((const u32 *)src, tile, EMBLEMA_TILES, DMA);
+    u16 p[48];
+    for (u16 i = 0; i < 48; i++) {
+        u16 c = pal_menu[i], r = (c >> 1) & 7, g = (c >> 5) & 7, b = (c >> 9) & 7;
+        r = (r * luz + 8) / 16; g = (g * luz + 8) / 16; b = (b * luz + 8) / 16;
+        p[i] = (b << 9) | (g << 5) | (r << 1);
+    }
+    PAL_setColors(0, p, 48, DMA);
 }
 
-/* colores de las letras en el título y las opciones: PAL1 blanco, PAL0 cian (la fila elegida). Fondo azul muy oscuro. */
-static void paletas_texto(void)
+static void menu_cargar(void)
 {
-    u16 p[16];
-    memset(p, 0, sizeof(p));
-    p[0] = p[1] = pal_emblema[1];          /* fondo azul muy oscuro, el mismo del emblema */
-    p[5] = RGB24_TO_VDPCOLOR(0xDBDBDB); PAL_setPalette(PAL1, p, DMA);
-    p[5] = RGB24_TO_VDPCOLOR(0x49DBFF); PAL_setPalette(PAL0, p, DMA);
+    VDP_setWindowVPos(FALSE, 0);
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
+    VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
+    VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0);
+    VDP_loadTileSet(&ts_fuente_menu, MENU_IDX_FUENTE, DMA);
+    VDP_loadTileSet(&ts_menu_sera, MENU_IDX_SERA, DMA);
+    VDP_drawImageEx(BG_A, &img_menu, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, MENU_IDX_FONDO), 0, 0, FALSE, DMA);
+    PAL_setColors(48, pal_menu + 48, 16, DMA);
+    menu_fondo_luz(16);
+    texto_fuente_menu(MENU_IDX_FUENTE);
 }
 
 enum { T_EMPEZAR, T_OPCIONES, T_OPCS };
 
 static void titulo_textos(u16 sel)
 {
-    texto_centro(BG_B, tx(TX_TITULO), 17, PAL1, FALSE);
-    texto_borrar(BG_B, 0, 19, 40, PAL1, FALSE);
-    texto_centro(BG_B, tx(TX_SUBTITULO), 19, PAL1, FALSE);
+    VDP_clearPlane(BG_B, TRUE);
+    VDP_fillTileMapRectInc(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, MENU_IDX_SERA),
+                           (40 - MENU_SERA_TW) / 2, 19, MENU_SERA_TW, MENU_SERA_TH);
+    texto_centro(BG_B, "MANIKIN", 22, PAL2, TRUE);
     static const Texto op[T_OPCS] = { TX_EMPEZAR, TX_OPCIONES };
     for (u16 i = 0; i < T_OPCS; i++) {
-        u16 y = 22 + i * 2, pal = i == sel ? PAL0 : PAL1;
-        texto_borrar(BG_B, 0, y, 40, pal, FALSE);
+        u16 y = 24 + i * 2, pal = i == sel ? PAL0 : PAL1;
         const char *t = tx(op[i]);
         u16 n = texto_largo(t), x = (40 - n) / 2;
-        texto(BG_B, t, x, y, pal, FALSE);
-        if (i == sel) { texto(BG_B, ">", x - 2, y, pal, FALSE); texto(BG_B, "<", x + n + 1, y, pal, FALSE); }
+        texto(BG_B, t, x, y, pal, TRUE);
+        if (i == sel) texto(BG_B, ">", x - 2, y, pal, TRUE);
     }
 }
 
 static void titulo(void)
 {
-    VDP_setWindowVPos(FALSE, 0);
-    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
-    PAL_setPalette(PAL3, pal_emblema, DMA);
-    paletas_texto();
-    for (u16 b = 0; b < 2; b++)
-        for (u16 i = 0; i < EMBLEMA_TILES; i++)
-            mapa_emb[b][i] = TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, TILE_USER_INDEX + b * EMBLEMA_TILES + i);
-    u16 idx_ac = TILE_USER_INDEX + 2 * EMBLEMA_TILES;
-    VDP_loadTileSet(&ts_acentos, idx_ac, DMA);
-    texto_acentos(idx_ac);
-
-    emblema_subir(0, 0, DMA);
-    VDP_setTileMapDataRect(BG_A, mapa_emb[0], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA);
-    emblema_subir(1, 1, DMA_QUEUE);
-
+    menu_cargar();
     u16 sel = T_EMPEZAR;
     titulo_textos(sel);
-
-    u16 cuadro = 1, banco = 1, prev = 0xFFFF;
+    u16 prev = 0xFFFF;
     while (TRUE) {
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
         if (n & (BUTTON_UP | BUTTON_DOWN)) { sel = (sel + 1) % T_OPCS; titulo_textos(sel); }
         if (n & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) {
             if (sel == T_EMPEZAR) break;
+            menu_fondo_luz(10);               /* más oscuro: las opciones ocupan toda la pantalla */
             opciones_pantalla();
-            /* vuelve al título: el emblema sigue donde iba */
-            paletas_texto();
-            VDP_setTileMapDataRect(BG_A, mapa_emb[banco ^ 1], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA);
+            menu_fondo_luz(16);
             titulo_textos(sel);
             prev = JOY_readJoypad(JOY_1);
         }
-        /* el banco "banco" ya tiene el cuadro "cuadro": mostrarlo y llenar el otro con el siguiente */
-        VDP_setTileMapDataRect(BG_A, mapa_emb[banco], EMB_X, EMB_Y, EMBLEMA_TW, EMBLEMA_TH, EMBLEMA_TW, DMA_QUEUE);
-        cuadro = (cuadro + 1) & (EMBLEMA_CUADROS - 1);
-        banco ^= 1;
-        emblema_subir(cuadro, banco, DMA_QUEUE);
         SYS_doVBlankProcess();
     }
+    texto_fuente_menu(0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
 }
 

@@ -48,13 +48,12 @@ SCRIPT="${SCRIPT:-shot@40,shot@60,120-125:start,180-320:right,220-235:c,270-272:
 
 # 5. Assert on the dumped frames: lit, colourful, changed over time, and not
 #    SGDK's exception (crash) screen.
-python3 "$ROOT/tests/check_frames.py" "$ART/frame_40.ppm" "$ART/frame_60.ppm"    # título: el emblema gira
+python3 "$ROOT/tests/check_menu.py" "$ART/frame_40.ppm" "$ART/frame_60.ppm"      # título: el fondo del planeta y el menú
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_60.ppm" "$ART/frame_275.ppm"   # sala: camina, salta, dispara
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_275.ppm" "$ART/frame_370.ppm"
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_370.ppm" "$ART/frame_399.ppm"   # agachado y disparo
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_399.ppm" "$ART/frame_434.ppm"   # apunta arriba
 python3 "$ROOT/tests/check_frames.py" "$ART/frame_434.ppm" "$ART/frame_474.ppm"   # corre en diagonal
-python3 "$ROOT/tests/check_emblema.py" "$ART/frame_"                             # el título muestra cuadros enteros
 
 # 5b. (Optional) prove sound actually plays, not just links: assert the energy
 #     printed at a checkpoint after a sound-triggering input is far above a

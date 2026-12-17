@@ -61,33 +61,49 @@ void texto_acentos(u16 idx) { idx_acentos = idx; }
 
 static const u8 UTF8_C3[] = { 0xA1, 0xA9, 0xAD, 0xB3, 0xBA, 0xB1, 0x81, 0x89, 0x8D, 0x93, 0x9A, 0x91 };
 
-/* lee un carácter de *s y devuelve su tile (o el del espacio si no lo conoce) */
-static u16 siguiente(const char **s)
+/* Fuente del menú (res/gfx/fuente_menu.png, tools/menu/menu_res.py): transparente, con contorno negro, en tres colores
+ * de la paleta 3 para leerse sobre el fondo del planeta. Mientras está puesta, el argumento pal de las funciones de
+ * abajo elige el color: PAL0 blanco (la fila elegida), PAL2 cian (títulos), PAL1 gris (el resto). */
+#define MENU_GLIFOS 112                               /* 96 ASCII + 16 con tilde, por color */
+static u16 menu_base;                                 /* 0: fuente normal */
+void texto_fuente_menu(u16 idx) { menu_base = idx; }
+
+/* lee un carácter de *s y devuelve su glifo: 0-95 ASCII desde el espacio, 96-111 las letras con tilde */
+static u16 glifo(const char **s)
 {
     const u8 *p = (const u8 *)*s;
     u8 c = *p++;
-    u16 t = TILE_FONT_INDEX;                          /* espacio */
-    if (c >= 32 && c < 127) t = TILE_FONT_INDEX + c - 32;
+    u16 g = 0;                                        /* espacio */
+    if (c >= 32 && c < 127) g = c - 32;
     else if (c == 0xC3) {
         u8 d = *p++;
-        for (u16 i = 0; i < sizeof(UTF8_C3); i++) if (UTF8_C3[i] == d) t = idx_acentos + i;
-        if (d == 0xBC) t = idx_acentos + 14;
-        if (d == 0x9C) t = idx_acentos + 15;
+        for (u16 i = 0; i < sizeof(UTF8_C3); i++) if (UTF8_C3[i] == d) g = 96 + i;
+        if (d == 0xBC) g = 96 + 14;
+        if (d == 0x9C) g = 96 + 15;
     } else if (c == 0xC2) {
         u8 d = *p++;
-        if (d == 0xBF) t = idx_acentos + 12;
-        if (d == 0xA1) t = idx_acentos + 13;
+        if (d == 0xBF) g = 96 + 12;
+        if (d == 0xA1) g = 96 + 13;
     } else while ((*p & 0xC0) == 0x80) p++;          /* otro carácter de varios bytes: un espacio */
     *s = (const char *)p;
-    return t;
+    return g;
+}
+
+/* tile y atributo de un glifo con la fuente que esté puesta */
+static u16 atributo(u16 g, u16 pal, bool prio)
+{
+    if (menu_base) {
+        u16 v = pal == PAL0 ? 0 : pal == PAL2 ? 1 : 2;
+        return TILE_ATTR_FULL(PAL3, prio, FALSE, FALSE, menu_base + v * MENU_GLIFOS + g);
+    }
+    return TILE_ATTR_FULL(pal, prio, FALSE, FALSE, g < 96 ? TILE_FONT_INDEX + g : idx_acentos + g - 96);
 }
 
 u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio)
 {
     u16 n = 0;
     while (*s) {
-        u16 t = siguiente(&s);
-        VDP_setTileMapXY(plano, TILE_ATTR_FULL(pal, prio, FALSE, FALSE, t), x + n, y);
+        VDP_setTileMapXY(plano, atributo(glifo(&s), pal, prio), x + n, y);
         n++;
     }
     return n;
@@ -96,7 +112,7 @@ u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio)
 u16 texto_largo(const char *s)
 {
     u16 n = 0;
-    while (*s) { siguiente(&s); n++; }
+    while (*s) { glifo(&s); n++; }
     return n;
 }
 
@@ -108,5 +124,5 @@ void texto_centro(VDPPlane plano, const char *s, u16 y, u16 pal, bool prio)
 
 void texto_borrar(VDPPlane plano, u16 x, u16 y, u16 n, u16 pal, bool prio)
 {
-    VDP_fillTileMapRect(plano, TILE_ATTR_FULL(pal, prio, FALSE, FALSE, TILE_FONT_INDEX), x, y, n, 1);
+    VDP_fillTileMapRect(plano, atributo(0, pal, prio), x, y, n, 1);
 }

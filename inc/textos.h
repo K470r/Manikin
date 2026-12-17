@@ -20,6 +20,8 @@ const char *tx_estado(const char *clave);
 
 /* dónde están en la VRAM los 16 tiles de res/gfx/acentos.png (los carga quien dibuja) */
 void texto_acentos(u16 idx);
+/* fuente del menú en el tile idx (0 vuelve a la fuente normal); ver textos.c */
+void texto_fuente_menu(u16 idx);
 /* dibuja s (UTF-8) en el plano; devuelve cuántas casillas ocupó */
 u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio);
 u16 texto_largo(const char *s);

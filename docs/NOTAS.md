@@ -494,3 +494,15 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
 - El juego arranca en la bodega del nivel 1 (`SALA_N1_BODEGA`); los tests de escenas llegan a las salas de prueba restando su id.
 - Por ahora SERA empieza con todas las mejoras de prueba; cuando existan la Chispa (electrónica) y la Barrida (ferretería) como objetos, la partida nueva empieza sin mejoras.
 - La ROM pasó de 1.25 MB a 1.75 MB: el fin de ROM en `src/rom_header.c` hay que subirlo cuando crece (lo avisa el test).
+
+## Título y opciones con el fondo del planeta (Dec 17)
+- Edwin aprobó sin cambios el fondo del planeta (docs/img/menu/fondo_menu.png, 320x224, 3 paletas, 908 tiles; lo hace
+  tools/menu/fondo_menu.py desde art/edwin/menu_fondo.png en la rama de la intro). Va tal cual en el plano A del título
+  y de las opciones (IMAGE img_menu); el emblema giratorio del título se quitó (ROM de 1,75 a 1,5 MB, fin $17FFFF).
+- tools/menu/menu_res.py copia el fondo a res/gfx/menu_fondo.png y hace la fuente del menú (transparente, contorno negro
+  y sombra, blanco/cian/gris en la paleta 3, 336 tiles), SERA al doble (9x3 tiles) e inc/menu_gen.h (pal_menu).
+- textos.c: texto_fuente_menu(idx) pone esa fuente; mientras está puesta, PAL0 = blanco (elegido), PAL2 = cian
+  (títulos), PAL1 = gris. El título la quita al salir.
+- En opciones el fondo baja a 10/16 de luz (solo paleta, el arte no cambia) para que se lean las 6 filas y la ayuda.
+- Durante el título no hay sprites, así que los tiles del menú usan también la VRAM de sprites; el juego la rellena.
+- tests/check_menu.py compara la captura del título con el PNG (100% igual arriba) y busca EMPEZAR en blanco.

@@ -82,7 +82,8 @@ u8 config_botones(u16 p)
 }
 
 /* --- pantalla ----------------------------------------------------------------------------------------------------
- * PAL1: texto normal; PAL0: la fila elegida (cian). Las dos solo usan los colores 1 (fondo) y 5 (letra). */
+ * Va sobre el fondo del planeta con la fuente del menú (textos.c): PAL0 la fila elegida (blanco), PAL1 el resto (gris),
+ * PAL2 los títulos (cian). */
 enum { F_IDIOMA, F_SALTO, F_DISPARO, F_HABILIDAD, F_FABRICA, F_VOLVER, FILAS };
 static const u16 FILA_Y[FILAS] = { 7, 11, 13, 15, 18, 21 };
 #define COL_NOMBRE 6
@@ -117,15 +118,14 @@ static void ayuda(u16 sel, bool esperando)
 static void todo(u16 sel, bool esperando)
 {
     VDP_clearPlane(BG_B, TRUE);
-    texto_centro(BG_B, tx(TX_OPCIONES), 3, PAL0, TRUE);
+    texto_centro(BG_B, tx(TX_OPCIONES), 3, PAL2, TRUE);
     for (u16 f = 0; f < FILAS; f++) fila(f, sel, esperando);
-    texto(BG_B, tx(TX_BOTONES), 3, 9, PAL1, TRUE);
+    texto(BG_B, tx(TX_BOTONES), 3, 9, PAL2, TRUE);
     ayuda(sel, esperando);
 }
 
 void opciones_pantalla(void)
 {
-    VDP_clearPlane(BG_A, TRUE);
     u16 sel = 0, prev = JOY_readJoypad(JOY_1);
     bool esperando = FALSE;
     todo(sel, esperando);
