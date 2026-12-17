@@ -36,7 +36,7 @@ col_pinzas = bl.coleccion("pinzas")
 
 
 # ---------------------------------------------------------------- materiales
-def mat_obsidiana(nombre, grietas=1.0, escala=2.5):
+def mat_obsidiana(nombre, grietas=1.0, escala=2.5, calor=0.0):
     """Obsidiana: casi negra, brillante, con un poco de azul en los reflejos y grietas finas que brillan naranja."""
     m, n, l, b = bl.nodos(nombre)
     tc = n.new("ShaderNodeTexCoord")
@@ -59,6 +59,9 @@ def mat_obsidiana(nombre, grietas=1.0, escala=2.5):
     l.new(r2.outputs["Fac"], mk.inputs["Fac"])
     em = bl.mate(n, l, "MULTIPLY", g.outputs["Color"], mk.outputs["Color"])
     em2 = bl.mate(n, l, "MULTIPLY", em.outputs["Value"], 2.4 * grietas)
+    if calor:      # placa al rojo: brillo propio que varía con el ruido (más caliente abajo y en el centro)
+        cal = bl.mate(n, l, "MULTIPLY", r2.outputs["Fac"], calor)
+        em2 = bl.mate(n, l, "ADD", em2.outputs["Value"], cal.outputs["Value"])
     b.inputs["Emission Color"].default_value = (*MAGMA, 1)
     l.new(em2.outputs["Value"], b.inputs["Emission Strength"])
     return m
@@ -73,19 +76,25 @@ def mat_magma(nombre):
     l.new(rv.outputs["Color"], vm.inputs[0])
     va = n.new("ShaderNodeVectorMath"); va.operation = "ADD"
     l.new(tc.outputs["Object"], va.inputs[0]); l.new(vm.outputs["Vector"], va.inputs[1])
-    vo = n.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 2.6
+    vo = n.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 3.6
     l.new(va.outputs["Vector"], vo.inputs["Vector"])
-    c = bl.rampa(n, (1.0, 0.45, 0.06), (0.35, 0.07, 0.015), 0.0, 0.07)
+    vc = n.new("ShaderNodeTexVoronoi"); vc.inputs["Scale"].default_value = 3.6      # cada celda arde distinto
+    l.new(va.outputs["Vector"], vc.inputs["Vector"])
+    cc = bl.rampa(n, (0.25, 0.25, 0.25), (1.4, 1.4, 1.4), 0.2, 0.9)
+    l.new(vc.outputs["Color"], cc.inputs["Fac"])
+    c = bl.rampa(n, (1.0, 0.45, 0.06), (0.28, 0.05, 0.01), 0.0, 0.06)
     l.new(vo.outputs["Distance"], c.inputs["Fac"])
     l.new(c.outputs["Color"], b.inputs["Base Color"])
     l.new(c.outputs["Color"], b.inputs["Emission Color"])
-    s = bl.rampa(n, (1, 1, 1), (0.16, 0.16, 0.16), 0.0, 0.06)
-    l.new(vo.outputs["Distance"], s.inputs["Fac"])
+    s0 = bl.rampa(n, (1, 1, 1), (0.12, 0.12, 0.12), 0.0, 0.05)
+    l.new(vo.outputs["Distance"], s0.inputs["Fac"])
+    s = n.new("ShaderNodeMix"); s.data_type = "RGBA"; s.blend_type = "MULTIPLY"; s.inputs[0].default_value = 1.0
+    l.new(s0.outputs["Color"], s.inputs[6]); l.new(cc.outputs["Color"], s.inputs[7])
     # zonas que arden más (ruido grande): el abdomen no brilla parejo
     rz = bl.ruido(n, 0.9, 2, tc.outputs["Object"], l)
     zr = bl.rampa(n, (0.35, 0.35, 0.35), (1.6, 1.6, 1.6), 0.4, 0.65)
     l.new(rz.outputs["Fac"], zr.inputs["Fac"])
-    s1 = bl.mate(n, l, "MULTIPLY", s.outputs["Color"], zr.outputs["Color"])
+    s1 = bl.mate(n, l, "MULTIPLY", s.outputs[2], zr.outputs["Color"])
     s2 = bl.mate(n, l, "MULTIPLY", s1.outputs["Value"], 1.8)
     l.new(s2.outputs["Value"], b.inputs["Emission Strength"])
     b.inputs["Roughness"].default_value = 0.3
@@ -108,18 +117,23 @@ def mat_roca(nombre, color=(0.16, 0.13, 0.1), escala=1.5):
 
 OBS = mat_obsidiana("obsidiana")
 OBS_P = mat_obsidiana("obsidiana_pinza", grietas=0.6, escala=3.5)
+OBS_L = mat_obsidiana("obsidiana_pata", grietas=0.25, escala=4.5)
 MAG = mat_magma("magma")
 ROCA = mat_roca("roca")
 ROCA_OSC = mat_roca("roca_osc", (0.11, 0.09, 0.075), 1.0)
 ROCA_F = mat_roca("roca_f", (0.09, 0.07, 0.055), 1.2)
 CRISTAL = bl.mat_simple("cristal", (0.6, 0.22, 0.02), rough=0.12, emis=(1.0, 0.38, 0.02), fuerza=0.55)
 TUNEL = bl.mat_simple("tunel", (0.01, 0.008, 0.006), rough=0.9)
-OJO = bl.mat_simple("ojo", (1.0, 0.65, 0.1), rough=0.05, coat=1.0, emis=(1.0, 0.4, 0.0), fuerza=1.0)
+OJO = bl.mat_simple("ojo", (0.7, 0.3, 0.01), rough=0.05, coat=1.0, emis=(1.0, 0.42, 0.0), fuerza=0.08)
 ARTIC = bl.mat_simple("articulacion", (0.05, 0.035, 0.03), rough=0.35, coat=0.5)
+PLACA_C = mat_obsidiana("placa_caliente", grietas=2.0, escala=4.0, calor=0.35)
 LAVA = bl.mat_simple("lava", (1, 0.3, 0.02), emis=MAGMA, fuerza=2.5)
 
 
 # ---------------------------------------------------------------- ayudas
+PIEL = 0.88       # piel real del cuerpo respecto al radio dado: escamas (93 %) y cristales (85 %) quedan encajados
+
+
 def metabolas(nombre, elementos, mat, col, res=0.06, umbral=0.3):
     mb = bpy.data.metaballs.new(nombre)
     mb.resolution = res; mb.render_resolution = res; mb.threshold = umbral
@@ -127,8 +141,8 @@ def metabolas(nombre, elementos, mat, col, res=0.06, umbral=0.3):
     bpy.context.scene.collection.objects.link(ob)
     for tipo, c, s, g, r in elementos:
         e = mb.elements.new(); e.type = tipo; e.co = c; e.radius = r; e.stiffness = 2.0
-        if tipo == "ELLIPSOID":
-            e.size_x, e.size_y, e.size_z = s
+        if tipo == "ELLIPSOID":       # con radio 1, rigidez 2 y umbral 0.3 la superficie queda al 68.4 % del tamaño:
+            e.size_x, e.size_y, e.size_z = (v * PIEL / 0.684 for v in s)   # la piel real queda al 88 % del radio pasado
         elif tipo == "CAPSULE":
             e.size_x = s[0]
         e.rotation = Euler(tuple(math.radians(a) for a in g)).to_quaternion()
@@ -195,163 +209,191 @@ def rugosa(ob, fuerza=0.25, escala=0.6, niveles=4, semilla=0):
 
 
 # ---------------------------------------------------------------- la bestia
+# v3 (17 dic): Edwin dijo que la v2 "parece una langosta, muy terrícola". Ahora sigue su dibujo: insecto colgado
+# de la bóveda, cabeza ancha en cuña con racimo de ojos ámbar y colmillos, tórax de anillos con magma en las
+# juntas, patas delgadas de nudos gruesos clavadas en el techo, dos patas raptoras con hoces dentadas (nada de
+# pinzas) y una cola de anillos que baja a un saco de magma con escamas de obsidiana a un lado.
 Y = 3.4            # plano medio del cuerpo (detrás de las cornisas)
-HX, HZ = 0.1, 2.95   # centro del cefalotórax
+HX, HZ = 0.1, 2.95   # referencia vieja (luces)
+CAB = Vector((-2.3, Y - 0.15, 2.2))          # centro de la cabeza
+CAB_R = (1.25, 1.1, 0.85)
+SACO = Vector((1.25, Y - 0.05, -0.1))        # centro del saco de magma
+SACO_R = (1.2, 1.05, 1.5)
+# segmentos del tórax: (centro, radios)
+TOR = [(Vector((-1.25, Y, 2.5)), (0.62, 0.8, 0.62)), (Vector((-0.45, Y, 2.72)), (0.72, 0.95, 0.75)),
+       (Vector((0.45, Y + 0.05, 2.9)), (0.78, 1.0, 0.82)), (Vector((1.35, Y + 0.1, 2.95)), (0.75, 0.95, 0.78)),
+       (Vector((2.15, Y + 0.1, 2.85)), (0.58, 0.75, 0.6))]
+
+
+def escamas(c, ejes, filas, cols, th0, th1, ph0, ph1, tam, nombre, col, levanta=-18, plano=0.32, mat=None):
+    """Escamas talladas sobre un elipsoide, orientadas por su normal y solapadas (la mitad queda dentro: nada flota)."""
+    c = Vector(c)
+    for i in range(filas):
+        for j in range(cols):
+            th = th0 + (th1 - th0) * (i + 0.5 * (j % 2)) / filas
+            ph = ph0 + (ph1 - ph0) * j / max(1, cols - 1)
+            u = Vector((-math.sin(th) * math.cos(ph), -math.sin(th) * math.sin(ph), math.cos(th)))
+            q = c + Vector((u.x * ejes[0], u.y * ejes[1], u.z * ejes[2])) * 0.93
+            nrm = Vector((u.x / ejes[0], u.y / ejes[1], u.z / ejes[2])).normalized()
+            ob = placa(f"{nombre}{i}{j}", tuple(q), (tam * rnd.uniform(0.85, 1.15), tam * 0.8, tam * plano), (0, 0, 0), mat or OBS, col)
+            ob.rotation_euler = nrm.to_track_quat("Z", "X").to_euler()
+            ob.rotation_euler.rotate_axis("X", math.radians(levanta))
+
+
+def sup(c, r, dx, dz, lado=-1):
+    """Punto de la superficie de un elipsoide (c, r) que mira a la cámara (lado -1) en el desplazamiento dx, dz."""
+    k = max(0.05, 1 - (dx / r[0]) ** 2 - (dz / r[2]) ** 2)
+    return Vector((c.x + dx, c.y + lado * r[1] * math.sqrt(k), c.z + dz))
+
+
+def hoja(nombre, a, b, ancho, grueso, mat, col):
+    """Segmento plano de quitina de a a b, con la cara ancha hacia la cámara (facetado como las escamas)."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    return placa(nombre, tuple((a + b) / 2), (d.length * 1.08, grueso, ancho), (0, -math.atan2(d.z, d.x), 0), mat, col)
+
+
+def pata(nombre, puntos, radios, col, mat=None, nudo=1.25, placas=1):
+    """Pata segmentada: tramos de quitina con un nudo oscuro y grueso en cada articulación (todo encajado)."""
+    mat = mat or OBS_L
+    pts = [Vector(p) for p in puntos]
+    for i in range(len(pts) - 1):
+        bl.tubo(f"{nombre}_t{i}", tuple(pts[i]), tuple(pts[i + 1]), radios[i], mat, col, lados=10, r2=radios[i + 1])
+        # anillo de placa a media pieza
+        if i < placas: hoja(f"{nombre}_p{i}", tuple(pts[i].lerp(pts[i + 1], 0.2)), tuple(pts[i].lerp(pts[i + 1], 0.75)),
+             radios[i] * 2.3, radios[i] * 2.1, mat, col)
+        if i > 0:
+            bl.esfera(f"{nombre}_n{i}", tuple(pts[i]), radios[i] * nudo, ARTIC, col, seg=14)
+    return pts[-1]
 
 
 def cuerpo():
     J = col_jefe
     E = "ELLIPSOID"
-    metabolas("torax", [
-        (E, (HX, Y, HZ), (1.35, 1.15, 1.0), (0, -15, 0), 1.0),            # cefalotórax
-        (E, (HX + 1.4, Y + 0.1, HZ + 0.6), (1.4, 1.25, 0.95), (0, -10, 0), 1.0),   # tórax pegado al techo
-        (E, (HX - 0.65, Y - 0.15, HZ - 0.35), (0.6, 0.6, 0.5), (0, -25, 0), 1.0),  # cara
-    ], OBS, J)
-    # caparazón: escamas talladas sobre la superficie de cada elipsoide, orientadas por su normal y montadas
-    # unas sobre otras (la mitad de cada escama queda dentro del cuerpo: nada flota)
-    def escamas(c, ejes, filas, cols, th0, th1, ph0, ph1, tam, nombre):
-        c = Vector(c)
-        for i in range(filas):
-            for j in range(cols):
-                th = th0 + (th1 - th0) * (i + 0.5 * (j % 2)) / filas       # polar desde arriba
-                ph = ph0 + (ph1 - ph0) * j / max(1, cols - 1)              # alrededor (0 = hacia -x, la cara)
-                u = Vector((-math.sin(th) * math.cos(ph), -math.sin(th) * math.sin(ph), math.cos(th)))
-                q = c + Vector((u.x * ejes[0], u.y * ejes[1], u.z * ejes[2])) * 0.93
-                nrm = Vector((u.x / ejes[0], u.y / ejes[1], u.z / ejes[2])).normalized()
-                rot = nrm.to_track_quat("Z", "X").to_euler()
-                ob = placa(f"{nombre}{i}{j}", tuple(q), (tam * rnd.uniform(0.85, 1.15), tam * 0.8, tam * 0.32), (0, 0, 0), OBS, J)
-                ob.rotation_euler = rot
-                ob.rotation_euler.rotate_axis("X", math.radians(-18))   # el borde de atrás se levanta: escamas solapadas
-    escamas((HX, Y, HZ), (1.35, 1.15, 1.0), 4, 6, 0.15, 1.45, -0.2, 3.3, 0.8, "cap")
-    escamas((HX + 1.4, Y + 0.1, HZ + 0.6), (1.4, 1.25, 0.95), 4, 6, 0.15, 1.4, -0.2, 3.3, 0.85, "tor")
-    # cresta de cuernos a lo largo del lomo, curvados hacia atrás
-    for k in range(7):
-        x = HX - 0.8 + 0.5 * k
-        z = HZ + 0.85 + 0.45 * math.sin(math.pi * k / 6)
-        espina_curva(f"cresta{k}", (x, Y - 0.1, z), (0.4, -0.1, 1), 0.55 - 0.03 * k, 0.12, OBS_P, J, 0.45, atras=(1, 0, 0))
-    # cuernos de la frente, hacia delante y arriba
-    for sy in (-0.45, 0.35):
-        espina_curva(f"cuerno{sy}", (HX - 1.0, Y + sy - 0.2, HZ + 0.55), (-1, 0, 0.5), 0.9, 0.13, OBS_P, J, 0.35, atras=(0, 0, 1))
-    # seis ojos ámbar en la cara (dos grandes, cuatro chicos), con aro oscuro
-    for (dx, dz, r) in ((-0.55, 0.25, 0.17), (-0.25, 0.42, 0.19), (-0.85, 0.0, 0.11), (-0.5, -0.05, 0.1),
-                        (-0.15, 0.12, 0.09), (-0.95, 0.3, 0.08)):
-        c = (HX + dx, Y - 0.82, HZ + dz)
-        bl.tubo("aro_ojo", (c[0], c[1] + 0.06, c[2]), (c[0], c[1] - 0.02, c[2]), r * 1.3, ARTIC, J, lados=16)
-        bl.esfera("ojo", c, r * 0.75, OJO, J, esc=(1, 0.7, 1))
-    # quelíceros: colmillos cortos bajo la cara
-    for s in (-0.25, 0.2):
-        espina_curva(f"quel{s}", (HX - 1.15, Y - 0.5 + s, HZ - 0.45), (-0.4, 0, -1), 0.55, 0.09, OBS_P, J, 0.35, atras=(1, 0, 0))
-    # patas: tres por lado que suben y se clavan en el techo (fémur, tibia), con articulaciones rojizas
-    for k, (bx, by) in enumerate(((HX + 0.5, Y - 0.7), (HX + 1.3, Y - 0.75), (HX + 2.1, Y - 0.6),
-                                  (HX + 0.7, Y + 0.7), (HX + 1.5, Y + 0.75), (HX + 2.3, Y + 0.7))):
-        lejos = by > Y
-        rod = Vector((bx + (-0.6 if k % 3 == 0 else 0.4), by - (0.0 if lejos else 0.5), HZ + 1.45 + 0.2 * (k % 3)))
-        techo_ = Vector((bx + (-1.0 if k % 3 == 0 else 0.9), by - (0.0 if lejos else 0.3), 6.3))
-        base = Vector((bx, by, HZ + 0.4))
-        bl.tubo("femur", tuple(base), tuple(rod), 0.17, OBS, J, lados=12, r2=0.13)
-        bl.esfera("rodilla", tuple(rod), 0.17, ARTIC, J)
-        bl.tubo("tibia", tuple(rod), tuple(techo_), 0.13, OBS, J, lados=12, r2=0.05)
-        for t in (0.3, 0.6):     # púas en las patas
+    el = [(E, tuple(c), r, (0, 0, 0), 1.0) for c, r in TOR]
+    el += [(E, tuple(CAB), CAB_R, (0, math.radians(12), 0), 1.0),                       # cabeza en cuña
+           (E, tuple(CAB + Vector((0.55, 0.05, 0.35))), (0.85, 0.85, 0.6), (0, math.radians(-10), 0), 1.0),  # frente alta
+           (E, tuple(CAB + Vector((-0.75, -0.05, -0.3))), (0.55, 0.6, 0.42), (0, math.radians(20), 0), 1.0)]  # hocico
+    metabolas("torax", el, OBS, J)
+    # tórax: cada anillo lleva una banda de escamas y entre anillo y anillo asoma un aro de magma
+    for k, (c, r) in enumerate(TOR):
+        escamas(c, r, 3, 7, 0.1, 1.75, -0.3, 3.4, 0.62 * r[2] + 0.12, f"tor{k}", J, levanta=-25)
+    # cabeza: escamas grandes y angulosas en capas (tejado de pizarra), con aristas que apuntan atrás y arriba
+    escamas(CAB + Vector((0.2, 0, 0.1)), (1.35, 1.13, 0.93), 5, 7, 0.05, 1.55, -0.25, 3.4, 0.8, "cab", J, levanta=-38, plano=0.2)
+    # ceja de escamas que se levantan sobre el racimo de ojos, y mandíbula de placas debajo
+    escamas(CAB, CAB_R, 1, 6, 1.1, 1.3, 0.75, 2.3, 0.52, "ceja", J, levanta=-50, plano=0.24)
+    escamas(CAB, CAB_R, 1, 6, 2.15, 2.35, 0.6, 2.4, 0.46, "quijada", J, levanta=-30, plano=0.24)
+    for k in range(5):           # aristas del cráneo
+        x = CAB.x - 0.55 + 0.38 * k
+        z = CAB.z + 0.55 + 0.18 * math.sin(math.pi * k / 4)
+        espina_curva(f"arista{k}", (x, CAB.y - 0.25, z), (0.7, -0.2, 0.7), 0.45, 0.1, OBS_P, J, 0.3, atras=(1, 0, 0), n=3)
+    # racimo de ojos ámbar en la cara (dos grandes atrás, cuatro chicos hacia el hocico), con aro oscuro
+    for (dx, dz, r) in ((0.3, 0.1, 0.25), (-0.05, -0.12, 0.2), (-0.38, -0.22, 0.11), (-0.12, 0.25, 0.1),
+                        (0.15, -0.35, 0.09), (-0.6, -0.05, 0.08)):
+        c = sup(CAB, tuple(v * PIEL for v in CAB_R), dx * 1.1, dz * 1.05) + Vector((0, 0.02, 0))     # medio hundido en su cuenca
+        bl.esfera("aro_ojo", tuple(c + Vector((0, 0.03, 0))), r * 1.5, ARTIC, J, esc=(1, 0.55, 1))
+        bl.esfera("ojo", tuple(c + Vector((0, -0.02, 0))), r, OJO, J, esc=(1, 0.6, 1))
+    # colmillos: cuatro quelíceros curvos con un diente, y dos palpos de tres tramos con garfio
+    boca = CAB + Vector((-0.55, -0.45, -0.55))
+    for (dx, dy, L) in ((0.0, -0.1, 0.55), (0.3, -0.05, 0.5), (-0.15, 0.45, 0.45), (0.25, 0.5, 0.42)):
+        b = boca + Vector((dx, dy, 0.05))
+        p = espina_curva(f"colm{dx}{dy}", tuple(b), (-0.25, 0, -1), L, 0.085, OBS_P, J, 0.45, atras=(1, 0, 0), n=4)
+        espina_curva(f"diente{dx}{dy}", tuple(b + Vector((-0.05, 0, -L * 0.45))), (1, 0, -0.3), 0.12, 0.03, OBS_P, J, 0.1, n=2)
+    for s in (-0.25, 0.35):
+        a = boca + Vector((0.35, s, 0.15))
+        fin = pata(f"palpo{s}", [a, a + Vector((-0.15, 0, -0.35)), a + Vector((-0.45, 0, -0.55))], [0.07, 0.06, 0.04], J, OBS_P, 1.3)
+        espina_curva(f"garfio_p{s}", tuple(fin), (-0.6, 0, -0.5), 0.18, 0.035, OBS_P, J, 0.6, atras=(1, 0, 0), n=3)
+    # patas de anclaje: nacen del lomo, suben a una rodilla nudosa y se clavan en la bóveda
+    for k, (bx, by, kx, kz, tx) in enumerate(((-0.6, -0.5, -1.1, 4.45, -1.6), (0.45, -0.55, 0.3, 4.65, 0.75),
+                                              (1.6, -0.4, 2.05, 4.3, 2.7), (0.0, 0.6, -0.3, 4.6, -0.6),
+                                              (1.1, 0.65, 1.3, 4.7, 1.7))):
+        base = Vector((bx, Y + by, 3.05 + 0.15 * math.cos(bx)))
+        rod = Vector((kx, Y + by * 1.2, kz))
+        techo_ = Vector((tx, Y + by * 1.1, 6.5))
+        pata(f"ancla{k}", [base, rod, rod.lerp(techo_, 0.5), techo_], [0.27, 0.22, 0.18, 0.13], J, nudo=1.4)
+        for t in (0.35, 0.7):
             p = rod.lerp(techo_, t)
-            espina_curva(f"pua{k}{t}", tuple(p), (0.3, -0.3, -1), 0.25, 0.04, OBS_P, J, 0.2)
-        placa("placa_femur", tuple(base.lerp(rod, 0.5)), (0.45, 0.25, 0.2), (0, math.radians(-50), 0), OBS, J)
-    # cristales de cuarzo en los hombros y en la cintura (los que rompe la Lanza en la fase 1)
-    # (como en el dibujo de Edwin: una corona en los hombros, una fila por el lomo y un collar colgando bajo el tórax)
-    CAB, TOR = ((HX, Y, HZ), (1.35, 1.15, 1.0)), ((HX + 1.4, Y + 0.1, HZ + 0.6), (1.4, 1.25, 0.95))
-    for (cc, th, ph, n, tam) in ((CAB, 0.5, 1.2, 6, 0.6), (CAB, 0.9, 1.6, 5, 0.5), (CAB, 0.35, 2.4, 5, 0.55),
-                                 (TOR, 0.3, 0.6, 6, 0.65), (TOR, 0.5, 1.4, 6, 0.6), (TOR, 0.75, 2.0, 5, 0.55),
-                                 (TOR, 0.4, 2.8, 5, 0.6), (TOR, 1.0, 0.9, 4, 0.45), (CAB, 1.2, 1.3, 4, 0.45)):
-        racimo_en(cc[0], cc[1], th, ph, n, tam, J)
-    for (cc, ph) in ((TOR, 1.2), (TOR, 1.7), (CAB, 1.9), (TOR, 2.3)):      # collar que cuelga
-        racimo_en(cc[0], cc[1], 2.5, ph, 4, 0.5, J, hacia=-0.6)
-    # abdomen colgante: anillos de magma que bajan en curva hacia la derecha, con placas de obsidiana encima
-    pts = [Vector((HX + 2.0, Y + 0.1, HZ + 0.3)), Vector((HX + 2.9, Y, HZ - 0.3)), Vector((HX + 3.0, Y - 0.1, HZ - 1.8)),
-           Vector((HX + 2.4, Y - 0.15, HZ - 2.6))]
-    def ABD(t):        # radio del abdomen: crece hasta un saco de ~1.9 m de alto y se cierra en el aguijón
-        return 0.75 + 1.0 * math.sin(math.pi * min(1, t * 1.1)) - 0.55 * max(0, t - 0.8) * 5
-    def curva(t):
-        u = 1 - t
-        return pts[0] * u ** 3 + pts[1] * 3 * u * u * t + pts[2] * 3 * u * t * t + pts[3] * t ** 3
-    el = []
-    for k in range(11):
-        t = k / 10
-        c = curva(t)
-        r = ABD(t)
-        el.append(("ELLIPSOID", tuple(c), (r * 0.9, r * 0.85, r * 0.75), (0, 0, 0), 1.0))
-    metabolas("abdomen", el, MAG, J)
-    for k in range(10):          # placas de la espalda del abdomen (la cara de atrás y la de arriba)
-        t = k / 9
-        c = curva(t)
-        d = (curva(min(1, t + 0.05)) - curva(max(0, t - 0.05))).normalized()
-        r = ABD(t)
-        fuera = Vector((-d.z, 0, d.x)).normalized()       # hacia la derecha-atrás de la curva
-        for s in (-1, 1):
-            q = c + fuera * r * 0.65 + Vector((0, s * r * 0.35, 0))
-            ang = math.atan2(d.z, d.x)
-            placa(f"seg{k}{s}", tuple(q), (max(0.2, r * 0.7), r * 0.6, 0.12), (0, -ang + math.pi / 2, math.radians(s * 20)), OBS, J)
-        espina_curva(f"espalda{k}", tuple(c + fuera * r * 0.75), tuple(fuera + Vector((0, 0, 0.2))), 0.28 * r + 0.1, 0.1, OBS_P, J, 0.3)
-    # costra: placas de obsidiana sueltas sobre la cara del abdomen que mira a la cámara; el magma asoma entre ellas
-    for k in range(9):
-        t = (k + 0.5) / 9
-        c = curva(t)
-        r = ABD(t)
-        for m_ in range(2):
-            ph = rnd.uniform(-0.9, 0.9) + (0.6 if m_ else -0.4)
-            u = Vector((math.sin(ph) * 0.9, -math.cos(ph), rnd.uniform(-0.4, 0.4))).normalized()
-            q = c + Vector((u.x * r * 0.9, u.y * r * 0.85, u.z * r * 0.75)) * 0.92
-            ob = placa(f"costra{k}{m_}", tuple(q), (r * rnd.uniform(0.35, 0.5), r * 0.3, 0.12), (0, 0, 0), OBS, J)
-            ob.rotation_euler = u.to_track_quat("Z", "X").to_euler()
-    # aguijón al final del abdomen
-    fin = curva(1.0)
-    espina_curva("aguijon", tuple(fin), (-0.3, 0, -1), 0.7, 0.16, OBS_P, J, 0.5, atras=(-1, 0, 0))
+            espina_curva(f"pua{k}{t}", tuple(p + Vector((0, -0.08, 0))), (0.5, -0.3, -1), 0.22, 0.04, OBS_P, J, 0.2, n=3)
+    # dos patas que se arquean a la derecha y bajan con garfio (como en el dibujo)
+    for k, (by, kx, kz, fx, fz) in enumerate(((-0.35, 3.3, 3.95, 4.15, 2.55), (0.5, 3.7, 3.6, 4.4, 1.9))):
+        base = Vector((2.35, Y + by, 2.95 - 0.2 * k))
+        rod = Vector((kx, Y + by, kz)); fin = Vector((fx, Y + by, fz))
+        pata(f"arco{k}", [base, base.lerp(rod, 0.55) + Vector((0, 0, 0.15)), rod, fin], [0.18, 0.16, 0.13, 0.08], J, nudo=1.3)
+        espina_curva(f"garra_d{k}", tuple(fin), (-0.3, 0, -1), 0.6, 0.08, OBS_P, J, 0.55, atras=(-1, 0, 0), n=4)
+        espina_curva(f"espolon_d{k}", tuple(rod.lerp(fin, 0.6)), (-0.6, 0, -0.4), 0.25, 0.04, OBS_P, J, 0.3, n=3)
+    # cristales: corona en los hombros y fila por el lomo, y el collar que cuelga bajo el tórax
+    for (k, th, ph, n, tam) in ((1, 0.35, 1.3, 5, 0.5), (2, 0.25, 1.7, 6, 0.6), (3, 0.3, 1.4, 6, 0.55),
+                                (4, 0.45, 1.6, 5, 0.5), (0, 0.6, 1.5, 4, 0.4)):
+        racimo_en(TOR[k][0], TOR[k][1], th, ph, n, tam, J)
+    for (k, ph) in ((0, 1.5), (1, 1.3), (1, 1.75), (2, 1.45), (3, 1.65)):
+        racimo_en(TOR[k][0], TOR[k][1], 2.55, ph, 5, 0.55, J, hacia=-0.9)
+    racimo_en(CAB + Vector((0.55, 0.05, 0.35)), (0.85, 0.85, 0.6), 0.4, 1.4, 4, 0.4, J)
+    # cola: anillos que bajan del tórax al saco, cada uno con su banda de escamas y magma en la junta
+    cola = [(Vector((1.05, Y, 2.05)), 0.55), (Vector((1.1, Y, 1.6)), 0.6), (Vector((1.15, Y - 0.02, 1.15)), 0.68)]
+    metabolas("cola", [(E, tuple(c), (r, r * 1.1, r * 0.62), (0, 0, 0), 1.0) for c, r in cola], OBS, J)
+    for k, (c, r) in enumerate(cola):
+        escamas(c, (r, r * 1.1, r * 0.62), 2, 7, 0.4, 1.9, -0.3, 3.4, r * 0.75, f"cola{k}", J, levanta=-30)
+    # saco de magma: celdas incandescentes, escamas de obsidiana cubriendo la mitad derecha y espinas en el borde
+    metabolas("saco", [(E, tuple(SACO), SACO_R, (0, 0, 0), 1.0),
+                       (E, tuple(SACO + Vector((-0.05, 0, 1.15))), (0.8, 0.75, 0.6), (0, 0, 0), 1.0)], MAG, J)
+    # placas planas sobre todo el saco: las de delante e izquierda arden (calientes), las de la derecha son obsidiana;
+    # entre placa y placa queda la costura de magma
+    # escamas sueltas de obsidiana, de tamaños dispares, cubriendo la mitad derecha (la izquierda queda en carne viva)
+    for k in range(22):
+        th = rnd.uniform(0.25, 2.75); ph = rnd.uniform(2.0, 3.5)
+        u = Vector((-math.sin(th) * math.cos(ph), -math.sin(th) * math.sin(ph), math.cos(th)))
+        q = SACO + Vector((u.x * SACO_R[0], u.y * SACO_R[1], u.z * SACO_R[2])) * 0.92
+        nrm = Vector((u.x / SACO_R[0], u.y / SACO_R[1], u.z / SACO_R[2])).normalized()
+        t_ = rnd.uniform(0.4, 0.8)
+        ob = placa(f"saco_e{k}", tuple(q), (t_, t_ * rnd.uniform(0.6, 0.9), 0.13), (0, 0, 0), OBS, J)
+        ob.rotation_euler = nrm.to_track_quat("Z", "X").to_euler()
+        ob.rotation_euler.rotate_axis("Z", rnd.uniform(0, 3.1))
+        ob.rotation_euler.rotate_axis("X", math.radians(-12))
+    for k in range(5):
+        th = 0.6 + 0.4 * k
+        u = Vector((math.sin(th), 0.15, math.cos(th)))
+        q = SACO + Vector((u.x * SACO_R[0], u.y * SACO_R[1], u.z * SACO_R[2])) * 0.95
+        espina_curva(f"espina_s{k}", tuple(q), tuple(u + Vector((0, 0, 0.3))), 0.45, 0.09, OBS_P, J, 0.35, n=4)
+    for (th, ph) in ((1.0, 0.3), (1.6, 0.1)):
+        racimo_en(SACO, SACO_R, th, ph, 3, 0.35, J)
 
 
-def pinza(raiz, codo, muneca, dir_pinza, s):
-    """Brazo excavador: húmero y antebrazo de placas con púas, y la pinza (dedo fijo y dedo móvil abiertos)."""
-    P = col_pinzas
-    raiz, codo, muneca = Vector(raiz), Vector(codo), Vector(muneca)
-    bl.tubo("humero", tuple(raiz), tuple(codo), 0.3, OBS_P, P, lados=10, r2=0.24)
-    bl.esfera("codo", tuple(codo), 0.26, ARTIC, P)
-    bl.tubo("antebrazo", tuple(codo), tuple(muneca), 0.24, OBS_P, P, lados=10, r2=0.32)
-    for t in (0.25, 0.6):
-        for a, b_ in ((raiz, codo), (codo, muneca)):
-            p = a.lerp(b_, t)
-            placa("placa_brazo", tuple(p + Vector((0, -0.12, 0.08))), (0.42, 0.18, 0.3),
-                  (math.radians(70), math.radians(rnd.uniform(-30, 30)), 0), OBS_P, P)
-            if t > 0.5: espina_curva("pua_brazo", tuple(p + Vector((0, -0.05, 0.2))), (0.4, -0.2, 1), 0.3, 0.09, OBS_P, P, 0.4)
-    # palma: bloque macizo de placas
-    d = Vector(dir_pinza).normalized()
-    palma = muneca + d * 0.35
-    bl.esfera("palma", tuple(palma), 0.36, OBS_P, P, esc=(1.3, 0.9, 1.0))
-    placa("palma_p", tuple(palma + Vector((0, -0.25, 0.1))), (0.6, 0.15, 0.45), (math.radians(80), 0, 0), OBS_P, P)
-    arriba = Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))
-    lado = d.cross(arriba).normalized(); n_ = lado.cross(d).normalized()
-    # dedo fijo (arriba) y dedo móvil (abajo), curvos hacia dentro, con dientes de sierra
-    for sg, largo in ((1, 1.25), (-1, 1.0)):
-        base = palma + n_ * 0.18 * sg + d * 0.2
-        dd = (d + n_ * 0.45 * sg).normalized()
-        p = base
-        for i in range(5):
-            q = p + (dd * (1 - 0.35 * i / 5) - n_ * sg * 0.35 * i / 5).normalized() * (largo / 5)
-            r0 = 0.27 * (1 - i / 5) + 0.03
-            bl.tubo("dedo", tuple(p), tuple(q), r0, OBS_P, P, lados=8, r2=0.27 * (1 - (i + 1) / 5) + 0.03)
-            bl.esfera("nudo", tuple(p), r0 * 1.02, OBS_P, P, seg=10)
-            if i in (1, 2, 3):
-                espina_curva("sierra", tuple(p.lerp(q, 0.5) - n_ * sg * r0 * 0.6), tuple(-n_ * sg + d * 0.5), 0.2, 0.06, OBS_P, P, 0.1)
-            p = q
+def raptora(nombre, raiz, rodilla, punta, garfios, col):
+    """Pata raptora de mantis: fémur grueso, nudo, tibia plana con fila de dientes y la hoz curva al final."""
+    raiz, rodilla, punta = Vector(raiz), Vector(rodilla), Vector(punta)
+    bl.esfera(f"{nombre}_coxa", tuple(raiz), 0.24, ARTIC, col, seg=14)
+    bl.tubo(f"{nombre}_fem", tuple(raiz), tuple(rodilla), 0.19, OBS_P, col, lados=10, r2=0.16)
+    hoja(f"{nombre}_femp", tuple(raiz.lerp(rodilla, 0.1)), tuple(raiz.lerp(rodilla, 0.85)), 0.42, 0.36, OBS_P, col)
+    bl.esfera(f"{nombre}_rod", tuple(rodilla), 0.22, ARTIC, col, seg=14)
+    bl.tubo(f"{nombre}_tib", tuple(rodilla), tuple(punta), 0.14, OBS_P, col, lados=10, r2=0.09)
+    hoja(f"{nombre}_hoja", tuple(rodilla.lerp(punta, 0.05)), tuple(rodilla.lerp(punta, 0.95)), 0.5, 0.26, OBS_P, col)
+    d = (punta - rodilla).normalized()
+    filo = Vector((-d.z, 0, d.x))       # perpendicular en el plano de la pantalla
+    for (lado, dir_hoz, L) in garfios:
+        f = filo * lado
+        for t in (0.25, 0.4, 0.55, 0.7, 0.85):       # dientes de sierra en el filo
+            p = rodilla.lerp(punta, t) + f * 0.12
+            espina_curva(f"{nombre}_d{t}{lado}", tuple(p), tuple(f + d * 0.6), 0.28, 0.06, OBS_P, col, 0.15, n=2)
+        # la hoz: garfio largo que nace de la punta y se curva hacia el filo
+        espina_curva(f"{nombre}_hoz{lado}", tuple(punta), tuple(Vector(dir_hoz)), L, 0.2, OBS_P, col, 0.6, atras=tuple(f), n=6)
+    bl.esfera(f"{nombre}_punta", tuple(punta), 0.12, ARTIC, col, seg=12)
 
 
 def brazos():
-    # el brazo cercano baja hacia SERA; el lejano se abre arriba a la izquierda
-    pinza((HX - 0.3, Y - 0.85, HZ - 0.3), (HX - 0.7, Y - 1.3, HZ - 1.25), (HX - 1.4, Y - 1.4, HZ - 1.55), (-1, -0.1, -0.35), 1)
-    pinza((HX - 0.5, Y + 0.6, HZ + 0.2), (HX - 1.1, Y + 0.4, HZ + 0.95), (HX - 1.8, Y + 0.2, HZ + 0.45), (-0.6, -0.1, -1), -1)
+    P = col_pinzas
+    # la de abajo baja hacia SERA: hoz larga con la punta curvada hacia arriba
+    raptora("rap_cerca", (-1.45, Y - 0.85, 1.75), (-1.0, Y - 1.25, 0.95), (-2.75, Y - 1.45, 0.55),
+            [(1, (-1, 0, 0.35), 1.05)], P)
+    # la de arriba se abre a la izquierda y baja con dos garfios (como en el dibujo)
+    raptora("rap_lejos", (-1.95, Y + 0.25, 2.85), (-2.95, Y + 0.15, 3.65), (-3.75, Y + 0.05, 2.35),
+            [(-1, (0.25, 0, -1), 0.75), (1, (-0.2, 0, -1), 0.55)], P)
 
 
 # ---------------------------------------------------------------- la cámara abisal
 def camara_abisal():
     S, F = col_suelo, col_fondo
     # cornisa de SERA (izquierda), pilar roto del medio y cornisa de la derecha, con bloques de roca y grietas de lava
-    for (x0, x1, ztop, y0, y1) in ((-9.0, -2.6, 0.0, -0.5, 3.0), (-0.8, 1.4, -0.35, 1.0, 3.0), (3.2, 8.0, -0.25, 0.5, 3.0)):
+    for (x0, x1, ztop, y0, y1) in ((-9.0, -2.6, 0.0, -0.5, 3.0), (-1.7, -0.3, -0.5, 1.0, 3.0), (3.2, 8.0, -0.25, 0.5, 3.0)):
         cx, w = (x0 + x1) / 2, x1 - x0
         rugosa(bl.caja("cornisa", (cx, (y0 + y1) / 2, ztop - 2.5), (w, y1 - y0, 5.0), ROCA, S, bisel=0.15), 0.3, 1.0)
         for k in range(int(w * 1.4)):          # losas rotas encima y bloques sueltos en el borde
@@ -371,7 +413,7 @@ def camara_abisal():
     # cristales ámbar en las cornisas (luz)
     for (x, y, z, n, t) in ((-3.4, 1.0, 0.05, 6, 0.5), (-4.6, 1.6, 0.0, 5, 0.7), (-2.9, 0.4, -0.6, 4, 0.35),
                             (5.0, 1.2, -0.2, 7, 0.6), (4.0, 0.7, -0.25, 4, 0.4), (6.2, 1.8, -0.2, 5, 0.75),
-                            (0.5, 1.5, -0.3, 4, 0.4), (-0.4, 1.2, -0.35, 3, 0.3), (3.6, 0.55, -1.2, 4, 0.35)):
+                            (-1.25, 1.5, -0.5, 4, 0.4), (-0.6, 1.2, -0.5, 3, 0.3), (3.6, 0.55, -1.2, 4, 0.35)):
         racimo((x, y, z), n, t, S)
         bl.luz("luz_cristal", "POINT", (x + 0.3, y - 1.2, z + 1.0), (0, 0, 0), 22 * t, AMBAR, 0.3)
     # bóveda: losa del techo con estalactitas colosales (las cercanas en el plano A, las lejanas en el B)
@@ -418,11 +460,11 @@ bl.luz("haz", "SPOT", (-5, -2, 12), (math.radians(25), math.radians(-25), 0), 50
 bl.luz("relleno", "AREA", (-3, -14, 5), (math.radians(70), 0, math.radians(-10)), 500, (0.9, 0.8, 0.7), 10)
 bl.luz("clave", "AREA", (-6, -6, 11), (math.radians(40), math.radians(-25), 0), 2800, (0.88, 0.9, 0.95), 3)
 # el magma del abdomen y los cristales alumbran el cuerpo desde abajo y de lado
-bl.luz("magma", "POINT", (HX + 2.7, Y - 2.6, HZ - 1.5), (0, 0, 0), 450, MAGMA, 0.6)
+bl.luz("magma", "POINT", (SACO.x - 1.4, Y - 1.9, SACO.z + 1.7), (0, 0, 0), 250, MAGMA, 0.6)
 bl.luz("lava_fondo", "AREA", (1.0, 3.0, -2.0), (0, 0, 0), 500, MAGMA, 6)
 bl.luz("cristal_izq", "POINT", (-3.0, -0.8, 1.6), (0, 0, 0), 120, AMBAR, 0.3)
 bl.luz("cristal_der", "POINT", (4.6, -0.6, 1.6), (0, 0, 0), 120, AMBAR, 0.3)
-bl.luz("ojos", "POINT", (HX - 1.6, Y - 2.6, HZ + 0.2), (0, 0, 0), 40, (1.0, 0.6, 0.1), 0.2)
+bl.luz("ojos", "POINT", (CAB.x - 0.4, Y - 2.4, CAB.z), (0, 0, 0), 40, (1.0, 0.6, 0.1), 0.2)
 bl.luz("pared", "AREA", (0, 4, 4), (math.radians(-90), 0, 0), 0, (1.0, 0.7, 0.4), 14)
 bl.luz("borde_frio", "AREA", (-2, 9, 6), (math.radians(-60), math.radians(-15), 0), 2500, (0.6, 0.7, 0.9), 4)
 bl.luz("borde_calido", "AREA", (5, 8, 2), (math.radians(-80), math.radians(30), 0), 900, (1.0, 0.55, 0.2), 4)
