@@ -176,6 +176,49 @@ def mat_musculo(nombre, color=(1.0, 0.08, 0.28), fuerza=6.0, oscuro=(0.06, 0.01,
     return m
 
 
+def mat_oxido(nombre, pintura=(0.22, 0.22, 0.16), oxido=0.6, sucio=0.6, escala=1.0, rough=0.55, metal=0.6):
+    """Metal pintado viejo (vehículos militares, grúas, vigas): pintura con manchas de óxido que crecen desde los
+    bordes, chorreado de óxido hacia abajo, mugre en los huecos y bordes pelados con metal brillante."""
+    m, n, l, b = nodos(nombre)
+    tc = n.new("ShaderNodeTexCoord")
+    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / escala,) * 3
+    l.new(tc.outputs["Object"], mp.inputs["Vector"])
+    co = mp.outputs["Vector"]
+    geo = n.new("ShaderNodeNewGeometry")
+    r1 = ruido(n, 4.0, 8, co, l, 0.6)
+    borde = mate(n, l, "ADD", mate(n, l, "MULTIPLY", geo.outputs["Pointiness"], 0.8).outputs["Value"], r1.outputs["Fac"])
+    ox = rampa(n, (0, 0, 0), (1, 1, 1), 1.02 - 0.3 * oxido, 1.12 - 0.3 * oxido)
+    l.new(borde.outputs["Value"], ox.inputs["Fac"])
+    # chorreado de óxido
+    mch = n.new("ShaderNodeMapping"); mch.inputs["Scale"].default_value = (18 / escala, 18 / escala, 1.0 / escala)
+    l.new(tc.outputs["Object"], mch.inputs["Vector"])
+    rc = ruido(n, 2.0, 3, mch.outputs["Vector"], l)
+    cho = rampa(n, (0, 0, 0), (1, 1, 1), 0.6 - 0.15 * oxido, 0.75)
+    l.new(rc.outputs["Fac"], cho.inputs["Fac"])
+    oxt = mate(n, l, "MAXIMUM", ox.outputs["Color"], mate(n, l, "MULTIPLY", cho.outputs["Color"], 0.7).outputs["Value"])
+    r2 = ruido(n, 12.0, 6, co, l)
+    c_ox = rampa(n, (0.12, 0.05, 0.02), (0.38, 0.17, 0.07), 0.3, 0.7)
+    l.new(r2.outputs["Fac"], c_ox.inputs["Fac"])
+    rp = ruido(n, 2.0, 6, co, l)
+    c_p = rampa(n, tuple(x * 0.6 for x in pintura), pintura, 0.3, 0.7)
+    l.new(rp.outputs["Fac"], c_p.inputs["Fac"])
+    base = mezcla(n, l, c_p.outputs["Color"], c_ox.outputs["Color"], oxt.outputs["Value"])
+    ao = n.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = 0.3 * escala; ao.samples = 8
+    aoi = rampa(n, (1 - 0.8 * sucio,) * 3, (1, 1, 1), 0.3, 0.95)
+    l.new(ao.outputs["AO"], aoi.inputs["Fac"])
+    con_ao = mezcla(n, l, base.outputs["Result"], aoi.outputs["Color"], 1.0, modo="MULTIPLY")
+    # bordes pelados
+    pel = rampa(n, (0, 0, 0), (1, 1, 1), 1.28, 1.32)
+    l.new(mate(n, l, "ADD", geo.outputs["Pointiness"], mate(n, l, "MULTIPLY", r2.outputs["Fac"], 0.8).outputs["Value"]).outputs["Value"], pel.inputs["Fac"])
+    fin = mezcla(n, l, con_ao.outputs["Result"], (0.45, 0.43, 0.4), pel.outputs["Color"])
+    l.new(fin.outputs["Result"], b.inputs["Base Color"])
+    rr = mate(n, l, "ADD", mate(n, l, "MULTIPLY", oxt.outputs["Value"], 0.35).outputs["Value"], rough)
+    l.new(rr.outputs["Value"], b.inputs["Roughness"])
+    mm = mate(n, l, "MULTIPLY", pel.outputs["Color"], metal)
+    l.new(mm.outputs["Value"], b.inputs["Metallic"])
+    return m
+
+
 def mat_tela(nombre, color=(0.33, 0.3, 0.22), sucio=0.6, rotos=0.5, escala=1.0):
     """Tela vieja (gabardina, pendones): sucia, con manchas de humedad y agujeros por ruido (transparencia)."""
     m, n, l, b = nodos(nombre)
