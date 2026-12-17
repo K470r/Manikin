@@ -435,3 +435,10 @@ cian de las hojas de Edwin.
   sprite por línea. La Matriarca y el Leviatán salen idénticos.
 - Edwin la aprobó el 17 dic a las 14:18 tal como está, sin aclarar el torso (jefe_silo_edwin.png). Falta el
   Devorador: se esperan sus imágenes de planos A y B antes de rehacerlo.
+
+## Enemigos del nivel 1 (17 dic)
+
+- Hoja sala por sala del centro comercial en docs/zonas/centro_comercial_salas.md (enemigos, obstáculos, objetos,
+  secretos, pedestales de recarga y mapa), con lo que Edwin pasó a la tarea a las 14:33.
+- Imagen fija de los 5 enemigos en docs/img/enemigos_nivel1.png; detalle en docs/enemigos/nivel1.md.
+  Scripts en tools/enemigos/. Esperando la aprobación de Edwin; no se anima nada antes.

@@ -13,11 +13,11 @@ Regla de Edwin: cada enemigo se ve como imagen fija aprobada antes de animarlo. 
 
 | Enemigo | Qué hace | Dónde | Vida | Suelta | Sprite (propuesta) |
 |---|---|---|---|---|---|
-| Rastreador | Dron explorador que barre el piso con un haz. Si el haz toca a SERA, pita y llama refuerzos (llegan roedores o un maniquí por la puerta más cercana). Se le dispara al ojo. | Electrónica en adelante, sobre todo en salas grandes | Baja | Energía | 32x24, cuerpo en un sprite; el haz es otro sprite que cambia de largo |
-| Roedor de cables | Bicho alienígena pequeño que se come la electrónica. Va en grupos de 3 a 5 por ductos y techos y se deja caer sobre SERA. | Ductos, techos, estantes y calderas | Muy baja | Energía chica | 24x16 |
-| Maniquí poseído | Maniquí común con un parásito invasor en la espalda. Lento, aguanta mucho y empuja. Anticipa al jefe: es su versión chica. | Piso de ventas (de vuelta), juguetes, patio de comidas, cine, pasillo de vitrinas | Alta | Energía grande | 32x64 (dos de 32x32 encimados) |
-| Vaina centinela | Torreta orgánica pegada a la pared. Se abre, escupe tres esporas en abanico y se cierra; solo recibe daño abierta. | Pasillo de vitrinas (y una en la escalera de emergencia) | Media | Energía | 32x32, fija |
-| Soldado de asalto | El primer invasor armado. Camina, se cubre detrás de los autos y dispara ráfagas cortas a la altura de SERA. | Estacionamiento oscuro; tras el jefe, patrullas en el camino de vuelta | Media | Energía grande | 40x64 con el arma |
+| Rastreador | Dron explorador que barre el piso con un haz. Si el haz toca a SERA, pita y llama refuerzos (llegan roedores o un maniquí por la puerta más cercana). Se le dispara al ojo. | Electrónica en adelante, sobre todo en salas grandes | Baja | Energía | 40x32 (13 tiles), cuerpo en un sprite; el haz es otro sprite de 16x48 que cambia de largo |
+| Roedor de cables | Bicho alienígena pequeño que se come la electrónica. Va en grupos de 3 a 5 por ductos y techos y se deja caer sobre SERA. | Ductos, techos, estantes y calderas | Muy baja | Energía chica | 32x16 (7 tiles) |
+| Maniquí poseído | Maniquí común con un parásito invasor en la espalda. Lento, aguanta mucho y empuja. Anticipa al jefe: es su versión chica. | Piso de ventas (de vuelta), juguetes, patio de comidas, cine, pasillo de vitrinas | Alta | Energía grande | 40x72 (26 tiles) |
+| Vaina centinela | Torreta orgánica pegada a la pared. Se abre, escupe tres esporas en abanico y se cierra; solo recibe daño abierta. | Pasillo de vitrinas (y una en la escalera de emergencia) | Media | Energía | 40x32 (10 tiles), fija; esporas aparte |
+| Soldado de asalto | El primer invasor armado. Camina, se cubre detrás de los autos y dispara ráfagas cortas a la altura de SERA. | Estacionamiento oscuro; tras el jefe, patrullas en el camino de vuelta | Media | Energía grande | 56x80 con el arma (33 tiles) |
 
 ## Obstáculos del nivel
 
@@ -83,3 +83,5 @@ El orden de salas es el del diagrama aprobado y no cambia: respiro (1) → pasil
 → combate alto (11) → tesoro (12) → pozo de bajada (16) → pasillo (15) → acertijo (8) → respiro (9) → jefe (10) →
 respiro con historia (13) → combate (22) → salida. Nunca hay tres salas del mismo tipo seguidas. Las tres salas
 sin enemigos del camino (1, 9 y 13) son las de los pedestales.
+
+Tamaños medidos en la imagen fija de los cinco (docs/img/enemigos_nivel1.png). Comparten la paleta PAL1; entre los cinco y sus disparos son unos 102 tiles, que caben de sobra junto al fondo de cualquier sala.
