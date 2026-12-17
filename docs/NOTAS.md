@@ -317,3 +317,16 @@ cian de las hojas de Edwin.
 - Vista de tres cuartos (giro de 28 grados en el jefe, 58 en SERA): de frente el androide parece de tubos.
 - Etapas de SERA: `tools/sera/blender_etapas.py` y `etapas_hoja.py`. Cámara ortográfica de 1,7 m de ancho para
   los sprites (el `ortho_scale` cuenta el ancho porque la cámara tiene `sensor_fit` horizontal).
+
+## Sombreado tipo cómic para fondos (17 dic)
+
+- `tools/jefes/blender_comic_fondo.py` + `estrella_comic_fija.py`: en vez de render fotográfico + cuantizar, Blender
+  saca pasadas exactas (clase de material por emisión con vista "Raw", luz en blanco mate, profundidad y normal) a
+  la resolución de la Genesis con `cycles.filter_width = 0.01` (un rayo al centro de cada píxel: sin suavizado).
+  Cada material es una "clase" que se reconstruye por pasada (`construir`).
+- Umbrales de tono relativos al percentil 80 de la luz de cada clase; con umbrales fijos las caras planas quedaban
+  justo en el borde y salía grano (y tiles distintos de sobra). Mediana 3x3 dentro de la clase antes de cuantizar.
+- Líneas finas (juntas, grietas) de al menos 0,03 m y centradas en un píxel; de 0,02 m se cortan.
+- Cámara ortográfica alineada: múltiplos de 0,2 m = bordes de tile, las piezas repetidas comparten tiles.
+- Leviatán: `bl.CAJA_APLICA = True` pone la medida de la caja en la malla (texturas por coordenadas del objeto en
+  metros); `chatarra.viga` compone con la matriz que ya tiene (antes perdía la escala).

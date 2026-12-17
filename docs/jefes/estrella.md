@@ -115,3 +115,41 @@ arriba es el segundo piso de donde cuelga el letrero que baja como corona.
 
 Ver DISENO.md: todos los jefes son enormes y fluidos (60 cuadros por segundo), se arman en una escena antes de la
 pelea y pierden partes a medida que se les dispara.
+
+## Fondo nuevo con sombreado tipo cómic (17 dic)
+
+Edwin aprobó el jefe de la cuarta versión (visor rojo, sin capa), pero el fondo se veía casi todo gris y sin formas:
+el render fotográfico bajado a pocos colores junta los tonos medios en grises y el tramado borra las formas. Se rehízo
+solo el fondo con cuatro técnicas (propuesta que Edwin aprobó):
+
+1. **Sombreado tipo cómic con contorno.** `tools/jefes/blender_comic_fondo.py` arma el centro comercial y Blender
+   calcula cuatro pasadas exactas a 320 x 224, sin suavizado: clase de material, luz (todo blanco mate con un sol de
+   costado y las luces de las tiendas), profundidad y normal. `tools/jefes/estrella_comic_fija.py` da a cada clase de 1
+   a 4 tonos planos según la luz (relativa a la cara iluminada típica de esa clase, con mediana 3x3 para quitar el
+   grano) y dibuja un contorno de 1 píxel en siluetas, bordes entre materiales y pliegues. Sin tramado.
+2. **Paletas a mano** en niveles de la Genesis: sombras azul violeta, luz cálida ámbar en las vitrinas, neón rosado,
+   cian, amarillo y verde, cielo de noche azul con luna. El contorno es el mismo violeta casi negro en todas.
+3. **Cambio de paleta por franja**: una interrupción horizontal en la fila 72 cambia PAL0. Arriba, PAL0 del techo
+   (cielo, nubes, luna, vigas, vidrios y baranda); abajo, PAL0 de la estructura (columnas, entrepiso, persianas,
+   escalera, piso). PAL3 (tiendas, maniquíes, letreros y pendón) es la misma en toda la pantalla. Cada tile usa la
+   paleta que cubre más píxeles. El fondo usa 41 colores distintos de 45.
+4. **Piezas modulares.** Cámara ortográfica de frente, 1 m = 40 px, y todo múltiplo de 0,2 m cae en borde de tile:
+   columnas cada 2,8 m, parantes del techo cada 1,6 m, postes de la baranda cada 0,8 m, baldosas de 0,8 m y lamas de
+   persiana iguales dan los mismos tiles. El cielo va en franjas horizontales con pocas nubes grandes por la misma razón.
+
+Qué se ve: fachada de vidrio del atrio con cielo de tormenta, luna y dos vidrios rotos; pendón "OFERTAS 70%" colgando;
+lámparas colgantes; baranda de vidrio del entrepiso; locales JUGUETES (amarillo), MODA (rosado, detrás del jefe) y CAFE
+(verde, cerrado), con vitrinas iluminadas, maniquíes, repisas con cajas y reflejos en el vidrio; columnas; escalera
+mecánica detenida a la derecha; palmera seca en maceta y escombros; piso de baldosas.
+
+El jefe es el aprobado (capas de `blender_estrella2.py`), ahora sin tramado y con contorno negro de 1 píxel para que
+vaya con el fondo. SERA es su sprite de siempre.
+
+Medido: fondo 585 tiles (615 sin contar los que tapa el jefe del todo), cuerpo 155, brazos 65 y SERA 72: unos 877 de
+1147. Colores: 41 en el fondo (dos PAL0 por franja y PAL3), 15 del jefe (PAL1) y 15 de SERA (PAL2).
+
+Imágenes: `docs/img/jefe_estrella_comic_genesis.png` (pantalla a 3x), `jefe_estrella_comic_detalle.png` (recorte a 4x)
+y `jefe_estrella_comic_fondo.png` (solo el fondo).
+
+Uso: `python3 tools/jefes/blender_comic_fondo.py /tmp/comic 32` (unos 10 segundos) y
+`python3 tools/jefes/estrella_comic_fija.py /tmp/comic DIR_CAPAS_JEFE salida.png`.
