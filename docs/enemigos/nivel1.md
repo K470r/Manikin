@@ -1,8 +1,8 @@
 # Enemigos del nivel 1 (centro comercial): imagen fija
 
 Estado: Edwin aprobó la segunda versión el 17 dic a las 15:24: "El maniquí poseído está perfecto, pero su IA debe ser
-más torpe. Apruebo todo lo demás". Pidió además un rastreador terrestre como el de su dibujo (abajo); ese espera su
-aprobación y no se anima antes.
+más torpe. Apruebo todo lo demás". Pidió además un rastreador terrestre como el de su dibujo (abajo), que aprobó a las 15:28. Los 6
+enemigos del nivel 1 quedan aprobados como imagen fija; ninguno está animado todavía.
 
 La primera versión (modelos de esferas y cajas) la rechazó Edwin el 17 dic a las 14:48: "Hay que rehacerlas con más
 detalle, los maniquí poseídos me gustaría que fueran igual a SERA pero de color oscuro, los bichos alienígenas deben
@@ -36,7 +36,7 @@ Hoja: `docs/img/enemigos_nivel1.png`. Sprites sueltos en `docs/img/enemigos/`. S
 Armado: el cuerpo de cada uno sale en una sola pieza (nada flota, nada despegado). El haz es un disparo, sprite
 aparte. Entre todos, con el haz, unos 188 tiles.
 
-## Rastreador terrestre (idea y dibujo de Edwin, 17 dic 15:24) [imagen fija enviada para aprobar]
+## Rastreador terrestre (idea y dibujo de Edwin, 17 dic 15:24) [APROBADO por Edwin el 17 dic a las 15:28]
 
 Edwin mandó el dibujo ya hecho en pixel art, a 72x56 (`art/edwin/rastreador_terrestre_chico.png`, y la versión
 grande x8 en `art/edwin/rastreador_terrestre.png`): caparazón morado de placas con espinas atrás, cabeza oscura con un
@@ -48,7 +48,7 @@ tono de PAL1 elegido a mano, en el mismo orden de claro a oscuro, así cabe en l
 72x56 px, 46 tiles, 6 piezas de 32x32, 12 colores de PAL1, cuerpo en una sola pieza. Hoja:
 `docs/img/enemigos_rastreador_terrestre.png`.
 
-**Qué hace [propuesta, Edwin decide]:** la versión de piso del rastreador. Camina por el suelo y barre hacia adelante
+**Qué hace (aprobado con la imagen):** la versión de piso del rastreador. Camina por el suelo y barre hacia adelante
 con el ojo ámbar; si ve a SERA, la luz roja de arriba parpadea, pita y llama refuerzos como el volador. Se le dispara al
 ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
 

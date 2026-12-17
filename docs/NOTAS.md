@@ -456,3 +456,5 @@ cian de las hojas de Edwin.
 - Edwin aprobó la segunda versión de los 5 enemigos. Maniquí poseído "perfecto", con IA más torpe (anotada en la hoja
   de salas). Nuevo: rastreador terrestre según su dibujo (art/edwin/), pasado a PAL1 sin cambiar el dibujo; espera su
   aprobación.
+- 15:28: Edwin aprobó el rastreador terrestre (imagen y comportamiento). Los 6 enemigos del nivel 1 aprobados como
+  imagen fija; ninguno animado todavía.
