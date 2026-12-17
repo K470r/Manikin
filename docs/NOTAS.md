@@ -462,3 +462,11 @@ cian de las hojas de Edwin.
 ## Prólogo aprobado (17 dic, 15:41)
 
 Edwin aprobó el prólogo: SERA despierta en su pedestal, ve por las cámaras de la tienda a los invasores limpiando el centro comercial, piensa "este cuerpo es frágil…" y arranca el juego. Detalle en docs/PROLOGO.md.
+
+## Intro y prólogo pasan a una tarea nueva (17 dic, 15:46)
+
+Edwin pidió una tarea nueva solo para la intro y el prólogo. Lo que dejó esta tarea:
+- tools/intro/blender_nave.py: escena 1, toma 1 en Blender (panza de la nave en flecha, planeta grande abajo, horda con estelas). Borrador a medias, NO llega al listón de Edwin ("escenas profesionales, que no parezcan muñecos de plastilina"). Render de prueba en docs/img/intro/escena1_toma1_borrador.png.
+- tools/intro/planeta.py y tools/intro/tunel.py: escenas 1 y 5 en numpy (versiones anteriores).
+- docs/INTRO.md: guion de las 6 escenas. docs/PROLOGO.md: prólogo aprobado por Edwin a las 15:41.
+Esta tarea ya no toca los archivos de la intro ni del prólogo.
