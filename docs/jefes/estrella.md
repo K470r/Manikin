@@ -3,9 +3,19 @@
 Pedido de Edwin (17 dic): jefes enormes y súper fluidos. Antes de que salga el jefe, una escena muestra cómo algo
 empieza a poseerlo todo y arma un jefe gigante. A medida que SERA le dispara, va perdiendo partes hasta caer.
 
-Muestra: `tools/jefes/estrella.py` (piezas 3D en `estrella_partes.py`, trazador de luz `sdf.py`, todo con numpy).
-Deja un vídeo de 620 cuadros a 60 por segundo (10,3 s), un GIF a 30 y una hoja con 8 momentos
-(`docs/img/jefe_estrella_hoja.png`).
+**Versión actual (17 dic, segunda): realista.** La primera muestra (trazador de campos de distancia con numpy)
+Edwin la rechazó por tosca ("parece un jefe de Atari 2600", "a medio moldear"). Regla nueva de Edwin: todo enemigo
+se aprueba como imagen fija antes de gastar en animarlo. Esta es esa imagen fija.
+
+- Escena 3D: `tools/jefes/blender_estrella.py` (Blender como biblioteca de Python, render Cycles con luz real,
+  reflejos y sombras). Materiales: fibra de vidrio crema con barniz, grietas magenta que se encienden desde el núcleo,
+  vitrinas de vidrio con perfil de aluminio y producto adentro, televisores de tubo con estática, piso pulido, locales
+  con maniquíes de tamaño real, percheros y luces propias.
+- Paso a la Genesis: `tools/jefes/estrella_fija.py` (320 x 224, colores de 3 bits por canal, 4 paletas de 15, tiles
+  de 8 x 8 contados). La imagen que se muestra sale de tiles, mapas y paletas reales.
+- Imágenes: `docs/img/jefe_estrella_genesis.png` (pantalla de la Genesis a 3x), `..._genesis_detalle.png` (recorte a
+  4x) y `jefe_estrella_render.png` (render de referencia antes de pasar a la Genesis).
+- La versión vieja (`estrella.py`, `estrella_partes.py`, `sdf.py`) queda solo como referencia de la secuencia.
 
 ## Quién es
 
@@ -41,46 +51,43 @@ sin un brazo barre solo con el otro, sin cabeza dispara a ciegas desde el núcle
 
 ## Cómo se ve enorme y fluido en la Genesis
 
-**Cuerpo en el plano B** (prioridad alta), 28 x 24 tiles. Se mueve entero con el scroll vertical (respira) y se
-inclina con el scroll por línea: cada línea se corre un poco más que la de abajo. Moverlo cuesta cero tiles por
-cuadro, así que va a 60.
+El render sale en capas y cada una va a su lugar en la consola:
 
-**Fondo en el plano A** con prioridad baja (queda detrás del cuerpo) y **piso en el plano A con prioridad alta**
-(queda delante). Así el cuerpo se inclina sin arrastrar el fondo y el montón puede subir desde debajo del piso.
-
-**Brazos como sprites**: cada tramo de escalera y cada mano están precalculados en 64 ángulos y se ensamblan con
-cinemática inversa de dos huesos (hombro, codo, mano). La posición se mueve los 60 cuadros; el dibujo de cada brazo
-se renueva en cuadros alternos (el izquierdo en los pares, el derecho en los impares).
-
-**Armado:** el montón sube con el scroll vertical del plano B. El cuerpo aparece reescribiendo el plano B fila a
-fila detrás de la línea magenta (una fila de tiles cada 3 cuadros, menos de 1 KB de DMA). La corona baja como
-sprite y, al encajar, se escribe en el plano B.
-
-**Partes que se sueltan:** la corona sale del plano B (se reescriben sus tiles) y pasa a ser un sprite que cae con
-32 dibujos de giro precalculados. Las piezas del brazo usan los mismos 64 ángulos que ya están en la ROM. Los
-pedazos y chispas son sprites de 8 x 8.
-
-**Núcleo, neón, destellos y posesión:** cambios de paleta (cero tiles).
-
-**Temblores:** scroll vertical de los dos planos.
-
-## Presupuesto
-
-| Cosa | Tiles de VRAM | DMA por cuadro |
+| Capa | Dónde va | Qué lleva |
 |---|---|---|
-| Cuerpo entero (plano B) | 402 distintos (417 con dibujo) | 0 (solo al armarse o perder partes) |
-| Fondo de la tienda (plano A) | 297 distintos | 0 |
-| Brazos: 2 tramos + mano por brazo, 6 piezas | estimado al recortar cada ángulo a su caja: hasta 36 por pieza, 216 | un brazo por cuadro, 3,4 KB |
-| SERA | 72 | 2,3 KB |
-| Corona suelta | 45 | 1,4 KB cada 2 cuadros |
-| Disparos, chispas, polvo | unos 16 | 0 |
-| **Total** | **unos 1050** (cabe en los ~1147 libres) | **unos 6,4 KB** (de 7,2 KB) |
+| Tienda | Plano A, prioridad baja | locales, pilares, techo, piso |
+| Cuerpo | Plano B, prioridad alta | torso, cabeza, letrero-corona, montón de vitrinas y televisores |
+| Brazos | Sprites | hombro, brazo, antebrazo y mano de cada lado |
+| SERA | Sprites (PAL2) | la jugadora |
 
-ROM: 64 ángulos x (tramo 64x64 + mano 48x48) = unos 200 KB sin comprimir; el cuerpo en sus tres estados, unos
-40 KB. Cabe sin problema en los 16 MB del mapeador SSF2.
+- **Cuerpo en el plano B:** respira e inclina con el scroll vertical y el scroll por línea (cero tiles por cuadro,
+  60 cuadros por segundo).
+- **Brazos como sprites** precalculados por ángulo desde la misma escena 3D y movidos con cinemática de dos huesos.
+- **Armado y partes que se sueltan:** igual que en la propuesta anterior (el plano B se reescribe por filas detrás de
+  la línea magenta; la corona y los brazos pasan a sprites al soltarse).
+- **Núcleo, grietas, neón y estática:** cambios de paleta (cero tiles).
 
-Paletas: PAL0 fondo; PAL1 cuerpo (11 colores fijos + 2 del núcleo + 2 del neón que laten); PAL2 SERA; PAL3 brazos,
-maniquí chico y piezas sueltas.
+## Presupuesto medido en la imagen fija
+
+| Cosa | Tiles distintos |
+|---|---|
+| Tienda (plano A); los tiles tapados por el cuerpo no se guardan | ~260 |
+| Cuerpo (plano B) | ~420 |
+| Brazos (sprites) | ~100 |
+| SERA | 72 |
+| **Total** | **~850** de ~1147 libres |
+
+Paletas:
+- **PAL0 (tienda fría):** rampa de 8 grises + local azul + ropa roja y verde. Hecha a mano: con solo 8 niveles por
+  canal, el agrupado automático teñía los tonos suaves (paredes moradas o verdes).
+- **PAL3 (tienda cálida):** la misma rampa de grises + local ámbar + grises cálidos (un malva daba manchas). Compartir los grises
+  evita costuras entre tiles vecinos de paletas distintas.
+- **PAL1 (jefe):** fibra crema, grietas y núcleo magenta, pantallas. La fibra usa solo PAL1 (si elige entre
+  paletas salen parches); el montón elige entre PAL1 y PAL0, que le da grises y vidrio azulado.
+- **PAL2:** SERA.
+
+Lo oscuro se levanta antes de pasar a la Genesis (exposición y curva): las sombras muy oscuras caen todas en uno o
+dos niveles y se ven sucias.
 
 ## Arena
 

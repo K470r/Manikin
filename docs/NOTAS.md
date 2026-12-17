@@ -294,3 +294,15 @@ cian de las hojas de Edwin.
   todo el torso: radio bajado a 26.
 - Medido: cuerpo entero 402 tiles distintos, fondo 297. Los recortes de los brazos por ángulo (36 tiles) son una
   estimación, falta medirlos.
+- Rechazada la versión de campos de distancia. Segunda versión realista con Blender (bpy 5.3 por pip, Cycles CPU,
+  denoise OIDN, vista AgX). Ojo en bpy: después de cambiar location/scale, `matrix_world` no se actualiza solo; las
+  cajas y esferas ponen la matriz directa y se llama `view_layer.update()` antes de componer matrices. Luces
+  invisibles a la cámara y a los reflejos (si no, salen como rectángulos o bolas rosadas).
+- Escala: 1 m = 40 píxeles (SERA de 1,8 m = 72 px). Cámara 90 mm a 20 m; el piso cae en la fila 196.
+- Paso a la Genesis (`estrella_fija.py`): paletas de la tienda a mano (PAL0 fría y PAL3 cálida con 8 grises
+  compartidos), PAL1 del jefe por k-medias. Los tiles del fondo tapados del todo por el cuerpo se ponen negros (no
+  gastan VRAM). Las dos primeras filas del render traen ruido: se copian de la tercera.
+- Pantallas de televisor: el ruido fino del material se promediaba a 320 x 224 y quedaban lisas; el ruido ahora es
+  grueso (escala 16 a 28) con bandas anchas y emisión 1,6.
+- La fibra del jefe usa solo PAL1 (al elegir paleta por tile salían parches grises); el montón elige entre PAL0 y
+  PAL1 (filas de tiles 0 a 15 siempre fibra; abajo, por luz y tono cálido del tile).

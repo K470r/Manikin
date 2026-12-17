@@ -103,19 +103,21 @@ def mat_pantalla(semilla):
     b.inputs["Roughness"].default_value = 0.05
     b.inputs["Coat Weight"].default_value = 1.0
     tc = n.new("ShaderNodeTexCoord")
-    ru = n.new("ShaderNodeTexNoise"); ru.inputs["Scale"].default_value = 16 + semilla % 5 * 3; ru.inputs["Detail"].default_value = 3
+    ru = n.new("ShaderNodeTexNoise"); ru.inputs["Scale"].default_value = 4.5 + semilla % 5 * 0.8; ru.inputs["Detail"].default_value = 1
     l.new(tc.outputs["Generated"], ru.inputs["Vector"])
     lineas = n.new("ShaderNodeTexWave"); lineas.wave_type = "BANDS"; lineas.bands_direction = "Z"
     lineas.inputs["Scale"].default_value = 7 + semilla % 4
     l.new(tc.outputs["Generated"], lineas.inputs["Vector"])
-    mul = n.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
-    l.new(ru.outputs["Fac"], mul.inputs[0]); l.new(lineas.outputs["Fac"], mul.inputs[1])
+    # manchas gruesas (a 320 x 224 la pantalla mide unos 12 píxeles: el grano fino se promedia y queda lisa)
+    # más una banda ancha que cruza la imagen
+    mul = n.new("ShaderNodeMix"); mul.data_type = "FLOAT"; mul.inputs["Factor"].default_value = 0.3
+    l.new(ru.outputs["Fac"], mul.inputs["A"]); l.new(lineas.outputs["Fac"], mul.inputs["B"])
     rampa = n.new("ShaderNodeValToRGB")
     # estática gris azulada en casi todas; una de cada tres ya teñida por la posesión
     tinte = [(0.85, 0.88, 1.0), (0.75, 0.8, 0.9), (0.95, 0.35, 0.85)][semilla % 3]
     rampa.color_ramp.elements[0].color = (0.01, 0.01, 0.015, 1); rampa.color_ramp.elements[1].color = (*tinte, 1)
-    rampa.color_ramp.elements[0].position = 0.12; rampa.color_ramp.elements[1].position = 0.55
-    l.new(mul.outputs["Value"], rampa.inputs["Fac"])
+    rampa.color_ramp.elements[0].position = 0.35; rampa.color_ramp.elements[1].position = 0.65
+    l.new(mul.outputs["Result"], rampa.inputs["Fac"])
     l.new(rampa.outputs["Color"], b.inputs["Emission Color"])
     b.inputs["Emission Strength"].default_value = 1.6
     return m

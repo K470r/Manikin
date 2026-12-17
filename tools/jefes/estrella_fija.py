@@ -19,10 +19,10 @@ import conv
 import sera, sera3d
 
 W, H, PISO = 320, 224, 196
-PRES_FONDO, PRES_CUERPO, PRES_BRAZOS = 480, 420, 120
+PRES_FONDO, PRES_CUERPO, PRES_BRAZOS = 420, 560, 120
 _G = [[g, g, g] for g in range(8)]
 PAL_FRIA = np.array(_G + [[1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6], [5, 6, 7], [4, 1, 1], [1, 3, 2]]) / 7.0
-PAL_CALIDA = np.array(_G + [[3, 2, 1], [4, 3, 2], [5, 4, 3], [6, 5, 4], [4, 3, 4], [5, 4, 5], [2, 0, 0]]) / 7.0
+PAL_CALIDA = np.array(_G + [[3, 2, 1], [4, 3, 2], [5, 4, 3], [6, 5, 4], [3, 3, 2], [5, 5, 4], [2, 0, 0]]) / 7.0
 
 
 def cargar(d, nombre):
@@ -60,16 +60,27 @@ def main():
     cuerpo = preparar(cuerpo)
     brazos = preparar(brazos)
     # PAL0 y PAL3 para la tienda, a mano: las dos comparten la rampa de 8 grises (sin costuras entre tiles) y cada
-    # una suma sus tonos: PAL0 el local azul y la ropa, PAL3 el local ámbar y el rosado de pilares y piso.
+    # una suma sus tonos: PAL0 el local azul y la ropa, PAL3 el local ámbar y los grises cálidos (el rosado del
+    # piso y los pilares queda gris: con un malva en la paleta salían manchas).
     # Con solo 8 niveles por canal, el k-medias tiñe los tonos suaves (paredes moradas o verdes); a mano no.
     pals = [PAL_FRIA, None, PAL_CALIDA]
-    # PAL1 para el jefe: fibra crema, grietas magenta y pantallas; sus tiles oscuros pueden usar las otras dos
+    # PAL1 para el jefe: fibra crema, grietas magenta, pantallas y los negros de uniones y televisores
     pj = np.vstack([cuerpo[m_c], brazos[m_b]])
     pals[1] = conv.paleta(pj, 15, fijos=[(0, 0, 0)], seed=5)
     i_f, n_f = conv.plano_multi(fondo, [PAL_FRIA, PAL_CALIDA], PRES_FONDO, 0.035)
     i_f = np.where(i_f >= 16, i_f + 16, i_f)      # la segunda paleta del fondo es PAL3 (índice 2 en pals)
-    i_c, n_c = conv.plano_multi(cuerpo, pals, PRES_CUERPO, 0.04, alfa=m_c.astype(float))
-    i_b, n_b = conv.plano_multi(brazos, pals, PRES_BRAZOS, 0.04, alfa=m_b.astype(float))
+    # Jefe: la fibra (torso, cabeza, brazos) usa solo PAL1; si sus tiles eligen entre paletas queda con parches.
+    # El montón (vitrinas, televisores, cables) elige entre PAL1 y PAL0, que le da los grises y el vidrio azulado.
+    i_c1, _ = conv.plano_multi(cuerpo, [pals[1]], 2000, 0.04, alfa=m_c.astype(float))
+    i_c2, _ = conv.plano_multi(cuerpo, [pals[0], pals[1]], 2000, 0.04, alfa=m_c.astype(float))
+    t = cuerpo.reshape(H // 8, 8, W // 8, 8, 3)
+    lum = t.mean((1, 3, 4)); calido = (t[..., 0] - t[..., 2]).mean((1, 3))
+    arriba = (np.arange(H // 8) < 16)[:, None]      # sobre el montón: solo hay fibra, letrero y uniones
+    fibra = np.kron(arriba | ((lum > 0.45) & (calido > 0.04)), np.ones((8, 8))) > 0
+    i_c = np.where(fibra, np.where(i_c1 > 0, i_c1 + 16, 0), i_c2)
+    n_c = len({conv._canon(x) for x in conv._tiles(i_c)})
+    i_b, n_b = conv.plano_multi(brazos, [pals[1]], PRES_BRAZOS, 0.04, alfa=m_b.astype(float))
+    i_b = np.where(i_b > 0, i_b + 16, 0)
     r_f = conv.a_rgb(i_f, pals)
     r_c = conv.a_rgb(i_c, pals)
     r_b = conv.a_rgb(i_b, pals)
