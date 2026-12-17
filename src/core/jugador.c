@@ -109,8 +109,14 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
 
 static void cambiar(Jugador *j, uint8_t e) { j->estado = e; j->t_estado = 0; j->gira_aire = 0; }
 
-/* salto giratorio: cualquier salto que sale a más velocidad que caminando da la vuelta en el aire */
-static void quizas_girar(Jugador *j) { j->gira_aire = j->vx > aj.vcamina || j->vx < -aj.vcamina; }
+/* salto giratorio (regla aprobada por Edwin el 17 dic): todo salto en movimiento, caminando o corriendo, sale en
+ * ovillo; solo el salto desde quieta sale sentada. La pose de un disparo hecho en el suelo no pasa al aire: el giro
+ * solo lo corta un disparo nuevo en el aire o apuntar (mantener A sostenido no lo corta). */
+static void quizas_girar(Jugador *j)
+{
+    j->gira_aire = j->vx != 0;
+    if (j->gira_aire) j->pose_tiro = 0;
+}
 
 /* frena hacia 0 */
 static void frenar(Jugador *j, int16_t f)
@@ -270,24 +276,37 @@ static void empezar_desacople(Jugador *j)
     j->alcance = aj.guardia == 0 ? 128 : aj.guardia == 1 ? 260 : 400;
 }
 
+/* ¿SERA tiene la mejora de esta habilidad? */
+static int habilidad_lista(uint8_t h)
+{
+    if (h == HAB_DRON) return tiene(M_DESACOPLE);
+    return h == HAB_NINGUNA;
+}
+
 static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
 {
     uint8_t b0 = b;                              /* los botones de verdad, aunque haya bloqueo */
     uint8_t horiz = b & (BTN_IZQ | BTN_DER);
     if (j->bloqueo) { j->bloqueo--; horiz = 0; b &= ~(BTN_IZQ | BTN_DER); }
 
-    /* botón especial: su efecto depende de la dirección */
+    /* C: pasa a la siguiente habilidad que SERA tenga (NINGUNA siempre está: A dispara la Chispa) */
     if (nuevo & BTN_ESP) {
-        if ((b & BTN_ARRIBA) && j->en_suelo && tiene(M_DESACOPLE)) { empezar_desacople(j); return; }
-        if ((b & BTN_ABAJO) && j->en_suelo && tiene(M_BARRIDA)) {
-            j->agachado = 0; cambiar(j, E_BARRIDA); j->vx = dir(j) * J_BARRIDA_V0; return;
-        }
-        if (!(b & (BTN_ARRIBA | BTN_ABAJO)) && tiene(M_OVERCLOCK) && (j->en_suelo || !j->dash_usado)) {
-            if (horiz) j->mira_izq = (b & BTN_IZQ) != 0;
-            if (!j->en_suelo) j->dash_usado = 1;
-            j->agachado = 0; j->giro = 0; j->vy = 0;
-            cambiar(j, E_DASH); return;
-        }
+        do j->habilidad = (j->habilidad + 1) % HAB_TOTAL;
+        while (!habilidad_lista(j->habilidad));
+    }
+    /* A con una habilidad elegida la usa */
+    if ((nuevo & BTN_DISPARO) && j->habilidad == HAB_DRON && j->en_suelo && tiene(M_DESACOPLE)) {
+        empezar_desacople(j); return;
+    }
+    uint8_t corriendo = j->en_suelo && horiz && j->arranque >= J_ARRANQUE && !j->agachado;
+    /* barrida: abajo mientras corre */
+    if ((nuevo & BTN_ABAJO) && corriendo && tiene(M_BARRIDA)) {
+        j->agachado = 0; cambiar(j, E_BARRIDA); j->vx = dir(j) * J_BARRIDA_V0; return;
+    }
+    /* overclock: sale solo tras correr un rato con A sostenido, como un turbo */
+    if (corriendo && (b & BTN_DISPARO) && j->arranque >= J_TURBO && !j->giro && tiene(M_OVERCLOCK)) {
+        j->agachado = 0; j->giro = 0; j->vy = 0;
+        cambiar(j, E_DASH); return;
     }
 
     /* dos toques de abajo en el suelo cierran la esfera */
@@ -309,9 +328,9 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     if (j->giro) j->giro--;
     if (j->aterriza) j->aterriza--;
 
-    /* caminar; tras J_ARRANQUE cuadros en la misma dirección echa a correr */
-    if (horiz && !j->agachado && !j->giro) { if (j->arranque < 255) j->arranque++; }
-    else if (j->en_suelo) j->arranque = 0;
+    /* caminar; con A sostenido, tras J_ARRANQUE cuadros echa a correr (como en los juegos de plataformas clásicos) */
+    if (horiz && !j->agachado && !j->giro && (b0 & BTN_DISPARO)) { if (j->arranque < 255) j->arranque++; }
+    else if (j->en_suelo && !(nuevo & BTN_SALTO)) j->arranque = 0;   /* al saltar se conserva el impulso */
     if (j->agachado) frenar(j, J_FRENO);
     else if (horiz || j->en_suelo || j->vx == 0) acelerar(j, b, j->arranque >= J_ARRANQUE ? aj.vcorre : aj.vcamina);
 
@@ -333,7 +352,7 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     fisica(j, s, 1);
     if (j->en_suelo || j->apunta != DIR_ADELANTE) j->gira_aire = 0;
 
-    if ((nuevo & BTN_DISPARO) && !j->recarga) disparar(j);
+    if ((nuevo & BTN_DISPARO) && j->habilidad == HAB_NINGUNA && !j->recarga && tiene(M_CHISPA)) disparar(j);
 }
 
 static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
@@ -347,7 +366,7 @@ static void paso_dash(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
     if (!j->en_suelo) j->vy = 0;               /* en el aire la embestida no cae */
     if (j->choco || j->t_estado >= J_DASH_T) {
         j->vx = j->choco ? 0 : dir(j) * aj.vcorre;
-        j->arranque = (b & (BTN_IZQ | BTN_DER)) ? J_ARRANQUE : 0;
+        j->arranque = (b & (BTN_IZQ | BTN_DER)) && (b & BTN_DISPARO) ? J_ARRANQUE : 0;
         cambiar(j, E_NORMAL);
     }
     (void)b;
@@ -433,7 +452,7 @@ static void paso_dron(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
         d->mira_izq = dx < 0;
         return;
     }
-    if (nuevo & BTN_ESP) { d->volviendo = 1; d->conectado = 0; return; }
+    if (nuevo & (BTN_DISPARO | BTN_ESP)) { d->volviendo = 1; d->conectado = 0; return; }   /* A o C la traen */
 
     if (d->conectado) {                         /* enganchada a la toma del techo */
         if (nuevo & BTN_SALTO) {
@@ -732,4 +751,9 @@ const char *jugador_nombre_estado(const Jugador *j)
     if (j->vx > aj.vcamina || j->vx < -aj.vcamina) return "CORRE";
     if (j->vx) return "CAMINA";
     return "QUIETA";
+}
+
+const char *jugador_nombre_habilidad(const Jugador *j)
+{
+    return j->habilidad == HAB_DRON ? "DRON" : "NINGUNA";
 }

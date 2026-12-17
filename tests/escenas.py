@@ -17,8 +17,9 @@ G = 150        # primer cuadro en que el juego ya corre tras pulsar START en el 
 
 # filas del menú de prueba (src/main.c, enum MI_*)
 MI = dict(pared=0, overclock=1, barrida=2, esfera=3, desacople=4, cable=5, guardia=6, rastreador=7, paleta=8,
-          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20, doble=21)
-MI_TOTAL = 22
+          energia=9, defecto=16, ir=17, sala=18, lastre=19, refrig=20, doble=21, mapa=22, fragmentos=23)
+MI_TOTAL = 24
+SALA_PRUEBA, SALA_N1_BODEGA = 1, 13      # inc/core/sala.h
 LUGAR = dict(inicio=0, columnas=1, tuneles=2, toma=3)
 TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretado) hasta que toca el piso
 
@@ -26,8 +27,8 @@ TIERRA = 35                 # cuadros desde que suelta el salto (tras 23 apretad
 class Escena:
     def __init__(self, nombre):
         self.nombre, self.t, self.ord, self.fotos = nombre, G, [], []
-        # el juego arranca en la sala de recarga (con su entrada); las mecánicas se prueban en la sala de prueba
-        self.menu(sala=1).nada(30)     # cambiar de sala recarga los gráficos
+        # el juego arranca en la bodega del nivel 1 (con su entrada); las mecánicas se prueban en la sala de prueba
+        self.menu(sala=-(SALA_N1_BODEGA - SALA_PRUEBA)).nada(30)     # cambiar de sala recarga los gráficos
 
     def pulsa(self, boton, n=2, espera=0):
         self.ord.append(f"{self.t}-{self.t + n - 1}:{boton}")
@@ -49,8 +50,9 @@ class Escena:
         return self
 
     def menu(self, **cambios):
-        """Abre el menú, cambia filas (pasos a la derecha, o a la izquierda si es negativo) y sale."""
-        self.pulsa("start", 2, 12)
+        """Abre el menú de prueba (pausa, luego abajo + START), cambia filas (pasos a la derecha, o a la
+        izquierda si es negativo) y sale."""
+        self.pulsa("start", 2, 20).junto(["down", "start"], 2).nada(15)
         fila = 0
         for clave, pasos in cambios.items():
             destino = MI[clave]
@@ -83,77 +85,79 @@ class Escena:
 def escenas():
     # 1. Moverse: quieta, caminar, correr, derrape, salto, caída, agacharse
     e = Escena("mover").foto("QUIETA", 5).nada(6)
-    e.junto(["right"], 20).foto("CAMINA").junto(["right"], 45).foto("CORRE")
-    e.junto(["left"], 3).foto("DERRAPE").junto(["left"], 20)
-    e.nada(10).junto(["c"], 10).foto("SALTO").junto(["c"], 12).nada(8).foto("CAIDA").nada(30)
+    e.junto(["right"], 20).foto("CAMINA").junto(["right", "a"], 45).foto("CORRE (A)")
+    e.junto(["left", "a"], 3).foto("DERRAPE").junto(["left"], 20)
+    e.nada(10).junto(["b"], 10).foto("SALTO").junto(["b"], 12).nada(8).foto("CAIDA").nada(30)
     e.junto(["down"], 8).foto("AGACHADA")
     yield e
     # 1b. Animaciones de paso entre estados: arrancar, frenar, darse vuelta, despegar y aterrizar
     e = Escena("pasos").nada(12).foto("RESPIRA (QUIETA)").nada(14).foto("RESPIRA (QUIETA) 2")
-    e.junto(["right"], 4).foto("ARRANCA").junto(["right"], 56).foto("CORRIENDO").nada(10).foto("FRENA")
+    e.junto(["right", "a"], 4).foto("ARRANCA").junto(["right", "a"], 56).foto("CORRIENDO").nada(10).foto("FRENA")
     e.nada(30).junto(["left"], 2).foto("GIRA DE FRENTE").junto(["left"], 2).foto("GIRA TRES CUARTOS").nada(20)
-    e.junto(["c"], 3).foto("DESPEGA").junto(["c"], 20).nada(TIERRA).foto("ATERRIZA SUAVE").nada(20)
+    e.junto(["b"], 3).foto("DESPEGA").junto(["b"], 20).nada(TIERRA).foto("ATERRIZA SUAVE").nada(20)
     yield e
     # 1c. Salto giratorio: a la carrera, el salto da vueltas; caminando es el salto sentado
-    e = Escena("giro").nada(10).junto(["right"], 40).junto(["right", "c"], 6).foto("SALTO GIRATORIO")
-    e.junto(["right", "c"], 6).foto("SALTO GIRATORIO 2").junto(["right", "c"], 6).foto("SALTO GIRATORIO 3")
-    e.junto(["right"], 30).nada(30).junto(["left"], 5).junto(["left", "c"], 8).foto("SALTO SENTADA (CAMINANDO)")
-    e.junto(["left", "c"], 12).nada(30)
+    e = Escena("giro").nada(10).junto(["right", "a"], 40).junto(["right", "b"], 6).foto("SALTO GIRATORIO")
+    e.junto(["right", "b"], 6).foto("SALTO GIRATORIO 2").junto(["right", "b"], 6).foto("SALTO GIRATORIO 3")
+    e.junto(["right"], 30).nada(30).junto(["left"], 5).junto(["left", "b"], 8).foto("SALTO SENTADA (CAMINANDO)")
+    e.junto(["left", "b"], 12).nada(30)
     yield e
-    # 1d. Doble salto: solo girando; se suelta C y se pulsa otra vez justo cuando SERA empieza a caer
+    # 1d. Doble salto: solo girando; se suelta B y se pulsa otra vez justo cuando SERA empieza a caer
     #     (el punto más alto llega a los ~29 cuadros del salto)
-    e = Escena("doble").nada(10).junto(["right"], 40).junto(["right", "c"], 14).foto("SALTO GIRATORIO")
-    e.junto(["right", "c"], 13).junto(["right"], 2).foto("PUNTO MAS ALTO")
-    e.junto(["right", "c"], 6).foto("DOBLE SALTO (C AL EMPEZAR A CAER)").junto(["right", "c"], 18).foto("SEGUNDO ALTO")
+    e = Escena("doble").nada(10).junto(["right", "a"], 40).junto(["right", "b"], 14).foto("SALTO GIRATORIO")
+    e.junto(["right", "b"], 13).junto(["right"], 2).foto("PUNTO MAS ALTO")
+    e.junto(["right", "b"], 6).foto("DOBLE SALTO (B AL EMPEZAR A CAER)").junto(["right", "b"], 18).foto("SEGUNDO ALTO")
     e.junto(["right"], 40).foto("ATERRIZA")
     yield e
     # 2. Apuntar y disparar en ocho direcciones
     e = Escena("apuntar").nada(10)
-    e.junto(["b"], 2).nada(4).foto("DISPARO AL FRENTE").nada(10)
-    e.junto(["up", "b"], 2).junto(["up"], 4).foto("ARRIBA").nada(10)
-    e.junto(["up", "right", "b"], 2).junto(["up", "right"], 4).foto("DIAGONAL ARRIBA").nada(10)
-    e.junto(["down", "b"], 2).junto(["down"], 4).foto("AGACHADA Y DISPARA").nada(14)
-    e.junto(["c"], 14).junto(["c", "down", "right", "b"], 2).junto(["c", "down", "right"], 4).foto("DIAGONAL ABAJO EN EL AIRE")
-    e.nada(40).junto(["c"], 14).junto(["c", "down", "b"], 2).junto(["c", "down"], 4).foto("ABAJO EN EL AIRE")
+    e.junto(["a"], 2).nada(4).foto("DISPARO AL FRENTE").nada(10)
+    e.junto(["up", "a"], 2).junto(["up"], 4).foto("ARRIBA").nada(10)
+    e.junto(["up", "right", "a"], 2).junto(["up", "right"], 4).foto("DIAGONAL ARRIBA").nada(10)
+    e.junto(["down", "a"], 2).junto(["down"], 4).foto("AGACHADA Y DISPARA").nada(14)
+    e.junto(["b"], 14).junto(["b", "down", "right", "a"], 2).junto(["b", "down", "right"], 4).foto("DIAGONAL ABAJO EN EL AIRE")
+    e.nada(40).junto(["b"], 14).junto(["b", "down", "a"], 2).junto(["b", "down"], 4).foto("ABAJO EN EL AIRE")
     yield e
     # 3. Adherentes: rebote en la pared, solo durante el salto giratorio. Desde debajo de las columnas se toma
-    #    carrera, se salta girando hacia el hueco y en cada pared se pulsa la dirección contraria y C a la vez.
-    #    Tiempos medidos con el núcleo en el PC (el mismo código): entre pared y pared van 10 cuadros.
-    e = Escena("rebote").menu(ir=LUGAR["columnas"]).nada(10).junto(["left"], 100).junto(["right"], 101)
-    e.junto(["right", "c"], 8).foto("SALTO GIRATORIO AL HUECO").junto(["right"], 7).foto("GIRANDO CONTRA LA PARED")
+    #    carrera, se salta girando hacia el hueco y en cada pared se pulsa la dirección contraria y B a la vez.
+    #    Tiempos medidos con el núcleo en el PC (el mismo código): entre pared y pared van 10 cuadros. La carrera
+    #    de vuelta dura 103 cuadros (de 102 a 104 llega arriba): la primera A dispara una chispa y atrasa 5 px.
+    e = Escena("rebote").menu(ir=LUGAR["columnas"]).nada(10).junto(["left", "a"], 100).junto(["right", "a"], 103)
+    e.junto(["right", "b"], 8).foto("SALTO GIRATORIO AL HUECO").junto(["right"], 7).foto("GIRANDO CONTRA LA PARED")
     lado = "left"
     for i in range(7):
-        e.junto([lado, "c"], 8)
+        e.junto([lado, "b"], 8)
         if i == 0:
-            e.foto("REBOTE (CONTRARIA + C)", dt=-5)
+            e.foto("REBOTE (CONTRARIA + B)", dt=-5)
         e.junto([lado], 2)
         lado = "right" if lado == "left" else "left"
     e.foto("ZIGZAG ARRIBA").nada(70).foto("ATERRIZAJE PESADO")
     yield e
-    # 3b. Sin girar no rebota: salto normal (caminando) contra la pared, contraria + C no hace nada
-    e = Escena("sin_giro").menu(ir=LUGAR["columnas"]).nada(10).junto(["right", "c"], 10).junto(["right"], 6)
-    e.junto(["left", "c"], 4).foto("SALTO NORMAL: NO REBOTA").nada(40)
+    # 3b. Sin girar no rebota: salto normal (caminando) contra la pared, contraria + B no hace nada
+    e = Escena("sin_giro").menu(ir=LUGAR["columnas"]).nada(10).junto(["right", "b"], 10).junto(["right"], 6)
+    e.junto(["left", "b"], 4).foto("SALTO NORMAL: NO REBOTA").nada(40)
     yield e
-    # 4. Overclock en el piso y en el aire
-    e = Escena("overclock").nada(10).junto(["right"], 10).junto(["right", "a"], 2).nada(3).foto("OVERCLOCK")
-    e.nada(30).junto(["c"], 12).junto(["a"], 2).nada(3).foto("OVERCLOCK EN EL AIRE")
+    # 4. Overclock: sale solo tras correr un rato con A sostenido (turbo)
+    e = Escena("overclock").nada(10).junto(["left"], 90).nada(10)
+    e.junto(["right", "a"], 60).foto("CORRE CON A").junto(["right", "a"], 63).foto("OVERCLOCK (TURBO)")
+    e.junto(["right", "a"], 6).foto("OVERCLOCK 2")
     yield e
     # 5. Barrida bajo el bloque y esfera por el hueco de 16 px
     e = Escena("tuneles").menu(rastreador=1, ir=LUGAR["tuneles"])
-    e.junto(["right"], 12).junto(["down", "a"], 2).nada(4).foto("BARRIDA").nada(14).foto("BARRIDA BAJO EL BLOQUE")
+    e.junto(["left"], 40).nada(10).junto(["right", "a"], 52).junto(["right", "a", "down"], 2).nada(4).foto("BARRIDA").nada(14).foto("BARRIDA BAJO EL BLOQUE")
     e.nada(40).junto(["right"], 30).junto(["down"], 2).nada(3).junto(["down"], 2).nada(2).foto("ESFERA")
     e.junto(["right"], 30).foto("ESFERA POR EL HUECO")
     yield e
     # 6. Cabeza dron sin Guardia: vuelo corto, barra del cuerpo y límite de alcance
-    e = Escena("dron").nada(10).junto(["up", "a"], 3).nada(6).foto("DESACOPLE")
+    e = Escena("dron").nada(10).junto(["c"], 2).nada(4).foto("ELIGE DRON (C)").junto(["a"], 3).nada(6).foto("DESACOPLE")
     e.junto(["up", "right"], 30).foto("CABEZA DRON").junto(["up", "right"], 40).foto("LIMITE DE ALCANCE")
-    e.junto(["c"], 2).nada(6).foto("VUELTA EN EL AIRE").nada(30).foto("BARRA EN AMARILLO").nada(30).foto("BARRA EN ROJO")
+    e.junto(["b"], 2).nada(6).foto("VUELTA EN EL AIRE").nada(30).foto("BARRA EN AMARILLO").nada(30).foto("BARRA EN ROJO")
     e.nada(40).foto("CABEZA VUELVE")
     yield e
     # 7. Guardia I: cable de datos a la toma del techo, ascenso y riel
     e = Escena("cable").menu(guardia=1, ir=-1)          # IR A a la izquierda: de INICIO pasa a TOMA
-    e.junto(["up", "a"], 3).nada(20).junto(["up", "right"], 45).junto(["up"], 40).foto("CABLE EN TOMA").nada(4)
-    e.junto(["c"], 2).nada(20).foto("ASCENSO").nada(75).foto("COLGADA EN EL RIEL")
+    e.junto(["c"], 2).nada(4).junto(["a"], 3).nada(20).junto(["up", "right"], 45).junto(["up"], 40).foto("CABLE EN TOMA").nada(4)
+    e.junto(["b"], 2).nada(20).foto("ASCENSO").nada(75).foto("COLGADA EN EL RIEL")
     e.junto(["right"], 30).foto("POR EL RIEL").junto(["down"], 2).nada(30).foto("SUELTA SOBRE EL PISO ELECTRICO")
     yield e
     # 8. Daño, paleta de dañado y apagado; Guardia II defiende al cuerpo solo
@@ -162,7 +166,7 @@ def escenas():
     e.nada(12).foto("GOLPE Y APAGADA").nada(124).foto("REINICIO CON ENERGIA LLENA")
     yield e
     e = Escena("guardia").menu(guardia=2, ir=LUGAR["tuneles"])
-    e.foto("ANTES DEL DESACOPLE", 2).junto(["left"], 30).junto(["up", "a"], 3).nada(15).junto(["up"], 20).nada(12).foto("GUARDIA II DISPARA SOLA")
+    e.foto("ANTES DEL DESACOPLE", 2).junto(["left"], 30).junto(["c"], 2).nada(4).junto(["a"], 3).nada(15).junto(["up"], 20).nada(12).foto("GUARDIA II DISPARA SOLA")
     yield e
 
 

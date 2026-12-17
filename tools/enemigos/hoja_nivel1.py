@@ -39,7 +39,7 @@ def poseido():
     g = lambda r, gg, b: (L[r], L[gg], L[b])
     P = list(sera.PAL_A)
     P[sera.G1], P[sera.G2], P[sera.G3] = g(0, 0, 0), g(1, 0, 1), g(1, 1, 1)
-    P[sera.CR_D], P[sera.CR], P[sera.CR_L] = g(1, 1, 1), g(2, 2, 2), g(3, 3, 3)
+    P[sera.CR_D], P[sera.CR], P[sera.CR_L] = g(1, 0, 2), g(2, 1, 3), g(3, 2, 4)
     P[sera.CY_D], P[sera.CY], P[sera.CY_L] = g(3, 0, 0), g(7, 0, 0), g(7, 4, 3)
     P[sera.GD_D], P[sera.GD], P[sera.CORE] = g(2, 0, 0), g(5, 1, 0), g(7, 1, 0)
     P[14], P[15] = g(2, 1, 1), g(4, 0, 0)
@@ -62,14 +62,16 @@ def cargar(nom):
     im = Image.open(os.path.join(D, nom + ".png")).convert("RGBA")
     big = im
     w, h = im.size
-    im = im.resize((w // 4, h // 4), Image.BOX)
+    f = 4 if nom == "soldado" else 3        # bichos a 53 px/m: más grandes que en la vida real y con más detalle
+    im = im.resize((w // f, h // f), Image.BOX)
     a = np.asarray(im).astype(float) / 255
     al = a[..., 3]
     rgb = np.where(al[..., None] > 0.02, a[..., :3] / np.maximum(al[..., None], 1e-3), 0)
     rgb = preparar(nitidez(np.clip(rgb, 0, 1), 0.6), exp=1.2, gamma=0.95, sat=1.15)
     # mediana 3x3: quita el granito de las texturas sin comerse los bordes (el sprite chico se ve limpio)
     from PIL import ImageFilter
-    rgb = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))) / 255.0
+    if os.environ.get("MEDIANA", "0") == "1":
+        rgb = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))) / 255.0
     m = al > 0.45
     ys, xs = np.nonzero(m)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -108,6 +110,7 @@ for n in datos:
     for y, x in comps[0]: cuerpo[y, x] = True
     resto = M & ~cuerpo
     grandes = [c for c in comps[1:] if len(c) >= 6]       # esporas de verdad; lo demás era ruido del borde
+    if n != "vaina": grandes = []                        # el cable que muerde el roedor es del escenario, no del sprite
     sueltos = np.zeros_like(M)
     for c in grandes:
         for y, x in c: sueltos[y, x] = True
@@ -116,7 +119,7 @@ for n in datos:
 
 # paleta compartida (PAL1), hecha a mano: contorno, rampa de quitina fría, rampa de rojo de los invasores y hueso
 L8 = [0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF]
-PAL1 = ["000", "101", "111", "211", "222", "322", "333", "445", "200", "400", "610", "721", "754", "332", "664"]
+PAL1 = ["000","101","102","212","213","324","435","657","200","400","610","721","753","433","765"]
 pal = np.array([[L8[int(ch)] for ch in t] for t in PAL1], float) / 255.0
 CONTORNO = 1          # índice 1 = negro
 sprites = {}
@@ -129,6 +132,11 @@ for n, (big, R, M) in datos.items():
     i, _ = conv.plano_multi(R, [pal], 999, 0.0, alfa=mm.astype(float))
     if n != "maniqui":
         i = sin_motas(i, 2)
+        # luz de contorno: el borde de arriba y de atrás sube dos tonos en la rampa de quitina (2..7), así la
+        # forma se lee aunque el sprite sea chico
+        arriba = M & ~np.roll(M, 1, 0); izq = M & ~np.roll(M, 1, 1)
+        quit = (i >= 2) & (i <= 6)
+        i = np.where((arriba | izq) & quit, np.minimum(i + 2, 7), i)
         i = np.where(crecer(M) & ~mm, CONTORNO, i)      # contorno negro de un píxel alrededor del cuerpo
     sprites[n] = i
     datos[n] = (big, R, crecer(M) if n != "maniqui" else M)

@@ -442,3 +442,102 @@ cian de las hojas de Edwin.
   secretos, pedestales de recarga y mapa), con lo que Edwin pasó a la tarea a las 14:33.
 - Imagen fija de los 5 enemigos en docs/img/enemigos_nivel1.png; detalle en docs/enemigos/nivel1.md.
   Scripts en tools/enemigos/. Esperando la aprobación de Edwin; no se anima nada antes.
+
+### Enemigos del nivel 1, segunda versión (17 dic, 15:10)
+- Edwin rechazó la primera ("bolitas de plastilina"). Bichos rehechos en `tools/enemigos/blender_bichos.py` con
+  quitina oscura con relieve, espinas, garras y cuchillas; maniquí poseído = sprite de SERA con carcasa morada oscura.
+- Lo que hizo falta para que el sprite chico no se vea plano: albedo casi negro + barniz y contraluz fuerte, bajar los
+  bichos a 53 px/m (no 40), sin filtro de mediana (borraba los anillos), paleta PAL1 a mano con rampa morada fría y luz
+  de contorno de dos tonos en el borde de arriba y de atrás.
+- Tamaños: rastreador 72x56, roedor 72x40, maniquí 40x64, vaina 48x56, soldado 64x88; unos 188 tiles con el haz.
+- Historia y lore pasados a la rama principal (claude/project-thread-spojz8) con el sí de Edwin (15:00).
+
+### Enemigos del nivel 1 aprobados (17 dic, 15:24)
+- Edwin aprobó la segunda versión de los 5 enemigos. Maniquí poseído "perfecto", con IA más torpe (anotada en la hoja
+  de salas). Nuevo: rastreador terrestre según su dibujo (art/edwin/), pasado a PAL1 sin cambiar el dibujo; espera su
+  aprobación.
+- 15:28: Edwin aprobó el rastreador terrestre (imagen y comportamiento). Los 6 enemigos del nivel 1 aprobados como
+  imagen fija; ninguno animado todavía.
+
+## Prólogo aprobado (17 dic, 15:41)
+
+Edwin aprobó el prólogo: SERA despierta en su pedestal, ve por las cámaras de la tienda a los invasores limpiando el centro comercial, piensa "este cuerpo es frágil…" y arranca el juego. Detalle en docs/PROLOGO.md.
+
+## Intro y prólogo pasan a una tarea nueva (17 dic, 15:46)
+
+Edwin pidió una tarea nueva solo para la intro y el prólogo. Lo que dejó esta tarea:
+- tools/intro/blender_nave.py: escena 1, toma 1 en Blender (panza de la nave en flecha, planeta grande abajo, horda con estelas). Borrador a medias, NO llega al listón de Edwin ("escenas profesionales, que no parezcan muñecos de plastilina"). Render de prueba en docs/img/intro/escena1_toma1_borrador.png.
+- tools/intro/planeta.py y tools/intro/tunel.py: escenas 1 y 5 en numpy (versiones anteriores).
+- docs/INTRO.md: guion de las 6 escenas. docs/PROLOGO.md: prólogo aprobado por Edwin a las 15:41.
+Esta tarea ya no toca los archivos de la intro ni del prólogo.
+
+## Título y menú de opciones (17 dic, 16:05)
+
+Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir inglés o español y reconfigurar los botones.
+- Título: el emblema girando, "EMPEZAR" y "OPCIONES" (arriba/abajo elige, START, A, B o C acepta).
+- Opciones: IDIOMA (español/inglés, cambia todo al instante), SALTO, DISPARO y HABILIDAD (se elige la fila, se pulsa
+  A, B o C y luego el botón nuevo; si otra acción lo tenía, se cambian; acepta X, Y, Z del mando de 6 botones),
+  BOTONES DE FÁBRICA (C salto, B disparo, A habilidad), VOLVER. Al salir se guarda en la SRAM.
+- Textos: src/textos.c, todos en español e inglés. src/textos.c dibuja UTF-8 con tildes, ñ, ¿ y ¡
+  (res/gfx/acentos.png, lo hace tools/art/acentos.py desde la fuente).
+- Botones del juego: src/opciones.c (config_botones) traduce el mando según lo elegido.
+- SRAM: 10 bytes en la dirección 0 ("SERA", versión, idioma, 3 botones, suma). Mientras la ROM no pase de 2 MB se lee
+  y escribe sin tocar el registro $A130F1: Genesis Plus GX se cuelga si se escribe ahí con el encabezado "SEGA SSF"
+  (el código que corre queda fuera del mapa). Cuando la ROM pase de 2 MB: activar ROM_GRANDE en src/opciones.c y
+  correr el acceso a la SRAM desde la RAM, y probarlo en ese momento.
+- Pruebas: tests/run_all.sh pasa; la prueba del emblema exige que el fondo del título sea el color 1 del emblema.
+- Imagen: docs/img/menu_opciones.png.
+
+## Nivel 1: salas y puertas (Dec 17)
+- El nivel 1 sale de `tools/nivel1/`: `mapa.py` (25 salas en celdas de pantalla y sus conexiones con cerrojo), `salas.py` (la forma de cada sala en una cuadrícula de caracteres), `arte.py` (boceto plano por ahora; el arte de calidad irá en `adornos.py`) y `exportar.py` (genera `inc/core/nivel1_ids.h`, `src/core/nivel1_col.c`, `src/core/nivel1_salas.inc`, `res/nivel1.res`, `res/gfx/n1_*.png` e `inc/nivel1_gen.h`). `python3 tools/nivel1/exportar.py --rapido` rehace todo con bocetos (~4 min); con números de sala solo rehace esas.
+- Puertas: `Puerta` en `inc/core/sala.h`; `mundo_bloqueos` pone un rectángulo sólido por cada puerta cerrada según `partida` (una vía, Chispa, Barrida a media altura, luz tras el jefe, terminal, mejoras de otras zonas cerradas). `revisar_puertas` marca `m.pasar`; `main.c` hace el fundido y `mundo_pasar` coloca a SERA en la puerta pareja.
+- El juego arranca en la bodega del nivel 1 (`SALA_N1_BODEGA`); los tests de escenas llegan a las salas de prueba restando su id.
+- Por ahora SERA empieza con todas las mejoras de prueba; cuando existan la Chispa (electrónica) y la Barrida (ferretería) como objetos, la partida nueva empieza sin mejoras.
+- La ROM pasó de 1.25 MB a 1.75 MB: el fin de ROM en `src/rom_header.c` hay que subirlo cuando crece (lo avisa el test).
+
+## Título y opciones con el fondo del planeta (Dec 17)
+- Edwin aprobó sin cambios el fondo del planeta (docs/img/menu/fondo_menu.png, 320x224, 3 paletas, 908 tiles; lo hace
+  tools/menu/fondo_menu.py desde art/edwin/menu_fondo.png en la rama de la intro). Va tal cual en el plano A del título
+  y de las opciones (IMAGE img_menu); el emblema giratorio del título se quitó (ROM de 1,75 a 1,5 MB, fin $17FFFF).
+- tools/menu/menu_res.py copia el fondo a res/gfx/menu_fondo.png y hace la fuente del menú (transparente, contorno negro
+  y sombra, blanco/cian/gris en la paleta 3, 336 tiles), SERA al doble (9x3 tiles) e inc/menu_gen.h (pal_menu).
+- textos.c: texto_fuente_menu(idx) pone esa fuente; mientras está puesta, PAL0 = blanco (elegido), PAL2 = cian
+  (títulos), PAL1 = gris. El título la quita al salir.
+- En opciones el fondo baja a 10/16 de luz (solo paleta, el arte no cambia) para que se lean las 6 filas y la ayuda.
+- Durante el título no hay sprites, así que los tiles del menú usan también la VRAM de sprites; el juego la rellena.
+- tests/check_menu.py compara la captura del título con el PNG (100% igual arriba) y busca EMPEZAR en blanco.
+
+## Controles nuevos (Dec 17, aprobados por Edwin a las 16:27)
+
+- Botones lógicos: BTN_DISPARO = A (correr mantenido, disparar o usar la habilidad), BTN_SALTO = B, BTN_ESP = C
+  (habilidad siguiente). Opciones guarda la versión 2 de la SRAM (filas Correr/disparar, Saltar, Habilidad;
+  de fábrica A, B, C); una partida guardada con la versión 1 vuelve a los botones de fábrica.
+- Correr: `arranque` solo sube con A sostenido y una dirección; a J_ARRANQUE (30) corre. Al saltar no se pone a 0
+  aunque se suelte A ese cuadro (prueba en test_core.c).
+- Overclock = turbo: corriendo con A sostenido J_TURBO (120) cuadros. Ya no hay overclock en el aire.
+- Barrida: abajo recién pulsado mientras corre. Esfera: abajo dos veces quieta (igual que antes).
+- Habilidades: `Jugador.habilidad` (HAB_NINGUNA, HAB_DRON por ahora). C pasa a la siguiente que SERA tenga. Con
+  NINGUNA, A dispara la Chispa; con DRON, A en el suelo suelta la cabeza. El HUD muestra el nombre (ES/EN).
+- Agarrar objetos con A: pendiente, todavía no hay objetos.
+- Escenas del emulador: la carrera de vuelta del rebote dura 103 cuadros (102 a 104 llegan arriba), porque la
+  primera A dispara una chispa y atrasa 5 px. Medido repitiendo la escena en el PC con el núcleo.
+- El pasaje del piso con la boca de tubo de 32 px (sala de ventas, x 190..236) se cruza saltando; caminando se cae.
+  Duda de diseño para más adelante.
+
+## Menú de pausa (Dec 17)
+- START en el juego abre la pausa en el mapa (src/pausa.c). B pasa de zona (hoy solo hay zona 1), C muestra a SERA,
+  A abre idioma y botones sin salir de la partida, START vuelve. Gráficos generados con tools/pausa/pausa_res.py
+  (marco, salas, íconos y retrato 2x de SERA; inc/pausa_gen.h trae el plano del nivel 1 y sus 64 puertas).
+- El mapa muestra las salas vistas (partida.visitadas) y, con el directorio (partida.mapa), las demás en gris.
+- Pantalla de SERA: energía, habilidades (6 casillas, las que faltan en gris), mejoras en dos columnas sin
+  viñeta (los nombres largos llenan la columna), Guardia I y II, y los 12 fragmentos.
+- Pendiente: las mejoras todavía no se dibujan sobre el retrato; se suman cuando existan sus sprites.
+- Menú de prueba: ahora es pausa + abajo + START. Filas nuevas MAPA (VISTAS / DIRECT / MEDIO / TODO) y
+  FRAGMENTOS (0 a 12) para probar la pausa. En la ROM de prueba todas las mejoras salen puestas salvo lastre y
+  enfriador.
+- Edwin (Dec 17 16:46): las salas deben tener tramos mucho más largos entre entrada y salida para usar las
+  habilidades; el centro comercial es más apretado, pero donde quepa (estacionamiento, bodegas, ducto) y en las
+  zonas grandes que vienen, recorridos largos. Regla del salto aprobada por Edwin (17:13) y en la ROM:
+  ovillo en todo salto en movimiento, sentada solo desde quieta; A sostenido no corta el giro, solo un disparo nuevo
+  en el aire o apuntar (quizas_girar en src/core/jugador.c). Con esto el doble salto sale también saltando caminando;
+  la prueba de la escalera de la pileta lo apaga. Pausa aprobada por Edwin (17:13) tal como está.

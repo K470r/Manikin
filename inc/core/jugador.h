@@ -18,7 +18,8 @@
 #define J_CAIDA     2048        /* caída máxima: 8 px/cuadro */
 #define J_ACEL      85
 #define J_FRENO     128
-#define J_ARRANQUE  30          /* cuadros caminando en la misma dirección antes de echar a correr */
+#define J_ARRANQUE  30          /* cuadros con A sostenido y una dirección hasta llegar a la carrera */
+#define J_TURBO     120         /* cuadros corriendo con A sostenido hasta que sale solo el overclock */
 #define J_ATERRIZA  6           /* cuadros de la pose de aterrizaje tras una caída larga */
 #define J_PESADO    1920        /* cae a más de 7.5 px/cuadro (más alto que un salto): aterrizaje pesado */
 #define J_CORTE     512         /* al soltar el salto subiendo, la velocidad baja a esto */
@@ -71,7 +72,13 @@
 #define CHISPA_DIAG  1448       /* 8 px * 0.707 */
 #define CHISPA_VIDA  40
 
+/* Botones del juego (controles aprobados por Edwin el 17 dic; src/opciones.c los asigna al mando):
+ * BTN_DISPARO = A de fábrica: correr si se sostiene, disparar (la habilidad elegida o la Chispa) y agarrar objetos.
+ * BTN_SALTO   = B de fábrica: saltar.
+ * BTN_ESP     = C de fábrica: elegir habilidad (pasa a la siguiente que SERA tenga). */
 enum { BTN_IZQ = 1, BTN_DER = 2, BTN_SALTO = 4, BTN_DISPARO = 8, BTN_ARRIBA = 16, BTN_ABAJO = 32, BTN_ESP = 64 };
+/* Habilidades que se eligen con C. Con NINGUNA, A dispara la Chispa. Misiles, láser, bombas y gancho vendrán aquí. */
+enum { HAB_NINGUNA = 0, HAB_DRON, HAB_TOTAL };
 enum { DIR_ADELANTE = 0, DIR_DIAG_ARR, DIR_ARRIBA, DIR_DIAG_ABA, DIR_ABAJO };
 
 enum {
@@ -121,6 +128,7 @@ typedef struct {
     uint8_t medio;              /* LIQ_* donde está SERA */
     uint8_t lento;              /* 1 si el líquido la frena (no tiene el traje) */
     uint8_t t_quema;
+    uint8_t habilidad;          /* HAB_* elegida con C */
     Dron dron;
     Chispa chispa[CHISPA_MAX];
 } Jugador;
@@ -135,3 +143,5 @@ void jugador_dano(Jugador *j, uint8_t cantidad, int32_t desde_x);
 int jugador_torreta(Jugador *j, int32_t px, int32_t py);
 int32_t jugador_alto(const Jugador *j);
 const char *jugador_nombre_estado(const Jugador *j);
+/* nombre (en español, clave de tx_estado) de la habilidad elegida */
+const char *jugador_nombre_habilidad(const Jugador *j);

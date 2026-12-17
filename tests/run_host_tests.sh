@@ -16,6 +16,8 @@ CORE_SRCS=(
   "$ROOT/src/core/salas.c"
   "$ROOT/src/core/salas_col.c"
   "$ROOT/src/core/vitrinas_col.c"
+  "$ROOT/src/core/partida.c"
+  "$ROOT/src/core/nivel1_col.c"
 )
 
 "$CC_BIN" -std=c99 -Wall -Wextra -Werror -DHOST_BUILD \
