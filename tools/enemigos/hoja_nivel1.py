@@ -25,14 +25,40 @@ FUENTE = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 F = ImageFont.truetype(FUENTE, 15); FB = ImageFont.truetype(FUENTE.replace("Sans", "Sans-Bold"), 18)
 FC = ImageFont.truetype(FUENTE, 13)
 
-ENEM = [("rastreador", "Rastreador", "dron explorador; barre el piso con su haz"),
-        ("roedor", "Roedor de cables", "muerde cables; corre por piso y pared"),
-        ("maniqui", "Maniquí poseído", "maniquí con un parásito en la espalda"),
-        ("vaina", "Vaina centinela", "pegada a la pared; escupe esporas"),
+ENEM = [("rastreador", "Rastreador", "dron que vuela; barre el piso con su haz"),
+        ("roedor", "Roedor de cables", "muerde cables; cola con aguijón"),
+        ("maniqui", "Maniquí poseído", "igual a SERA, oscuro, con luz roja"),
+        ("vaina", "Vaina centinela", "en la pared; escupe esporas"),
         ("soldado", "Soldado de asalto", "invasor armado; dispara en ráfagas")]
 
 
+def poseido():
+    """El maniquí poseído es el mismo cuerpo de SERA (mismo modelo y sprite) con carcasa oscura y la luz roja de
+    los invasores en el visor, el núcleo y las uniones. Se dibuja con sera3d en el paso de caminar."""
+    L = [0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF]
+    g = lambda r, gg, b: (L[r], L[gg], L[b])
+    P = list(sera.PAL_A)
+    P[sera.G1], P[sera.G2], P[sera.G3] = g(0, 0, 0), g(1, 0, 1), g(1, 1, 1)
+    P[sera.CR_D], P[sera.CR], P[sera.CR_L] = g(1, 1, 1), g(2, 2, 2), g(3, 3, 3)
+    P[sera.CY_D], P[sera.CY], P[sera.CY_L] = g(3, 0, 0), g(7, 0, 0), g(7, 4, 3)
+    P[sera.GD_D], P[sera.GD], P[sera.CORE] = g(2, 0, 0), g(5, 1, 0), g(7, 1, 0)
+    P[14], P[15] = g(2, 1, 1), g(4, 0, 0)
+    spr = sera3d.dibujar(sera.camina(3))
+    lut = np.array(P, float) / 255.0
+    rgb, m = lut[spr], spr > 0
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    hh, ww = (y1 - y0 + 7) // 8 * 8, (x1 - x0 + 7) // 8 * 8
+    oy, ox = hh - (y1 - y0), (ww - (x1 - x0)) // 2
+    R_ = np.zeros((hh, ww, 3)); M_ = np.zeros((hh, ww), bool)
+    R_[oy:, ox:ox + x1 - x0] = rgb[y0:y1, x0:x1]; M_[oy:, ox:ox + x1 - x0] = m[y0:y1, x0:x1]
+    a = np.dstack([(R_ * 255).astype(np.uint8), (M_ * 255).astype(np.uint8)])
+    big = Image.fromarray(a).resize((ww * 4, hh * 4), Image.NEAREST)
+    return big, R_, M_
+
+
 def cargar(nom):
+    if nom == "maniqui": return poseido()
     im = Image.open(os.path.join(D, nom + ".png")).convert("RGBA")
     big = im
     w, h = im.size
@@ -40,11 +66,14 @@ def cargar(nom):
     a = np.asarray(im).astype(float) / 255
     al = a[..., 3]
     rgb = np.where(al[..., None] > 0.02, a[..., :3] / np.maximum(al[..., None], 1e-3), 0)
-    rgb = preparar(nitidez(np.clip(rgb, 0, 1), 0.5), exp=1.1, gamma=0.9, sat=1.1)
+    rgb = preparar(nitidez(np.clip(rgb, 0, 1), 0.6), exp=1.2, gamma=0.95, sat=1.15)
+    # mediana 3x3: quita el granito de las texturas sin comerse los bordes (el sprite chico se ve limpio)
+    from PIL import ImageFilter
+    rgb = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))) / 255.0
     m = al > 0.45
     ys, xs = np.nonzero(m)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    hh, ww = (y1 - y0 + 7) // 8 * 8, (x1 - x0 + 7) // 8 * 8
+    hh, ww = (y1 - y0 + 1 + 7) // 8 * 8, (x1 - x0 + 2 + 7) // 8 * 8   # un píxel de margen para el contorno
     oy, ox = hh - (y1 - y0), (ww - (x1 - x0)) // 2      # apoyado abajo y centrado
     R = np.zeros((hh, ww, 3)); M = np.zeros((hh, ww), bool)
     R[oy:, ox:ox + x1 - x0] = rgb[y0:y1, x0:x1]; M[oy:, ox:ox + x1 - x0] = m[y0:y1, x0:x1]
@@ -85,15 +114,24 @@ for n in datos:
     disparos[n] = sueltos
     datos[n] = (big, R, cuerpo)
 
-# paleta compartida (PAL1): el negro de contorno fijo y el rojo de los invasores garantizado
-pix = np.concatenate([R[M] for _, R, M in datos.values()] + [datos["vaina"][1][disparos["vaina"]]])
-pal = conv.paleta(pix, 15, fijos=[(0, 0, 0), (1.0, 0.2, 0.12)], seed=3)
+# paleta compartida (PAL1), hecha a mano: contorno, rampa de quitina fría, rampa de rojo de los invasores y hueso
+L8 = [0x00, 0x24, 0x49, 0x6D, 0x92, 0xB6, 0xDB, 0xFF]
+PAL1 = ["000", "101", "111", "211", "222", "322", "333", "445", "200", "400", "610", "721", "754", "332", "664"]
+pal = np.array([[L8[int(ch)] for ch in t] for t in PAL1], float) / 255.0
+CONTORNO = 1          # índice 1 = negro
 sprites = {}
+def crecer(m):
+    g = m.copy()
+    g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+    return g
 for n, (big, R, M) in datos.items():
     mm = M | disparos[n]
     i, _ = conv.plano_multi(R, [pal], 999, 0.0, alfa=mm.astype(float))
-    i = sin_motas(i, 1)
+    if n != "maniqui":
+        i = sin_motas(i, 2)
+        i = np.where(crecer(M) & ~mm, CONTORNO, i)      # contorno negro de un píxel alrededor del cuerpo
     sprites[n] = i
+    datos[n] = (big, R, crecer(M) if n != "maniqui" else M)
 
 # el haz del rastreador: sprite aparte, un cono rojo dibujado a mano con los rojos de la paleta
 P = conv.a_rgb(np.arange(16)[None], [pal])[0]
