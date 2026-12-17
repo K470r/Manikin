@@ -81,7 +81,10 @@ POSE_DORMIDA = {"cabeza": (26, -6, 5), "torso": 4,
                 "pierna_I": (0, 3, 2), "pierna_D": (0, 3, 2), "manos": "abierta"}
 
 
-def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, visor_fuerza=12.0, nombre="sera"):
+def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, visor_fuerza=12.0, nombre="sera",
+          detalle=False):
+    """detalle=True: manos con dedos articulados (mano3d.py) para primeros planos; la pose puede llevar
+    "dedos_I"/"dedos_D" (curva de cada dedo, ver mano3d) y "giro_I"/"giro_D" (giro de la mano sobre el antebrazo)."""
     pose = dict(POSE_PIE, **(pose or {}))
     m_c = bl.mat_placa(nombre + "_crema", crema, desgaste=desgaste, sucio=sucio, tinte_sucio=(0.2, 0.17, 0.12),
                        rough=0.42, escala=0.5, paneles=0.0)
@@ -90,8 +93,10 @@ def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, vis
     cian = CIAN if ojos else (0.01, 0.03, 0.04)
     m_v = bl.mat_simple(nombre + "_visor", cian if ojos else (0.01, 0.02, 0.025), rough=0.08, coat=1.0,
                         emis=cian if ojos else None, fuerza=visor_fuerza if ojos else 0.0)
+    m_gr = bl.mat_simple(nombre + "_grafito", (0.045, 0.047, 0.052), rough=0.32, metal=0.55, coat=0.4)
     objs = []
     o = objs.append
+    manos = {}
 
     # ---------- esqueleto (posiciones) ----------
     tor = math.radians(pose["torso"])
@@ -185,7 +190,20 @@ def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, vis
         o(bisagra(f"codo{lado}", CODO, ejec, 0.036, 0.075, m_n, col))
         o(bloque(f"antebrazo{lado}", CODO + d2 * 0.03, MUN - d2 * 0.015,
                  [(0, 0.07, 0.075), (0.35, 0.085, 0.09), (1, 0.065, 0.07)], m_c, col, frente=fr_a, bisel=0.012))
-        o(rotula(f"muneca{lado}", MUN, 0.026, m_n, col))
+        if not detalle:
+            o(rotula(f"muneca{lado}", MUN, 0.026, m_n, col))
+        if detalle:
+            import mano3d
+            ejx = R_a @ np.array([1.0, 0, 0])
+            u_m, w_m, n_m = d2, fr_a, -lado * ejx
+            g = math.radians(pose.get("giro_I" if lado < 0 else "giro_D", 0))
+            w_m = mano3d._girar(w_m, d2 * lado, g); n_m = mano3d._girar(n_m, d2 * lado, g)
+            mats = {"negro": m_n, "grafito": m_gr, "goma": m_n, "cian": m_v if ojos else None}
+            mo, puntas = mano3d.crear(col, MUN, u_m, w_m, n_m, mats, pose.get("dedos_I" if lado < 0 else "dedos_D"),
+                                      nombre=f"mano{lado}")
+            objs.extend(mo)
+            manos[lado] = (MUN.copy(), puntas)
+            continue
         # mano negra en bloques: palma, dedos juntos y pulgar
         PAL = MUN + d2 * 0.05
         o(bloque(f"palma{lado}", MUN + d2 * 0.01, MUN + d2 * 0.085, [(0, 0.035, 0.07), (1, 0.04, 0.08)], m_n, col,
@@ -238,6 +256,10 @@ def crear(col, pose=None, ojos=True, crema=CREMA, desgaste=0.06, sucio=0.12, vis
         ob.location.z -= zmin
     for ob in objs:
         ob.name = nombre + "_" + ob.name
+    for lado, (mun, puntas) in manos.items():
+        pts["muneca%d" % lado] = mun
+        for k, v in puntas.items():
+            pts[f"{k}{lado}"] = v
     pts = {k: Vector((v[0], v[1], v[2] - zmin)) for k, v in pts.items()}
     return objs, pts
 

@@ -43,7 +43,23 @@ cs = bl.coleccion("sera")
 pose = dict(sera3d.POSE_DORMIDA)
 if TOMA == "cerca" and OJOS:
     pose["cabeza"] = (9, -4, 2)          # el visor se enciende y la cabeza empieza a subir
-sera, P = sera3d.crear(cs, pose=pose, ojos=bool(OJOS), visor_fuerza=14.0)
+if TOMA == "dedos":   # prólogo 1: la mano derecha cuelga junto al muslo y los dedos se mueven uno por uno
+    pose["cabeza"] = (14, -4, 2)
+    pose["brazo_D"] = (9, -4, 16)
+    pose["giro_D"] = 0
+    pose["dedos_D"] = {"indice": (8, 10, 6), "medio": (28, 34, 20), "anular": (55, 62, 38), "menique": (75, 80, 50),
+                       "pulgar": (30, 18, 14)}
+if TOMA == "manos":   # prólogo 3: SERA levanta las manos frente al pecho, palmas arriba, y se las mira
+    pose["cabeza"] = (45, 0, 0)
+    pose["torso"] = 2
+    pose["brazo_I"] = (-14, -22, -106); pose["brazo_D"] = (-14, -20, -112)
+    pose["giro_I"] = -55; pose["giro_D"] = -50
+    pose["dedos_I"] = {"indice": (12, 14, 8), "medio": (16, 18, 10), "anular": (22, 24, 14), "menique": (28, 30, 18),
+                       "pulgar": (45, 10, 8)}
+    pose["dedos_D"] = {"indice": (20, 30, 18), "medio": (26, 34, 20), "anular": (34, 40, 24), "menique": (40, 46, 30),
+                       "pulgar": (35, 20, 12)}
+DETALLE = TOMA in ("dedos", "manos")
+sera, P = sera3d.crear(cs, pose=pose, ojos=bool(OJOS), visor_fuerza=14.0, detalle=DETALLE)
 sera3d.mover(sera, (0, 0, PED_H))
 for k in P: P[k] = P[k] + Vector((0, 0, PED_H))
 NUCA = P["nuca"]
@@ -201,7 +217,30 @@ vol.inputs["Anisotropy"].default_value = 0.45
 mv.node_tree.links.new(vol.outputs[0], nn["Material Output"].inputs["Volume"])
 v.data.materials.append(mv)
 
-if TOMA == "cerca":   # primer plano de perfil, un poco desde abajo: el visor a la izquierda, la nuca con el cable a la derecha
+if TOMA == "dedos":    # primer plano bajo de la mano derecha; atrás, desenfocado, el aro del pedestal y la tienda
+    MIRA = P["muneca1"] + Vector((0.0, 0.0, -0.1))
+    CAM = MIRA + Vector((0.16, -0.42, -0.03))
+    bl.camara(tuple(CAM), comun.mirar(CAM, MIRA + Vector((-0.02, 0, 0.0))), lente=48)
+    esc.camera.data.dof.use_dof = True
+    esc.camera.data.dof.focus_distance = (CAM - MIRA).length
+    esc.camera.data.dof.aperture_fstop = 2.8
+    L = bl.luz("clave_mano", "SPOT", tuple(MIRA + Vector((0.35, -0.5, 0.35))), (0, 0, 0), 70.0, (0.95, 0.88, 0.8), tam=0.12)
+    L.rotation_euler = comun.mirar(MIRA + Vector((0.35, -0.5, 0.35)), MIRA)
+    L.data.spot_size = math.radians(25); L.data.spot_blend = 0.6
+    bl.luz("aro_mano", "POINT", tuple(MIRA + Vector((-0.1, 0.12, -0.2))), (0, 0, 0), 6.0, CIAN, tam=0.05)
+elif TOMA == "manos":  # SERA se mira las manos: tres cuartos desde abajo, las manos adelante y el visor encima
+    MI = (P["muneca1"] + P["muneca-1"]) / 2
+    MIRA = MI + (P["visor"] - MI) * 0.47
+    CAM = MIRA + Vector((0.62, -0.78, -0.12))
+    bl.camara(tuple(CAM), comun.mirar(CAM, MIRA), lente=40)
+    esc.camera.data.dof.use_dof = True
+    esc.camera.data.dof.focus_distance = (CAM - MI).length
+    esc.camera.data.dof.aperture_fstop = 5.6
+    bl.luz("visor_luz", "SPOT", tuple(P["visor"] + Vector((0, -0.05, -0.02))), comun.mirar(P["visor"], MI), 5.0, CIAN, tam=0.06)
+    L = bl.luz("clave_manos", "SPOT", tuple(MI + Vector((0.7, -0.7, 0.6))), (0, 0, 0), 22.0, (0.95, 0.9, 0.85), tam=0.25)
+    L.rotation_euler = comun.mirar(MI + Vector((0.7, -0.7, 0.6)), MI + Vector((0, 0, 0.15)))
+    L.data.spot_size = math.radians(30); L.data.spot_blend = 0.6
+elif TOMA == "cerca":   # primer plano de perfil, un poco desde abajo: el visor a la izquierda, la nuca con el cable a la derecha
     MIRA = P["cabeza"] + Vector((0.0, 0.05, -0.08))
     CAM = MIRA + Vector((1.0, -0.5, -0.06))
     bl.camara(tuple(CAM), comun.mirar(CAM, MIRA), lente=42)
@@ -216,19 +255,21 @@ bl.actualizar()
 bl.render(os.path.join(OUT, "render.png"))
 
 # ---- chispas en la nuca (numpy, sobre el render) ----
-p = comun.proyectar([tuple(NUCA + Vector((0.0, 0.03, 0.01)))])[0]
+CHISPA = {"dedos": P["muneca1"] + Vector((0.0, 0.0, 0.0)), "manos": P["muneca1"]}.get(TOMA, NUCA + Vector((0.0, 0.03, 0.01)))
+p = comun.proyectar([tuple(CHISPA)])[0]
 rgba = comun.leer_png(os.path.join(OUT, "render.png"))
 lin = comun.a_lineal(rgba[..., :3])
 rr = np.random.default_rng(3)
-largo = 1.0 if TOMA == "amplia" else 2.2
-for _ in range(16):
-    a = rr.uniform(-math.pi * 0.95, -math.pi * 0.05) if rr.random() < 0.7 else rr.uniform(0, math.pi)
-    l = rr.uniform(2, 9) * ESC * largo
-    x1, y1 = p[0] + l * math.cos(a), p[1] + l * math.sin(a) + rr.uniform(0, 4) * ESC * largo
-    comun.trazo(lin, p[0], p[1], x1, y1, np.array([0.8, 0.95, 1.0]) * rr.uniform(1.5, 4), ancho=1)
-yy, xx = np.mgrid[0:RH, 0:RW]
-d = np.hypot(xx - p[0], yy - p[1])
-lin += (np.exp(-(d / (1.2 * ESC * largo)) ** 2) * 3 + np.exp(-(d / (5 * ESC * largo)) ** 2) * 0.25)[..., None] * np.array([0.6, 0.9, 1.0])
+largo = {"amplia": 1.0, "dedos": 0.7, "manos": 0.0}.get(TOMA, 2.2)
+if largo > 0:
+    for _ in range(16):
+        a = rr.uniform(-math.pi * 0.95, -math.pi * 0.05) if rr.random() < 0.7 else rr.uniform(0, math.pi)
+        l = rr.uniform(2, 9) * ESC * largo
+        x1, y1 = p[0] + l * math.cos(a), p[1] + l * math.sin(a) + rr.uniform(0, 4) * ESC * largo
+        comun.trazo(lin, p[0], p[1], x1, y1, np.array([0.8, 0.95, 1.0]) * rr.uniform(1.5, 4), ancho=1)
+    yy, xx = np.mgrid[0:RH, 0:RW]
+    d = np.hypot(xx - p[0], yy - p[1])
+    lin += (np.exp(-(d / (1.2 * ESC * largo)) ** 2) * 3 + np.exp(-(d / (5 * ESC * largo)) ** 2) * 0.25)[..., None] * np.array([0.6, 0.9, 1.0])
 lin = comun.halo(lin, umbral=0.7, radios=(1 * ESC, 4 * ESC, 12 * ESC), fuerza=0.5)
 img = comun.vineta(comun.a_srgb(lin), 0.4)
 from PIL import Image
