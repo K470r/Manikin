@@ -458,3 +458,7 @@ cian de las hojas de Edwin.
   aprobación.
 - 15:28: Edwin aprobó el rastreador terrestre (imagen y comportamiento). Los 6 enemigos del nivel 1 aprobados como
   imagen fija; ninguno animado todavía.
+
+## Prólogo aprobado (17 dic, 15:41)
+
+Edwin aprobó el prólogo: SERA despierta en su pedestal, ve por las cámaras de la tienda a los invasores limpiando el centro comercial, piensa "este cuerpo es frágil…" y arranca el juego. Detalle en docs/PROLOGO.md.
