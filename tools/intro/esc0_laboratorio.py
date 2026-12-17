@@ -40,7 +40,7 @@ goma = bl.mat_simple("goma", (0.012, 0.012, 0.014), rough=0.35, coat=0.3)
 vidrio = bl.mat_simple("vidrio", (0.8, 0.9, 1.0), rough=0.02, trans=1.0, ior=1.5)
 luz_nucleo = nave.mat_luz("nucleo", AZUL, 40.0)
 panel = nave.mat_luz("panel", (0.85, 0.92, 1.0), 2.5)
-pasillo = nave.mat_luz("pasillo", (1.0, 0.75, 0.45), 2.5)
+pasillo = nave.mat_luz("pasillo", (1.0, 0.75, 0.45), 6.0)
 
 
 def mat_paneles():
@@ -98,8 +98,24 @@ bl.caja("pasillo_fondo", (PUERTA_X, PUERTA_Y + 5.5, 1.8), (3, 0.2, 3.6), paneles
 for s in (-1, 1):
     bl.caja(f"pasillo_lado{s}", (PUERTA_X + s * 1.2, PUERTA_Y + 3, 1.8), (0.2, 6, 3.6), metal, col)
 bl.caja("pasillo_luz", (PUERTA_X, PUERTA_Y + 2.5, 3.3), (0.4, 3.0, 0.05), pasillo, col)
-bl.luz("pasillo_l", "AREA", (PUERTA_X, PUERTA_Y + 2.0, 3.2), (math.pi, 0, 0), 700.0, (1.0, 0.75, 0.48), tam=1.5)
-bl.luz("men_l", "SPOT", (PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), comun.mirar((PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), (PUERTA_X + 0.55, PUERTA_Y - 2.0, 1.3)), 350.0, (1.0, 0.9, 0.8), tam=0.3)
+bl.luz("pasillo_l", "AREA", (PUERTA_X, PUERTA_Y + 2.0, 3.2), (math.pi, 0, 0), 1600.0, (1.0, 0.75, 0.48), tam=1.5)
+bl.luz("men_l", "SPOT", (PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), comun.mirar((PUERTA_X + 1.5, PUERTA_Y - 3.5, 3.2), (PUERTA_X + 0.1, PUERTA_Y - 0.35, 1.3)), 500.0, (1.0, 0.9, 0.8), tam=0.3)
+# pared del fondo legible: lavado de luz desde el techo, zócalo y cornisa con tira de luz, letrero sobre la puerta
+tira = nave.mat_luz("tira", (0.55, 0.8, 1.0), 4.0)
+for x0, x1 in [(-8.0, PUERTA_X - 0.85), (PUERTA_X + 0.85, 8.0)]:
+    bl.caja(f"zocalo{x0}", ((x0 + x1) / 2, PUERTA_Y - 0.17, 0.08), (x1 - x0, 0.03, 0.04), tira, col)
+    bl.caja(f"cornisa{x0}", ((x0 + x1) / 2, PUERTA_Y - 0.17, 3.0), (x1 - x0, 0.03, 0.03), tira, col)
+for x in (-6.0, -1.0, 1.5, 4.0):
+    bl.luz(f"lavado{x}", "SPOT", (x, PUERTA_Y - 1.0, 3.45), comun.mirar((x, PUERTA_Y - 1.0, 3.45), (x, PUERTA_Y, 0.6)),
+           220.0, (0.85, 0.9, 1.0), tam=0.2)
+letrero = nave.mat_luz("letrero", (1.0, 0.35, 0.2), 5.0)
+bl.caja("letrero", (PUERTA_X, PUERTA_Y - 0.17, 2.75), (0.7, 0.03, 0.18), letrero, col)
+# pantalla grande en la pared del fondo: las ondas de la mente nueva
+pared_tv = mat_monitor("pared_tv", (0.35, 0.85, 1.0), 3)
+bl.caja("tv_marco", (2.7, PUERTA_Y - 0.2, 1.9), (2.9, 0.06, 1.55), metal, col, bisel=0.01)
+bl.CAJA_APLICA = True
+bl.caja("tv", (2.7, PUERTA_Y - 0.24, 1.9), (2.7, 0.01, 1.35), pared_tv, col)
+bl.CAJA_APLICA = False
 # gabinetes contra las paredes laterales (los mismos de la sala de servidores)
 for lado in (-1, 1):
     for i in range(11):
@@ -123,7 +139,7 @@ for k, (x, y, g) in enumerate([(-3.2, 5.0, 0.5), (-3.3, 8.3, 0.9), (3.3, 8.6, -0
 for i in range(4):
     for s in (-1, 1):
         bl.caja(f"panel{i}{s}", (s * 2.0, 1.5 + i * 2.8, 3.55), (1.2, 0.6, 0.04), panel, col)
-        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 45.0, (1.0, 0.93, 0.85), tam=1.0)
+        bl.luz(f"panel_l{i}{s}", "AREA", (s * 2.0, 1.5 + i * 2.8, 3.5), (0, 0, 0), 70.0, (1.0, 0.93, 0.85), tam=1.0)
 for i in range(8):
     bl.caja(f"viga{i}", (0, 0.2 + i * 1.6, 3.4), (12, 0.18, 0.35), metal, col)
 # la máquina: tarima, base, columna, esfera de vidrio y anillos (como en la sala de servidores)
@@ -165,7 +181,7 @@ persona("s3", (1.3, 8.05, 0.25), math.radians(-25), piel=hu.PIELES[1], pelo=hu.P
 persona("s4", (1.45, 4.9, 0), math.radians(30), piel=hu.PIELES[4], pelo=hu.PELOS[3], alto=1.74, peinado="corto",
         camisa=(0.3, 0.42, 0.3), pose=dict(brazo_d=hu.ADELANTE, brazo_i=hu.ADELANTE, cabeza=(-0.2, -0.3)),
         cosas=[hu.en_mano(-1, hu.tableta)])
-persona("men", (PUERTA_X + 0.55, PUERTA_Y - 2.0, 0), math.radians(15), piel=hu.PIELES[0], pelo=hu.PELOS[1], alto=1.74,
+persona("men", (PUERTA_X + 0.1, PUERTA_Y - 0.35, 0), math.radians(10), piel=hu.PIELES[0], pelo=hu.PELOS[1], alto=1.74,
         ropa="chaqueta", peinado="gorra", pantalon=(0.08, 0.09, 0.14),
         pose=dict(brazo_i=hu.ADELANTE, brazo_d=hu.OREJA, cabeza=(0.0, 0.15), risa=0.4),
         cosas=[hu.en_mano(1, hu.pizza), hu.en_mano(-1, hu.celular)])
@@ -175,7 +191,7 @@ bpy.ops.mesh.primitive_cube_add(size=1); v = bpy.context.active_object
 v.scale = (9, 13, 3.55); v.location = (0, 6, 1.79)
 mv = bpy.data.materials.new("neblina"); mv.use_nodes = True
 nn = mv.node_tree.nodes; nn.remove(nn["Principled BSDF"])
-vol = nn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.012
+vol = nn.new("ShaderNodeVolumePrincipled"); vol.inputs["Density"].default_value = 0.004
 mv.node_tree.links.new(vol.outputs[0], nn["Material Output"].inputs["Volume"])
 v.data.materials.append(mv)
 
