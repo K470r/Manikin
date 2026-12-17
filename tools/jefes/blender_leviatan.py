@@ -33,15 +33,15 @@ col_garras = bl.coleccion("garras")
 col_calle = bl.coleccion("calle")
 
 # ---------------------------------------------------------------- materiales
-OLIVA = bl.mat_oxido("oliva", (0.2, 0.2, 0.13), oxido=0.55, sucio=0.7, escala=1.5)
-AMARILLO = bl.mat_oxido("grua", (0.55, 0.4, 0.05), oxido=0.6, sucio=0.7, escala=1.5)
-OXIDO = bl.mat_oxido("oxido", (0.25, 0.13, 0.06), oxido=0.9, sucio=0.6, escala=1.5)
-ACERO = bl.mat_oxido("acero", (0.3, 0.3, 0.3), oxido=0.5, sucio=0.6, escala=1.5, metal=0.9)
+OLIVA = bl.mat_oxido("oliva", (0.13, 0.15, 0.09), oxido=0.2, sucio=0.8, escala=0.8)
+AMARILLO = bl.mat_oxido("grua", (0.6, 0.42, 0.04), oxido=0.35, sucio=0.7, escala=0.8)
+OXIDO = bl.mat_oxido("oxido", (0.22, 0.12, 0.06), oxido=0.8, sucio=0.7, escala=0.8)
+ACERO = bl.mat_oxido("acero", (0.26, 0.26, 0.27), oxido=0.3, sucio=0.7, escala=0.8, metal=0.9)
 GOMA = bl.mat_simple("goma", (0.03, 0.03, 0.03), rough=0.8)
 VIDRIO = bl.mat_simple("vidrio", (0.08, 0.09, 0.1), rough=0.1, metal=0.3)
 FARO = bl.mat_simple("faro", (1, 0.95, 0.8), emis=(1.0, 0.92, 0.7), fuerza=30)
 CROMO = bl.mat_simple("cromo", (0.5, 0.5, 0.5), rough=0.3, metal=1.0)
-CABLE_ROJO = bl.mat_musculo("cable_rojo", ROJO, fuerza=5.0, escala=1.5, cantidad=0.6)
+CABLE_ROJO = bl.mat_musculo("cable_rojo", ROJO, fuerza=3.0, escala=1.5, cantidad=0.6)
 NUCLEO = bl.mat_simple("nucleo", (1, 0.3, 0.2), emis=(1.0, 0.18, 0.08), fuerza=40)
 CHISPA = bl.mat_simple("chispa", (1, 0.8, 0.5), emis=(1.0, 0.7, 0.35), fuerza=50)
 AUTOS = [bl.mat_oxido("auto%d" % i, c, oxido=0.4, sucio=0.6) for i, c in
@@ -141,22 +141,36 @@ def jefe():
     # Origen del jefe: centro del pecho. Se arma mirando a -y y al final se lleva a su lugar.
     o = []
     # núcleo: cabina de grúa abierta con el corazón rojo adentro y un nido de cables
-    o += mover(kit_j.cabina_grua(), (0, -1.1, -0.9), (0, 0, 0), 1.1)
-    o.append(bl.esfera("nucleo", (0, -1.0, 0.35), 0.42, NUCLEO, J))
+    cab_g = kit_j.cabina_grua()
+    for ob in [ob for ob in cab_g if ob.active_material == VIDRIO]:   # ventanal reventado
+        cab_g.remove(ob); bpy.data.objects.remove(ob)
+    o += mover(cab_g, (0, -1.1, -0.9), (0, 0, 0), 1.1)
+    for k in range(6):          # trozos de vidrio que quedaron en el marco
+        o.append(bl.caja("vidrio_roto", (rnd.uniform(-0.9, 0.9), -2.42, rnd.uniform(0.0, 1.0)),
+                         (rnd.uniform(0.15, 0.4), 0.02, rnd.uniform(0.15, 0.5)), VIDRIO, J, rot=(0, rnd.uniform(-1, 1), 0)))
+    o.append(bl.esfera("nucleo", (0, -2.2, 0.45), 0.55, NUCLEO, J))
+    o.append(bl.esfera("nucleo_aro", (0, -2.05, 0.45), 0.72, ACERO, J, esc=(1, 0.35, 1)))
     for k in range(14):
         a = k / 14 * 2 * math.pi
-        p0 = Vector((0, -1.0, 0.35))
+        p0 = Vector((0, -2.0, 0.45))
         p1 = p0 + Vector((math.cos(a) * 0.9, 0.3, math.sin(a) * 0.8))
         p2 = p1 + Vector((math.cos(a) * 1.3, 0.8, math.sin(a) * 1.3 - 0.3))
         o.append(cable_rojo([tuple(p0), tuple(p1), tuple(p2)], 0.06))
-    # pecho: dos cascos de tanque soldados en V (pectorales) y placas de blindaje encima
-    for s in (-1, 1):
-        t = kit_j.tanque(rnd, canon=False)
-        o += mover(t, (s * 2.0, 0.2, 0.9), (-70, s * 12, s * 70), 0.62)
-    for k in range(7):
-        o.append(bl.caja("placa", (rnd.uniform(-2.4, 2.4), -1.35 + rnd.uniform(-0.2, 0.2), rnd.uniform(-1.8, 2.1)),
-                         (rnd.uniform(0.8, 1.6), 0.12, rnd.uniform(0.5, 1.0)), [OLIVA, OXIDO, ACERO][k % 3], J,
-                         rot=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.5, 0.5), rnd.uniform(-0.2, 0.2)), bisel=0.03))
+    # pecho: casco blindado enorme (frente de tanque con glacis) con la abertura de la cabina en el centro
+    for s_ in (-1, 1):
+        o.append(bl.caja("pecho", (s_ * 1.55, -0.2, 0.6), (1.9, 2.6, 3.4), OLIVA, J, rot=(0, 0, s_ * 0.18), bisel=0.12))
+        o.append(bl.caja("glacis", (s_ * 1.6, -1.3, 1.9), (1.8, 1.4, 0.9), OLIVA, J,
+                         rot=(math.radians(-38), 0, s_ * 0.18), bisel=0.08))
+        o.append(bl.caja("costilla", (s_ * 1.55, -1.25, -0.9), (1.7, 0.7, 0.5), OXIDO, J, rot=(0.2, 0, s_ * 0.18), bisel=0.05))
+        for k in range(6):          # remaches en el borde de las planchas
+            o.append(bl.esfera("remache", (s_ * (0.75 + k * 0.28), -1.52, 1.35), 0.05, ACERO, J, seg=10))
+    o.append(bl.caja("marco_cabina", (0, -1.2, 2.35), (1.7, 0.6, 0.35), ACERO, J, bisel=0.05))
+    o.append(bl.caja("vientre_pecho", (0, -0.9, -1.4), (2.0, 1.2, 0.6), OXIDO, J, bisel=0.05))
+    for k in range(5):
+        px = rnd.choice((-1, 1)) * rnd.uniform(1.1, 2.4)
+        o.append(bl.caja("placa", (px, -1.6 + rnd.uniform(-0.1, 0.1), rnd.uniform(-1.6, 1.0)),
+                         (rnd.uniform(0.6, 1.1), 0.1, rnd.uniform(0.4, 0.8)), [OXIDO, ACERO, AMARILLO][k % 3], J,
+                         rot=(rnd.uniform(-0.2, 0.2), rnd.uniform(-0.4, 0.4), rnd.uniform(-0.2, 0.2)), bisel=0.03))
     # torretas incrustadas en el pecho (fase 1): doble caño cada una
     for s in (-1, 1):
         c = Vector((s * 1.35, -1.55, -0.6))
@@ -185,20 +199,23 @@ def jefe():
            bl.caja("mandibula", (0, -1.2, 2.6), (1.3, 0.8, 0.35), OXIDO, J, rot=(math.radians(15), 0, 0), bisel=0.04),
            bl.caja("rejilla", (0, -1.62, 2.98), (1.2, 0.03, 0.3), GOMA, J)]
     o += cab
-    for z in (3.45, 3.18):
-        for x in (-0.55, 0.0, 0.55):
-            if z < 3.3 and x == 0.0: continue
-            o += kit_j.faro((x, -1.6, z), (0, -1, -0.15), 0.13)
-    # hombros: tanques acostados con la torreta y el cañón hacia afuera
-    for s in (-1, 1):
+    for z, xs in ((3.42, (-0.62, -0.21, 0.21, 0.62)), (3.13, (-0.5, 0.5))):
+        for x in xs:
+            o += kit_j.faro((x, -1.62, z), (0, -1, -0.15), 0.12)
+    for s_ in (-1, 1):          # cejas de blindaje sobre los faros y cuernos de caño
+        o.append(bl.caja("ceja", (s_ * 0.5, -1.55, 3.68), (0.9, 0.35, 0.12), ACERO, J, rot=(0.25, s_ * -0.25, 0), bisel=0.02))
+        o.append(bl.tubo("cuerno", (s_ * 0.8, -0.6, 3.7), (s_ * 1.5, -0.9, 4.6), 0.1, OXIDO, J, lados=10, r2=0.04))
+        o.append(cable_rojo([(s_ * 0.7, -1.4, 2.7), (s_ * 0.95, -1.7, 2.2), (s_ * 1.2, -1.6, 1.7)], 0.05))
+    # hombros: tanques enteros con el cañón apuntando hacia adelante, un poco abiertos
+    for s_ in (-1, 1):
         t = kit_j.tanque(rnd)
-        o += mover(t, (s * 3.3, 0.4, 2.2), (0, s * -15, s * 90 + 180), 0.72)
+        o += mover(t, (s_ * 3.4, 0.6, 2.0), (8, s_ * -12, s_ * 14), 0.66)
     # ducto de ventilación en el hombro izquierdo (fase 3: entra la cabeza dron)
-    o.append(bl.caja("ducto", (-3.0, -1.25, 1.7), (0.9, 0.5, 0.7), ACERO, J, bisel=0.04))
-    o.append(bl.caja("ducto_boca", (-3.0, -1.52, 1.7), (0.7, 0.05, 0.5), GOMA, J))
+    o.append(bl.caja("ducto", (-3.2, -1.3, 1.6), (0.9, 0.5, 0.7), ACERO, J, bisel=0.04))
+    o.append(bl.caja("ducto_boca", (-3.2, -1.57, 1.6), (0.7, 0.05, 0.5), GOMA, J))
     for k in range(5):
-        o.append(bl.caja("rejilla_d", (-3.0, -1.56, 1.5 + k * 0.1), (0.72, 0.03, 0.03), ACERO, J))
-    o.append(bl.luz("ducto_luz", "POINT", (-3.0, -1.4, 1.7), (0, 0, 0), 15, ROJO, 0.1))
+        o.append(bl.caja("rejilla_d", (-3.2, -1.61, 1.4 + k * 0.1), (0.72, 0.03, 0.03), ACERO, J))
+    o.append(bl.luz("ducto_luz", "POINT", (-3.2, -1.45, 1.6), (0, 0, 0), 15, ROJO, 0.1))
     # plumas de grúa que salen de la espalda, con cable y gancho
     for s, ang in ((-1, 1), (1, 1)):
         base = Vector((s * 1.6, 1.2, 1.8))
@@ -272,11 +289,11 @@ def fondo():
     mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (0.012, 0.012, 0.03)
     l.new(tc.outputs["Object"], mp.inputs["Vector"])
     r = bl.ruido(n, 1.0, 10, mp.outputs["Vector"], l, 0.8)
-    c = bl.rampa(n, (0.025, 0.026, 0.03), (0.2, 0.2, 0.21), 0.35, 0.75)
+    c = bl.rampa(n, (0.03, 0.032, 0.036), (0.16, 0.165, 0.17), 0.35, 0.75)
     l.new(r.outputs["Fac"], c.inputs["Fac"])
     sep = n.new("ShaderNodeSeparateXYZ"); l.new(tc.outputs["Object"], sep.inputs["Vector"])
     h = bl.mate(n, l, "MULTIPLY", sep.outputs["Z"], 1 / 90.0)
-    hr = bl.rampa(n, (0.45, 0.16, 0.05), (0, 0, 0), 0.0, 0.45)
+    hr = bl.rampa(n, (0.06, 0.025, 0.01), (0, 0, 0), 0.0, 0.3)
     l.new(h.outputs["Value"], hr.inputs["Fac"])
     mz = bl.mezcla(n, l, c.outputs["Color"], hr.outputs["Color"], 1.0, modo="ADD")
     em = n.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = 1.0
@@ -338,8 +355,8 @@ def fondo():
     F.objects.link(ob)
     bm = bpy.data.materials.new("bruma"); bm.use_nodes = True
     bn = bm.node_tree.nodes; bn.remove(bn["Principled BSDF"])
-    bv = bn.new("ShaderNodeVolumePrincipled"); bv.inputs["Density"].default_value = 0.012
-    bv.inputs["Color"].default_value = (0.45, 0.42, 0.4, 1)
+    bv = bn.new("ShaderNodeVolumePrincipled"); bv.inputs["Density"].default_value = 0.006
+    bv.inputs["Color"].default_value = (0.5, 0.5, 0.52, 1)
     bm.node_tree.links.new(bv.outputs["Volume"], bn["Material Output"].inputs["Volume"])
     ob.data.materials.append(bm)
 
@@ -348,26 +365,28 @@ def fondo():
 autopista()
 fondo()
 cuerpo, codos = jefe()
-POS, GIRO_J, ESC_J = Vector((0.4, 13.0, 0.9)), 0.0, 1.3
+POS, GIRO_J, ESC_J = Vector((0.4, 13.0, 0.4)), 0.0, 1.3
 M = Matrix.Translation(POS) @ Matrix.Rotation(math.radians(GIRO_J), 4, "Z") @ Matrix.Scale(ESC_J, 4)
 mover(cuerpo, tuple(POS), (0, 0, GIRO_J), ESC_J)
 for s in (-1, 1):
     codo = M @ codos[s]
-    agarre = Vector((s * 2.9 + 0.2, 1.75, 0.9))       # sobre la barrera de atrás de la autopista
+    agarre = Vector(((-2.8, 0.9)[s > 0], 1.75, 0.9))       # sobre la barrera de atrás de la autopista
     garra(s, codo, agarre)
 
 # ---------------------------------------------------------------- luz y cámara
 w = bpy.data.worlds.new("mundo"); esc.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.024, 1)
 w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
-bl.luz("cielo_nublado", "SUN", (0, 0, 30), (math.radians(-35), math.radians(25), 0), 1.4, (0.75, 0.8, 0.9), 0.3)
-bl.luz("incendio_atras", "AREA", (8, 20, 6), (math.radians(-80), 0, math.radians(160)), 9000, (1.0, 0.45, 0.15), 12)
-bl.luz("relleno", "AREA", (-4, -12, 5), (math.radians(70), 0, math.radians(-20)), 500, (0.6, 0.65, 0.75), 6)
-bl.luz("nucleo_luz", "POINT", tuple(M @ Vector((0, -1.6, 0.35))), (0, 0, 0), 900, ROJO, 0.3)
+bl.luz("cielo_nublado", "SUN", (0, 0, 30), (math.radians(-40), math.radians(-30), 0), 3.0, (0.8, 0.84, 0.9), 0.2)
+bl.luz("incendio_atras", "AREA", (8, 25, 4), (math.radians(-80), 0, math.radians(160)), 2500, (1.0, 0.45, 0.15), 12)
+bl.luz("relleno", "AREA", (-4, -14, 8), (math.radians(65), 0, math.radians(-15)), 2500, (0.6, 0.65, 0.75), 10)
+bl.luz("nucleo_luz", "POINT", tuple(M @ Vector((0, -3.0, 0.45))), (0, 0, 0), 600, ROJO, 0.3)
 bl.luz("faros_luz", "SPOT", tuple(M @ Vector((0, -2.0, 3.3))), (math.radians(60), 0, 0), 2500, (1.0, 0.92, 0.75), 0.3)
 bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", 90)))
 bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.2, look="AgX - Medium High Contrast")
 
+for c_ in os.environ.get("OCULTAR", "").split(","):
+    if c_: bpy.context.scene.view_layers[0].layer_collection.children[c_].exclude = True
 bl.render(os.path.join(OUT, "escena.png"))
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
 bl.capas(OUT, ["fondo", "jefe", "garras", "calle"],

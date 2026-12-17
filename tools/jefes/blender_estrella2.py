@@ -178,7 +178,7 @@ def lugar():
 CREMA = bl.mat_placa("maniqui_vitrina", (0.78, 0.74, 0.66), desgaste=0.3, sucio=0.4, escala=0.4, paneles=0.0)
 LETRERO = [bl.mat_simple("letrero%d" % i, c, rough=0.4) for i, c in
            enumerate(((0.5, 0.06, 0.05), (0.05, 0.2, 0.45), (0.55, 0.42, 0.06), (0.08, 0.32, 0.14), (0.35, 0.08, 0.3), (0.5, 0.5, 0.5)))]
-NEON_CF = (((1.0, 0.25, 0.5), 9), ((0.3, 0.8, 1.0), 7), ((1.0, 0.7, 0.2), 0), ((0.4, 1.0, 0.5), 5),
+NEON_CF = (((1.0, 0.25, 0.5), 4), ((0.3, 0.8, 1.0), 3), ((1.0, 0.7, 0.2), 2.5), ((0.4, 1.0, 0.5), 2.5),
            ((1.0, 0.4, 0.9), 0), ((0.9, 0.9, 0.85), 0))     # fuerza 0 = neón muerto
 NEON = [bl.mat_simple("neon%d" % i, c, emis=c if f else None, fuerza=f, rough=0.3) for i, (c, f) in enumerate(NEON_CF)]
 PANTALLA = bl.mat_simple("pantalla", (0.1, 0.3, 0.35), emis=(0.35, 0.75, 0.9), fuerza=3)
@@ -311,7 +311,7 @@ def cable_chispas(jefe_escala):
 lugar(); tiendas(); aire()
 S = ALTO_JEFE / 1.8
 j = androide.Androide(col_jefe, col_brazos, nombre="estrella", musculo=ROJO, fuerza_musculo=2.2, desgaste=0.85,
-                      sucio=0.9, placa=(0.72, 0.7, 0.66), tinte_sucio=(0.12, 0.1, 0.075), escala_tex=S, gabardina=False, cantidad_venas=0.6, visor=(1.0, 0.08, 0.04), visor_fuerza=9.0,
+                      sucio=0.9, placa=(0.72, 0.7, 0.66), tinte_sucio=(0.12, 0.1, 0.075), escala_tex=S, gabardina=False, cantidad_venas=0.6, visor=(1.0, 0.08, 0.04), visor_fuerza=3.5,
                       extras=("pistones",),
                       pose={"cabeza": (22, 0, 14), "hombro_I": (0.3, 0.05, -1), "codo_I": (0.2, -0.25, -1),
                             "hombro_D": (-0.32, 0.0, -1), "codo_D": (-0.3, -0.35, -1),

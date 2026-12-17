@@ -27,7 +27,8 @@ PAL_FRIA = np.array(_G + [[1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6], [5, 6, 7],
 # (con k-medias todo el jefe salía rosado).
 PAL_JEFE = np.array([[g, g, g] for g in range(8)] + [[3, 2, 1], [4, 3, 2], [2, 0, 0], [4, 0, 1], [6, 1, 2],
                                                       [7, 3, 3], [7, 5, 5]]) / 7.0
-PAL_CALIDA = np.array(_G + [[3, 2, 1], [4, 3, 2], [5, 4, 3], [6, 5, 4], [3, 3, 2], [5, 5, 4], [2, 0, 0]]) / 7.0
+# PAL3: grises y los colores de los letreros y neones (sin ellos el lugar no se reconoce como centro comercial).
+PAL_CALIDA = np.array(_G + [[4, 3, 2], [7, 2, 4], [2, 6, 7], [2, 6, 3], [6, 4, 1], [5, 1, 1], [1, 2, 4]]) / 7.0
 
 
 def cargar(d, nombre):

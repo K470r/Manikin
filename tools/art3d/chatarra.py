@@ -48,9 +48,9 @@ class Kit:
         o = []
         for s in (-1, 1):
             o.append(bl.caja("ala", (0, 0, 0), (w, alas, L), mat, self.col))
-            o[-1].matrix_world = Matrix.Translation((a + b) / 2 + ey * s * h / 2) @ q
+            o[-1].matrix_world = Matrix.Translation((a + b) / 2 + ey * s * h / 2) @ q @ o[-1].matrix_world
         o.append(bl.caja("alma", (0, 0, 0), (alas, h, L), mat, self.col))
-        o[-1].matrix_world = Matrix.Translation((a + b) / 2) @ q
+        o[-1].matrix_world = Matrix.Translation((a + b) / 2) @ q @ o[-1].matrix_world
         return o
 
     def celosia(self, a, b, ancho=0.6, paso=0.7, r=0.035, mat=None, rnd=None):
