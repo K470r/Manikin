@@ -1,4 +1,8 @@
-# Etapas de SERA [propuesta, Edwin decide]
+# Etapas de SERA [rechazada por Edwin, 17 dic]
+
+> Edwin, 17 dic: no se rehace a SERA. Se queda el sprite actual con contorno gris y las mejoras se dibujan sobre
+> él (hombreras más grandes, arma más grande, cuchillas en el giro), un poco más sucia y abollada con cada nivel.
+> Ver "Sprite de SERA y sus mejoras" en DISENO.md. Lo de abajo queda solo como registro.
 
 Idea de Edwin (17 dic): ver en qué se convierte la IA maniquí, cada vez más fuerte pero más sucia. Imagen fija para
 aprobar antes de hacer sprites: `docs/img/sera_etapas.png` (arriba en 3D, abajo como sprite de la Genesis de 64x72

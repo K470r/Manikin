@@ -353,6 +353,16 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
   sobrecarga con piso eléctrico (Doble salto y Overclock), blindaje cerrado (Desacople por los ductos del hombro).
   Pide ganar el Desacople antes del jefe. Detalle en [jefes/leviatan.md](jefes/leviatan.md).
 
+## Sprite de SERA y sus mejoras (regla de Edwin, 17 dic)
+
+- **SERA no se rehace.** Se mantiene el sprite actual: maniquí articulado 3D con carcasa crema, uniones negras,
+  visor y núcleo cian y contorno gris (`res/sprite/sera.png`, hecho con `tools/art/sera3d.py`). Edwin rechazó la
+  hoja de etapas con el androide nuevo (`docs/img/sera_etapas.png`).
+- **Las mejoras se dibujan sobre ese mismo sprite:** hombreras más grandes, arma más grande, cuchillas en el salto
+  giratorio, y así con cada pieza nueva.
+- **Con cada nivel se ensucia un poco:** algo de polvo y abolladuras, sin perder el sprite ni su contorno.
+- Cada variante se muestra primero como imagen fija sobre el sprite actual, antes de animarla.
+
 ## Jefes (regla de Edwin, 17 dic)
 
 - **Todos los jefes son enormes y fluidos:** ocupan buena parte de la pantalla y se mueven a 60 cuadros por
