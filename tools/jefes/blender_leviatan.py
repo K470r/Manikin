@@ -34,13 +34,15 @@ col_garras = bl.coleccion("garras")
 col_calle = bl.coleccion("calle")
 
 # ---------------------------------------------------------------- materiales
-OLIVA = bl.mat_oxido("oliva", (0.13, 0.15, 0.09), oxido=0.03, sucio=0.85, escala=0.8)
-AMARILLO = bl.mat_oxido("grua", (0.6, 0.42, 0.04), oxido=0.1, sucio=0.7, escala=0.8)
+OLIVA = bl.mat_oxido("oliva", (0.2, 0.21, 0.12), oxido=0.08, sucio=0.65, escala=0.8)   # v2: más claro, se separa del cielo
+AMARILLO = bl.mat_oxido("grua", (0.85, 0.58, 0.03), oxido=0.1, sucio=0.45, escala=0.8)   # amarillo de obra: se lee como grúa
 OXIDO = bl.mat_oxido("oxido", (0.22, 0.12, 0.06), oxido=0.8, sucio=0.7, escala=0.8)
 ACERO = bl.mat_oxido("acero", (0.26, 0.26, 0.27), oxido=0.0, sucio=0.7, escala=0.8, metal=0.9)
 GOMA = bl.mat_simple("goma", (0.03, 0.03, 0.03), rough=0.8)
 VIDRIO = bl.mat_simple("vidrio", (0.08, 0.09, 0.1), rough=0.1, metal=0.3)
-FARO = bl.mat_simple("faro", (1, 0.95, 0.8), emis=(1.0, 0.92, 0.7), fuerza=7)
+FARO = bl.mat_simple("faro", (1, 0.95, 0.8), emis=(1.0, 0.92, 0.7), fuerza=14)
+CABINA_ROJA = bl.mat_simple("cabina_roja", (1, 0.2, 0.1), emis=(1.0, 0.1, 0.04), fuerza=6)
+AMBAR = bl.mat_simple("ambar", (1, 0.6, 0.1), emis=(1.0, 0.5, 0.05), fuerza=10)
 CROMO = bl.mat_simple("cromo", (0.5, 0.5, 0.5), rough=0.3, metal=1.0)
 CABLE_ROJO = bl.mat_musculo("cable_rojo", ROJO, fuerza=3.0, escala=1.5, cantidad=0.6)
 NUCLEO = bl.mat_simple("nucleo", (1, 0.3, 0.2), emis=(1.0, 0.18, 0.08), fuerza=40)
@@ -165,6 +167,8 @@ def jefe():
         o.append(bl.caja("costilla", (s_ * 1.55, -1.25, -0.9), (1.7, 0.7, 0.5), OXIDO, J, rot=(0.2, 0, s_ * 0.18), bisel=0.05))
         for k in range(6):          # remaches en el borde de las planchas
             o.append(bl.esfera("remache", (s_ * (0.75 + k * 0.28), -1.52, 1.35), 0.05, ACERO, J, seg=10))
+    o += mover(kit_j.auto(AUTOS[0], rnd, faros=True), (-1.9, -1.4, 0.2), (70, 10, 20), 0.85)
+    o += mover(kit_j.auto(AUTOS[1], rnd, faros=False), (2.0, -1.3, -0.5), (-60, -15, -30), 0.8)
     o.append(bl.caja("marco_cabina", (0, -1.2, 2.35), (1.7, 0.6, 0.35), ACERO, J, bisel=0.05))
     o.append(bl.caja("vientre_pecho", (0, -0.9, -1.4), (2.0, 1.2, 0.6), OXIDO, J, bisel=0.05))
     for k in range(5):
@@ -194,23 +198,31 @@ def jefe():
         a = k / 5 * 2 * math.pi
         o.append(cable_rojo([(math.cos(a) * 0.5, -0.2 + math.sin(a) * 0.4, 1.8), (math.cos(a) * 0.7, -0.5, 2.3),
                              (math.cos(a) * 0.5, -0.6, 2.8)], 0.05))
-    cab = [bl.caja("cabeza", (0, -0.6, 3.25), (1.9, 1.5, 1.2), OLIVA, J, bisel=0.1),
-           bl.caja("frente", (0, -1.4, 3.2), (1.7, 0.4, 0.9), OLIVA, J, rot=(math.radians(-18), 0, 0), bisel=0.08),
-           bl.caja("visera", (0, -1.2, 3.85), (2.1, 0.9, 0.18), ACERO, J, rot=(math.radians(10), 0, 0), bisel=0.03),
-           bl.caja("mandibula", (0, -1.2, 2.6), (1.3, 0.8, 0.35), OXIDO, J, rot=(math.radians(15), 0, 0), bisel=0.04),
-           bl.caja("rejilla", (0, -1.62, 2.98), (1.2, 0.03, 0.3), GOMA, J)]
+    # v2: la cabeza es el frente de un camión militar, que se reconozca de un vistazo
+    cab = [bl.caja("cabeza", (0, -0.5, 3.3), (2.3, 1.6, 1.5), OLIVA, J, bisel=0.1),
+           bl.caja("techo", (0, -0.6, 4.1), (2.4, 1.7, 0.18), OLIVA, J, bisel=0.05),
+           bl.caja("parabrisas_marco", (0, -1.33, 3.65), (2.2, 0.1, 0.75), ACERO, J, bisel=0.03),
+           bl.caja("capot", (0, -1.75, 2.75), (2.0, 0.9, 0.6), OLIVA, J, rot=(math.radians(-6), 0, 0), bisel=0.08),
+           bl.caja("parrilla", (0, -2.22, 2.7), (1.3, 0.04, 0.5), GOMA, J),
+           bl.caja("defensa", (0, -2.3, 2.3), (2.3, 0.25, 0.25), ACERO, J, bisel=0.03),
+           bl.caja("mandibula", (0, -1.9, 2.05), (1.6, 0.6, 0.3), OXIDO, J, rot=(math.radians(20), 0, 0), bisel=0.04)]
+    for sx in (-0.5, 0.5):                       # parabrisas partido en dos, con la luz roja de adentro
+        cab.append(bl.caja("parabrisas", (sx, -1.36, 3.65), (0.9, 0.04, 0.6), CABINA_ROJA, J))
+    for k in range(7):                           # barras de la parrilla
+        cab.append(bl.caja("barra", (-0.54 + k * 0.18, -2.25, 2.7), (0.06, 0.04, 0.48), CROMO, J))
+    for k in range(4):                           # luces ámbar del techo
+        cab.append(bl.caja("ambar", (-0.6 + k * 0.4, -1.4, 4.2), (0.18, 0.1, 0.1), AMBAR, J))
     o += cab
-    for z, xs in ((3.42, (-0.62, -0.21, 0.21, 0.62)), (3.13, (-0.5, 0.5))):
-        for x in xs:
-            o += kit_j.faro((x, -1.62, z), (0, -1, -0.15), 0.12)
-    for s_ in (-1, 1):          # cejas de blindaje sobre los faros y cuernos de caño
-        o.append(bl.caja("ceja", (s_ * 0.48, -1.58, 3.66), (0.92, 0.4, 0.1), ACERO, J, rot=(0.3, 0, 0), bisel=0.02))
-        o.append(bl.tubo("cuerno", (s_ * 0.8, -0.6, 3.7), (s_ * 1.5, -0.9, 4.6), 0.1, OXIDO, J, lados=10, r2=0.04))
-        o.append(cable_rojo([(s_ * 0.7, -1.4, 2.7), (s_ * 0.95, -1.7, 2.2), (s_ * 1.2, -1.6, 1.7)], 0.05))
+    for x in (-0.82, 0.82):                      # dos faros redondos grandes: los ojos
+        o += kit_j.faro((x, -2.22, 2.75), (0, -1, -0.1), 0.2)
+        o.append(bl.tubo("aro_faro", (x, -2.18, 2.75), (x, -2.25, 2.75), 0.27, CROMO, J, lados=20))
+    for s_ in (-1, 1):          # cuernos de caño y cables rojos
+        o.append(bl.tubo("cuerno", (s_ * 0.9, -0.6, 4.0), (s_ * 1.6, -0.9, 4.9), 0.1, OXIDO, J, lados=10, r2=0.04))
+        o.append(cable_rojo([(s_ * 0.7, -1.4, 2.4), (s_ * 0.95, -1.7, 2.0), (s_ * 1.2, -1.6, 1.7)], 0.05))
     # hombros: tanques enteros con el cañón apuntando hacia adelante, un poco abiertos
     for s_ in (-1, 1):
-        t = kit_j.tanque(rnd)
-        o += mover(t, (s_ * 3.4, 0.6, 2.0), (8, s_ * -12, s_ * 14), 0.66)
+        t = kit_j.tanque(rnd)      # v2: de perfil, con el cañón hacia afuera (silueta de tanque)
+        o += mover(t, (s_ * 3.3, 0.6, 2.5), (-18, 0, s_ * 90 - s_ * 12), 0.62)
     # ducto de ventilación en el hombro izquierdo (fase 3: entra la cabeza dron)
     o.append(bl.caja("ducto", (-3.2, -1.3, 1.6), (0.9, 0.5, 0.7), ACERO, J, bisel=0.04))
     o.append(bl.caja("ducto_boca", (-3.2, -1.57, 1.6), (0.7, 0.05, 0.5), GOMA, J))
@@ -351,13 +363,13 @@ def fondo():
     # bruma del abismo, detrás del jefe
     bpy.ops.mesh.primitive_cube_add(size=1)
     ob = bpy.context.active_object
-    ob.matrix_world = Matrix.LocRotScale(Vector((0, 40, 10)), Euler((0, 0, 0)), Vector((200, 55, 60)))
+    ob.matrix_world = Matrix.LocRotScale(Vector((0, 62, 10)), Euler((0, 0, 0)), Vector((240, 60, 80)))
     for cc in ob.users_collection: cc.objects.unlink(ob)
     F.objects.link(ob)
     bm = bpy.data.materials.new("bruma"); bm.use_nodes = True
     bn = bm.node_tree.nodes; bn.remove(bn["Principled BSDF"])
-    bv = bn.new("ShaderNodeVolumePrincipled"); bv.inputs["Density"].default_value = 0.006
-    bv.inputs["Color"].default_value = (0.5, 0.5, 0.52, 1)
+    bv = bn.new("ShaderNodeVolumePrincipled"); bv.inputs["Density"].default_value = float(os.environ.get("BRUMA", "0.012"))
+    bv.inputs["Color"].default_value = (0.35, 0.4, 0.5, 1)
     bm.node_tree.links.new(bv.outputs["Volume"], bn["Material Output"].inputs["Volume"])
     ob.data.materials.append(bm)
 
@@ -383,6 +395,10 @@ bl.luz("incendio_atras", "AREA", (8, 25, 4), (math.radians(-80), 0, math.radians
 bl.luz("relleno", "AREA", (-4, -14, 8), (math.radians(65), 0, math.radians(-15)), 2500, (0.6, 0.65, 0.75), 10)
 bl.luz("nucleo_luz", "POINT", tuple(M @ Vector((0, -3.0, 0.45))), (0, 0, 0), 600, ROJO, 0.3)
 bl.luz("faros_luz", "SPOT", tuple(M @ Vector((0, -2.0, 3.3))), (math.radians(60), 0, 0), 2500, (1.0, 0.92, 0.75), 0.3)
+# v2: luces de borde detrás del jefe que apuntan a la cámara: fría arriba a la izquierda, fuego a la derecha
+bl.luz("borde_fria", "AREA", (-6, 27, 9), (math.radians(-60), math.radians(-25), 0), 5000, (0.6, 0.75, 1.0), 4)
+bl.luz("borde_fuego", "AREA", (7, 26, 2), (math.radians(-80), math.radians(30), 0), 4000, (1.0, 0.45, 0.12), 4)
+bl.luz("clave", "AREA", (-8, 6, 10), (math.radians(50), math.radians(-30), 0), 3500, (0.9, 0.9, 0.95), 6)
 bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", 90)))
 bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.2, look="AgX - Medium High Contrast")
 

@@ -335,10 +335,21 @@ bl.luz("cielo", "AREA", (0, 2, 14), (0, 0, 0), 350, (0.75, 0.82, 1.0), 10)
 bl.luz("relleno", "AREA", (2, -9, 3), (math.radians(80), 0, math.radians(15)), 140, (0.7, 0.75, 0.85), 5)
 bl.luz("visor_luz", "POINT", (0.0, -1.6, 4.25), (0, 0, 0), 30, ROJO, 0.2)
 bl.luz("rojo_pecho", "POINT", (0, -1.0, 2.9), (0, 0, 0), 6, ROJO, 0.4)
+if os.environ.get("RIM"):
+    # luz de borde (pedido 17 dic: el jefe se tiene que separar del fondo): dos luces detrás del jefe que apuntan
+    # hacia la cámara y le dibujan el contorno, fría a la izquierda (claraboyas) y rosada a la derecha (neón)
+    bl.luz("borde_fria", "AREA", (-3.2, 3.5, 5.5), (math.radians(-62), math.radians(-30), 0), 900,
+           (0.6, 0.85, 1.0), 2.0)
+    bl.luz("borde_calida", "AREA", (3.4, 3.0, 3.2), (math.radians(-75), math.radians(35), 0), 500,
+           (1.0, 0.55, 0.7), 2.0)
 bl.camara((0, -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", "90")))
 bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=-0.2, look="AgX - Medium High Contrast")
 
-bl.render(os.path.join(OUT, "escena.png"))
+if not os.environ.get("SOLO_JEFE"): bl.render(os.path.join(OUT, "escena.png"))
+if os.environ.get("SOLO_JEFE"):
+    bl.capas(OUT, ["jefe", "brazos", "fondo", "aire"],
+             [("cuerpo.png", ["jefe"], ["fondo", "brazos"]), ("brazos.png", ["brazos"], ["fondo", "jefe"])])
+    sys.exit(0)
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
 bl.capas(OUT, ["jefe", "brazos", "fondo", "aire"],
          [("fondo.png", ["fondo"], []),

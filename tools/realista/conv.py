@@ -102,6 +102,7 @@ def tramar(img, pal, fuerza=0.09, desp=(0, 0)):
     h, w = img.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
     t = BAYER[(yy + desp[1]) % 4, (xx + desp[0]) % 4][..., None]
+    if isinstance(fuerza, np.ndarray) and fuerza.ndim == 2: fuerza = fuerza[..., None]   # trama por píxel
     v = (img + t * fuerza).reshape(-1, 3)
     return (_d2(v, pal).argmin(1) + 1).reshape(h, w).astype(np.uint8)
 
@@ -179,6 +180,8 @@ def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10
     T = _tiles(idx)
     R = rgb.reshape(h // 8, 8, w // 8, 8, 3).swapaxes(1, 2).reshape(-1, 8, 8, 3)
     n = len(T)
+    FZ = fuerza.reshape(h // 8, 8, w // 8, 8).swapaxes(1, 2).reshape(-1, 8, 8) if isinstance(fuerza, np.ndarray) \
+        else None     # trama por píxel (solo en degradados): cada grupo usa el promedio de sus tiles
     fijo = (T == 0).all((1, 2))
     if quietos is not None: fijo |= quietos.reshape(-1)
     nfijo = len({_canon(t) for t in T[fijo]})
@@ -198,9 +201,10 @@ def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10
         m = libres[a == j]
         if not len(m): continue
         media = R[m].mean(0)
+        fz = FZ[m].mean(0) if FZ is not None else fuerza
         mejor, me = None, 1e9
         for pi, pal in enumerate(pals):
-            q = tramar(media, pal, fuerza)
+            q = tramar(media, pal, fz)
             lut = np.zeros((16, 3)); lut[1:1 + len(pal)] = pal
             e = ((oklab(lut[q]) - oklab(media)) ** 2).sum()
             if e < me: mejor, me = q + 16 * pi, e
