@@ -8,6 +8,14 @@ Super Metroid son solo referencia del ambiente que busca; los efectos de la intr
 **El nombre (Edwin, 17 dic):** SERA es la sigla de **Sentient Empathic Reasoning Agent**, en inglés porque así la
 bautizaron los ingenieros del laboratorio: un agente que razona, siente y tiene empatía.
 
+**Cómo actúan los invasores en la Tierra (Edwin, 17 dic):** al principio no saben que SERA existe. Sus unidades
+limpian cada ruina buscando cualquier aparato con inteligencia: drones rastreadores que barren el piso con un haz,
+bichos que se comen la electrónica y parásitos que se meten en las máquinas y los maniquíes para usarlos como
+cuerpos. Los maniquíes poseídos son iguales a SERA, pero oscuros y con luz roja: lo que ella pudo haber sido. Cuando
+SERA vence al primer jefe, su señal los alerta y empiezan a mandar patrullas armadas tras ella. Sus jefes son
+máquinas y ruinas humanas fusionadas con tecnología y carne alienígena: el androide del escaparate, el Leviatán Vial
+de autos y grúas, el Silo-Hidra de la base, el Devorador de Esporas de la selva y la Matriarca Basalto de las cuevas.
+
 ---
 
 

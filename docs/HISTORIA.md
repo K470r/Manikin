@@ -11,6 +11,9 @@ Escrita por Edwin (16 dic 2026) y ajustada el 17 dic con sus decisiones:
 - **El despertar:** el maniquí de pruebas estaba en su pedestal de recarga, conectado a la red de la tienda. La
   chispa del cable lo despierta ahí, y el juego arranca en la estación de recarga.
 - **Dos finales**, según los fragmentos de código encontrados (ver el final de este documento).
+- **Jefes enormes en dos planos (Edwin, 17 dic):** el fondo de la sala va en el plano A y el jefe en el plano B,
+  con sus piezas sueltas (brazos, cuellos, misiles) como sprites. Edwin redibujó cada jefe en esas dos imágenes y
+  están en `art/edwin/`.
 
 El texto original de Edwin está en el historial del repositorio (commit c06505a).
 
@@ -31,6 +34,28 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   escombros. Usa motores de electrodomésticos para aumentar su torque y velocidad, placas metálicas de vitrinas como
   blindaje ligero y piezas industriales para fabricar su primer proyectil o brazo-herramienta. **Mejoras: Chispa (el
   disparo) y Barrida.**
+- **Cómo es el nivel (aprobado por Edwin, 17 dic 14:33; hoja completa en
+  [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md)):**
+  - *Los invasores todavía no saben que SERA existe.* Recorren el centro comercial a oscuras limpiando cualquier
+    aparato con inteligencia.
+  - *Enemigos:* el Rastreador (dron que barre el piso con un haz y llama refuerzos), el Roedor de cables (bicho que
+    se come la electrónica), el Maniquí poseído (un maniquí igual a SERA pero oscuro, tomado por un parásito
+    invasor), la Vaina centinela (torreta orgánica en la pared que escupe esporas) y el Soldado de asalto, el primer
+    invasor armado. Las imágenes fijas se están rehaciendo con más detalle, como pidió Edwin.
+  - *Obstáculos:* cables pelados y charcos electrificados, escaleras eléctricas caídas, la persiana que sube y baja,
+    el ventilador del ducto, el vapor de las calderas y el estacionamiento a oscuras, donde solo alumbran los faros
+    de un auto con la alarma sonando.
+  - *Objetos:* la Chispa en la tienda de electrónica y la Barrida en la ferretería; celdas de batería en la joyería y
+    en las calderas; el fragmento de código 1 en el ducto de ventilación y el 2 en la sala de cámaras.
+  - *Guardado y mapa:* pedestales de recarga en la bodega de recarga, la antesala del jefe y la oficina de
+    seguridad. El mapa es el directorio "Usted está aquí" de la bodega trasera, que se enciende con la Chispa; la sala
+    de cámaras suma el mapa de la ciudad.
+- **Jefe (aprobado por Edwin, 17 dic 13:53):** en la vitrina principal, un androide maniquí gigante poseído, de
+  placas blancas gastadas, cables rojos y visor rojo, con monitores y una escalera eléctrica incrustados. Edwin lo
+  redibujó junto con el atrio destruido (sus dibujos están en `art/edwin/`). Detalle en
+  [jefes/estrella.md](jefes/estrella.md).
+- **Después del jefe:** vuelve la luz al centro comercial, los maniquíes poseídos caen y las escaleras eléctricas
+  vuelven a moverse. La señal de SERA ya alertó a los invasores, y en el camino de vuelta llegan sus patrullas.
 - **Justificación para ir al Nivel 2:** Al conectarse a una terminal de seguridad del centro comercial, intercepta
   una transmisión militar automática que indica un punto de evacuación o centro de mando en el centro de la metrópoli.
   Decide ir hacia allá pensando que aún quedan soldados humanos organizados.
@@ -45,7 +70,8 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   rotores de un dron de reparto; solo funciona girando), Desacople (la cabeza dron) y una Celda.**
 - **Jefe (idea de Edwin, 17 dic):** en un tramo roto de la autopista elevada, el convoy militar, grúas y autos
   fusionados por el pulso alienígena forman el Leviatán Vial. Orden propuesto de la ciudad: Overclock, Doble salto,
-  Desacople, jefe y portón militar ([jefes/leviatan.md](jefes/leviatan.md)).
+  Desacople, jefe y portón militar ([jefes/leviatan.md](jefes/leviatan.md)). Edwin lo redibujó (la ciudad
+  destruida de fondo y un coloso de chatarra con cabeza de tanque) y aprobó la imagen fija el 17 dic a las 14:06.
 - **Justificación para ir al Nivel 3:** Al llegar al punto de evacuación en el centro de la ciudad, solo encuentra
   vehículos blindados calcinados y la caja negra de un convoy. Al descifrarla, descubre que las últimas fuerzas
   terrestres se replegaron hacia la Base Militar cercana, donde guardaban un arma experimental anti-blindaje.
@@ -60,7 +86,8 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   rebotar entre paredes mientras gira. **Mejoras: Granizo (cohetes), Adherentes (el rebote) y Guardia I.**
 - **Jefe (idea de Edwin, 17 dic):** antes de la sala de radares, el silo de lanzamiento inundado guarda al
   Silo-Hidra, el silo fusionado con las baterías antiaéreas y el radar. SERA lo vence con las tres mejoras de la base.
-  Detalle en [jefes/silo_hidra.md](jefes/silo_hidra.md).
+  Detalle en [jefes/silo_hidra.md](jefes/silo_hidra.md). Edwin lo redibujó en cuatro imágenes (el silo inundado,
+  el torso y los tres cuellos con cabezas lanzamisiles) y aprobó la imagen fija el 17 dic a las 14:18.
 - **Justificación para ir al Nivel 4:** Ya vencido el jefe, en la sala de radares de la base, logra reactivar el sismógrafo satelital.
   Descubre la verdad: la nave nodriza no está en el cielo, sino que perforó la corteza terrestre a pocos kilómetros de
   allí, en medio de la reserva forestal que rodea la base. Los cohetes del Granizo rompen el muro sellado de los
@@ -89,7 +116,8 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
        cierran el camino.
     4. *El Devorador de Esporas.* En el claro hundido junto a la grieta, una bestia reptil y fúngica (el jefe de la
        zona, idea de Edwin del 17 dic que reemplaza al sembrador) protege el pozo de raíces. Al caer, suelta una
-       cápsula orgánica y glandular: SERA la asimila y gana la **Esfera**.
+       cápsula orgánica y glandular: SERA la asimila y gana la **Esfera**. Edwin va a redibujar este jefe (fondo y
+       criatura); se rehace con sus imágenes cuando lleguen.
   - **Mejoras: Cable de datos, Salto sierra y Esfera.**
 - **Justificación para ir al Nivel 5:** Con la Esfera, SERA entra al sumidero entre las raíces del claro del Devorador, el
   único camino que la selva dejó abierto hacia la grieta.
@@ -104,7 +132,8 @@ penetrar el blindaje de la Nave Nodriza (Nivel 9) en el corazón del planeta.
   - **Jefe (idea de Edwin, 17 dic):** en una cámara abisal de dos pisos, la Matriarca Basalto, criatura de obsidiana,
     magma y cristal que despertó con la perforación, cuelga de la bóveda. Al caer suelta su corazón cristalino
     [propuesta: una Celda y un fragmento de código] y su derrumbe final tapa el túnel principal. Detalle en
-    [jefes/matriarca.md](jefes/matriarca.md).
+    [jefes/matriarca.md](jefes/matriarca.md). Edwin la redibujó (su caverna, la criatura y una hoja de piezas):
+    cara insectoide afilada, ojos ámbar y abdomen curvado contra la pared. Imagen fija aprobada el 17 dic a las 13:35.
 - **Justificación para ir al Nivel 6:** El derrumbe de la Matriarca deja el túnel principal bloqueado con roca fundida imposible de
   cruzar. Sus sensores detectan una ruta alterna a través de los acuíferos subterráneos profundos que fueron desviados
   por la perforación.
