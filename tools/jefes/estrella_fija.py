@@ -19,7 +19,10 @@ import conv
 import sera, sera3d
 
 W, H, PISO = 320, 224, 196
-PRES_FONDO, PRES_CUERPO, PRES_BRAZOS = 380, 470, 220
+PRES_FONDO, PRES_CUERPO, PRES_BRAZOS = 480, 420, 120
+_G = [[g, g, g] for g in range(8)]
+PAL_FRIA = np.array(_G + [[1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6], [5, 6, 7], [4, 1, 1], [1, 3, 2]]) / 7.0
+PAL_CALIDA = np.array(_G + [[3, 2, 1], [4, 3, 2], [5, 4, 3], [6, 5, 4], [4, 3, 4], [5, 4, 5], [2, 0, 0]]) / 7.0
 
 
 def cargar(d, nombre):
@@ -33,18 +36,38 @@ def cargar(d, nombre):
     return np.clip(rgb, 0, 1), al
 
 
+def preparar(img, exp=1.3, gamma=0.85, sat=1.0):
+    """La Genesis tiene 8 niveles por canal y los oscuros saltan mucho: se levantan un poco las sombras para que el
+    sombreado caiga en niveles que sí existen."""
+    x = np.clip(img * exp, 0, 1) ** gamma
+    g = x.mean(-1, keepdims=True)
+    return np.clip(g + (x - g) * sat, 0, 1)
+
+
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else "/tmp/jefe3d"
     out = sys.argv[2] if len(sys.argv) > 2 else "/tmp/jefe3d/genesis.png"
     fondo, _ = cargar(d, "fondo")
     cuerpo, a_c = cargar(d, "cuerpo")
     brazos, a_b = cargar(d, "brazos")
+    fondo[:2] = fondo[2]           # las dos primeras filas del render traen ruido
     m_c = a_c > 0.5
     m_b = a_b > 0.5
-    # tres paletas (PAL0, PAL1, PAL3) que comparten el fondo, el cuerpo y los brazos: cada tile elige la suya
-    pals = conv.paletas_conjuntas([(fondo, None), (cuerpo, m_c.astype(float)), (brazos, m_b.astype(float))], 3,
-                                  comun=3, oscuro_gris=False, iters=6)
-    i_f, n_f = conv.plano_multi(fondo, pals, PRES_FONDO, 0.04)
+    # tiles del fondo que el cuerpo tapa del todo: no se ven, quedan negros y no gastan VRAM
+    tapado = np.kron(a_c.reshape(H // 8, 8, W // 8, 8).min((1, 3)) > 0.5, np.ones((8, 8))) > 0
+    fondo = preparar(fondo, exp=1.8, gamma=0.8, sat=1.4)
+    fondo[tapado] = 0
+    cuerpo = preparar(cuerpo)
+    brazos = preparar(brazos)
+    # PAL0 y PAL3 para la tienda, a mano: las dos comparten la rampa de 8 grises (sin costuras entre tiles) y cada
+    # una suma sus tonos: PAL0 el local azul y la ropa, PAL3 el local ámbar y el rosado de pilares y piso.
+    # Con solo 8 niveles por canal, el k-medias tiñe los tonos suaves (paredes moradas o verdes); a mano no.
+    pals = [PAL_FRIA, None, PAL_CALIDA]
+    # PAL1 para el jefe: fibra crema, grietas magenta y pantallas; sus tiles oscuros pueden usar las otras dos
+    pj = np.vstack([cuerpo[m_c], brazos[m_b]])
+    pals[1] = conv.paleta(pj, 15, fijos=[(0, 0, 0)], seed=5)
+    i_f, n_f = conv.plano_multi(fondo, [PAL_FRIA, PAL_CALIDA], PRES_FONDO, 0.035)
+    i_f = np.where(i_f >= 16, i_f + 16, i_f)      # la segunda paleta del fondo es PAL3 (índice 2 en pals)
     i_c, n_c = conv.plano_multi(cuerpo, pals, PRES_CUERPO, 0.04, alfa=m_c.astype(float))
     i_b, n_b = conv.plano_multi(brazos, pals, PRES_BRAZOS, 0.04, alfa=m_b.astype(float))
     r_f = conv.a_rgb(i_f, pals)

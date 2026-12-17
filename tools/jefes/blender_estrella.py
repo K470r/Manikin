@@ -103,20 +103,21 @@ def mat_pantalla(semilla):
     b.inputs["Roughness"].default_value = 0.05
     b.inputs["Coat Weight"].default_value = 1.0
     tc = n.new("ShaderNodeTexCoord")
-    ru = n.new("ShaderNodeTexNoise"); ru.inputs["Scale"].default_value = 180 + semilla * 13; ru.inputs["Detail"].default_value = 0
+    ru = n.new("ShaderNodeTexNoise"); ru.inputs["Scale"].default_value = 16 + semilla % 5 * 3; ru.inputs["Detail"].default_value = 3
     l.new(tc.outputs["Generated"], ru.inputs["Vector"])
     lineas = n.new("ShaderNodeTexWave"); lineas.wave_type = "BANDS"; lineas.bands_direction = "Z"
-    lineas.inputs["Scale"].default_value = 60
+    lineas.inputs["Scale"].default_value = 7 + semilla % 4
     l.new(tc.outputs["Generated"], lineas.inputs["Vector"])
     mul = n.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
     l.new(ru.outputs["Fac"], mul.inputs[0]); l.new(lineas.outputs["Fac"], mul.inputs[1])
     rampa = n.new("ShaderNodeValToRGB")
-    tinte = [(0.9, 0.15, 0.7), (0.5, 0.6, 0.9), (0.85, 0.3, 0.8)][semilla % 3]
-    rampa.color_ramp.elements[0].color = (0.02, 0.0, 0.03, 1); rampa.color_ramp.elements[1].color = (*tinte, 1)
-    rampa.color_ramp.elements[0].position = 0.2
+    # estática gris azulada en casi todas; una de cada tres ya teñida por la posesión
+    tinte = [(0.85, 0.88, 1.0), (0.75, 0.8, 0.9), (0.95, 0.35, 0.85)][semilla % 3]
+    rampa.color_ramp.elements[0].color = (0.01, 0.01, 0.015, 1); rampa.color_ramp.elements[1].color = (*tinte, 1)
+    rampa.color_ramp.elements[0].position = 0.12; rampa.color_ramp.elements[1].position = 0.55
     l.new(mul.outputs["Value"], rampa.inputs["Fac"])
     l.new(rampa.outputs["Color"], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 3.5
+    b.inputs["Emission Strength"].default_value = 1.6
     return m
 
 
