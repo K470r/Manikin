@@ -376,6 +376,14 @@ cian de las hojas de Edwin.
 - Matriarca v2: un café oscuro que en la Genesis redondea a R=G con poco azul se ve verde oliva; se baja el verde un
   nivel (función cafe() en matriarca_fija.py). Desenfocar 1.2 px el plano B lejano reduce los bloques del reductor.
 
+### Matriarca v4 (17 dic): arte de Edwin, caverna en el plano A y criatura en el plano B
+- Edwin redibuja cada jefe separado en plano A (fondo) y plano B (jefe). Se pasan a la Genesis con
+  `tools/jefes/matriarca_planos.py`; sus imágenes van en `art/edwin/`.
+- Plano A delante del B: criatura (B) con prioridad alta, caverna (A) con prioridad baja; la roca de adelante se
+  recorta a píxel en la criatura (píxeles en 0). Tiles de A tapados enteros por B = tile vacío.
+- Su caverna viene a ~4 px por píxel: bajarla con NEAREST queda más nítida que con BOX.
+- La paleta de la criatura necesita la rampa de grises fríos fija; si no, las placas salen cafés.
+
 ### Matriarca v3 (17 dic): alienígena, no langosta
 - Edwin rechazó las pinzas (palma + dos dedos): leen como crustáceo terrícola. Para bichos alienígenas usar patas
   raptoras (hoz curva, dientes en fila) y patas finas de nudos gruesos.

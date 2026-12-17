@@ -48,6 +48,28 @@ Para que cuadre, el recorrido de la zona 5 queda: grieta (Lanza) → subestació
 
 ## Imagen fija
 
+Cuarta versión (17 dic), con el arte de Edwin. Edwin mandó su hoja de referencia (fondo, jefe y piezas), su caverna
+en pixel art ("la podemos precalcular sin necesidad que sea realista") y su criatura aislada, y fijó el reparto: "ese
+fondo sería el plane A, el bicho alienigena ... podría ser el plane B". Sus imágenes están en `art/edwin/`.
+
+- Conversión: `tools/jefes/matriarca_planos.py art/edwin/matriarca_caverna.png art/edwin/matriarca_criatura.png SALIDA.png`.
+  La caverna baja a 320x224 (su dibujo viene a unos 4 px por píxel) y la criatura se recorta del negro y se escala al
+  23.5 %, con su esquina en (66, 0).
+- Planos: en la Genesis el plano A va delante del B, así que los tiles de la criatura (plano B) van con prioridad alta y
+  los de la caverna (plano A) con prioridad baja. La roca de adelante (cornisas escalonadas y piso) se recorta a píxel
+  en la criatura: esos píxeles quedan en 0 y se ve la roca. Los tiles de la caverna que la criatura tapa enteros quedan
+  vacíos y no gastan VRAM.
+- Sprites (PAL1, prioridad alta): la pata de garfios a la izquierda de la cabeza y la pata raptora de adelante. Cada
+  una se lleva 4 px del cuerpo alrededor de su unión (220 píxeles en total); `jefe_matriarca_armado.png` las mueve
+  2 px en seis direcciones y no se abre ningún hueco. Los pedacitos sueltos de menos de 24 píxeles se quitan.
+- Paletas: PAL0 y PAL3 la caverna (cada tile elige), PAL1 la criatura (negro, rampa de grises fríos de la obsidiana,
+  rampa de magma y ámbar), PAL2 SERA.
+- Tiles: plano A 650, plano B 310, patas 60, SERA 72 = 1092 de 1147. Sprites de las patas: 10 de 32x32, máximo 8 por
+  línea con SERA.
+- `jefe_matriarca_planos.png` muestra los tres por separado: plano A, plano B y sprites.
+- El modelo de Blender (`blender_matriarca.py`) queda como respaldo con los cambios de la cuarta versión (cabeza oscura,
+  saco en C, collar de cristales, caverna escalonada).
+
 Tercera versión (17 dic). Edwin rechazó la segunda: "parece una langosta, no quiero una langosta porque se ve muy
 terrícola, quiero que se vea alienígena como mi dibujo". Se rehízo la silueta siguiendo su dibujo:
 - Sin pinzas: dos patas raptoras de mantis (fémur, nudo, tibia plana con fila de dientes y una hoz curva al final;
