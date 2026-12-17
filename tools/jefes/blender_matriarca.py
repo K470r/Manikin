@@ -55,10 +55,10 @@ def mat_obsidiana(nombre, grietas=1.0, escala=2.5):
     l.new(g.outputs["Color"], bu.inputs["Height"]); l.new(bu.outputs["Normal"], b.inputs["Normal"])
     # solo parte de las grietas brilla (ruido grande), el resto queda negra
     r2 = bl.ruido(n, 0.8, 3, tc.outputs["Object"], l)
-    mk = bl.rampa(n, (0, 0, 0), (1, 1, 1), 0.58, 0.66)
+    mk = bl.rampa(n, (0, 0, 0), (1, 1, 1), 0.54, 0.64)
     l.new(r2.outputs["Fac"], mk.inputs["Fac"])
     em = bl.mate(n, l, "MULTIPLY", g.outputs["Color"], mk.outputs["Color"])
-    em2 = bl.mate(n, l, "MULTIPLY", em.outputs["Value"], 2.0 * grietas)
+    em2 = bl.mate(n, l, "MULTIPLY", em.outputs["Value"], 2.4 * grietas)
     b.inputs["Emission Color"].default_value = (*MAGMA, 1)
     l.new(em2.outputs["Value"], b.inputs["Emission Strength"])
     return m
@@ -93,7 +93,7 @@ def mat_magma(nombre):
     return m
 
 
-def mat_roca(nombre, color=(0.12, 0.115, 0.11), escala=1.5):
+def mat_roca(nombre, color=(0.16, 0.13, 0.1), escala=1.5):
     m, n, l, b = bl.nodos(nombre)
     tc = n.new("ShaderNodeTexCoord")
     r = bl.ruido(n, escala, 8, tc.outputs["Object"], l, 0.4)
@@ -110,9 +110,10 @@ OBS = mat_obsidiana("obsidiana")
 OBS_P = mat_obsidiana("obsidiana_pinza", grietas=0.6, escala=3.5)
 MAG = mat_magma("magma")
 ROCA = mat_roca("roca")
-ROCA_OSC = mat_roca("roca_osc", (0.11, 0.105, 0.1), 1.0)
-ROCA_F = mat_roca("roca_f", (0.14, 0.14, 0.14), 0.4)
-CRISTAL = bl.mat_simple("cristal", (0.9, 0.32, 0.02), rough=0.15, emis=(1.0, 0.33, 0.02), fuerza=0.45)
+ROCA_OSC = mat_roca("roca_osc", (0.11, 0.09, 0.075), 1.0)
+ROCA_F = mat_roca("roca_f", (0.09, 0.07, 0.055), 1.2)
+CRISTAL = bl.mat_simple("cristal", (0.6, 0.22, 0.02), rough=0.12, emis=(1.0, 0.38, 0.02), fuerza=0.55)
+TUNEL = bl.mat_simple("tunel", (0.01, 0.008, 0.006), rough=0.9)
 OJO = bl.mat_simple("ojo", (1.0, 0.65, 0.1), rough=0.05, coat=1.0, emis=(1.0, 0.4, 0.0), fuerza=1.0)
 ARTIC = bl.mat_simple("articulacion", (0.05, 0.035, 0.03), rough=0.35, coat=0.5)
 LAVA = bl.mat_simple("lava", (1, 0.3, 0.02), emis=MAGMA, fuerza=2.5)
@@ -171,6 +172,16 @@ def racimo(c, n, tam, col, dir_=(0, 0, 1)):
         r = L * 0.18
         bl.tubo("cristal", tuple(a), tuple(b), r, CRISTAL, col, lados=6)
         bl.tubo("punta_c", tuple(b), tuple(b + d * L * 0.3), r, CRISTAL, col, lados=6, r2=0.005)
+
+
+def racimo_en(c, ejes, th, ph, n, tam, col, hacia=0.0):
+    """Racimo que nace dentro del cuerpo: la base queda al 85 % del radio del elipsoide y crece por la normal
+    (así ningún cristal flota suelto, regla de armado)."""
+    c = Vector(c)
+    u = Vector((-math.sin(th) * math.cos(ph), -math.sin(th) * math.sin(ph), math.cos(th)))
+    q = c + Vector((u.x * ejes[0], u.y * ejes[1], u.z * ejes[2])) * 0.85
+    nrm = Vector((u.x / ejes[0], u.y / ejes[1], u.z / ejes[2])).normalized()
+    racimo(tuple(q), n, tam, col, tuple(nrm + Vector((0, 0, hacia)))) 
 
 
 def rugosa(ob, fuerza=0.25, escala=0.6, niveles=4, semilla=0):
@@ -245,27 +256,34 @@ def cuerpo():
             espina_curva(f"pua{k}{t}", tuple(p), (0.3, -0.3, -1), 0.25, 0.04, OBS_P, J, 0.2)
         placa("placa_femur", tuple(base.lerp(rod, 0.5)), (0.45, 0.25, 0.2), (0, math.radians(-50), 0), OBS, J)
     # cristales de cuarzo en los hombros y en la cintura (los que rompe la Lanza en la fase 1)
-    racimo((HX + 0.3, Y - 0.6, HZ + 1.05), 6, 0.55, J, (0, -0.4, 1))
-    racimo((HX + 1.9, Y - 0.5, HZ + 1.15), 5, 0.5, J, (0.3, -0.4, 1))
-    racimo((HX + 1.0, Y + 0.2, HZ + 1.3), 5, 0.5, J, (-0.2, -0.3, 1))
+    # (como en el dibujo de Edwin: una corona en los hombros, una fila por el lomo y un collar colgando bajo el tórax)
+    CAB, TOR = ((HX, Y, HZ), (1.35, 1.15, 1.0)), ((HX + 1.4, Y + 0.1, HZ + 0.6), (1.4, 1.25, 0.95))
+    for (cc, th, ph, n, tam) in ((CAB, 0.5, 1.2, 6, 0.6), (CAB, 0.9, 1.6, 5, 0.5), (CAB, 0.35, 2.4, 5, 0.55),
+                                 (TOR, 0.3, 0.6, 6, 0.65), (TOR, 0.5, 1.4, 6, 0.6), (TOR, 0.75, 2.0, 5, 0.55),
+                                 (TOR, 0.4, 2.8, 5, 0.6), (TOR, 1.0, 0.9, 4, 0.45), (CAB, 1.2, 1.3, 4, 0.45)):
+        racimo_en(cc[0], cc[1], th, ph, n, tam, J)
+    for (cc, ph) in ((TOR, 1.2), (TOR, 1.7), (CAB, 1.9), (TOR, 2.3)):      # collar que cuelga
+        racimo_en(cc[0], cc[1], 2.5, ph, 4, 0.5, J, hacia=-0.6)
     # abdomen colgante: anillos de magma que bajan en curva hacia la derecha, con placas de obsidiana encima
-    pts = [Vector((HX + 2.3, Y + 0.1, HZ + 0.3)), Vector((HX + 3.1, Y, HZ - 0.3)), Vector((HX + 3.3, Y - 0.1, HZ - 1.3)),
-           Vector((HX + 2.8, Y - 0.15, HZ - 1.9))]
+    pts = [Vector((HX + 2.0, Y + 0.1, HZ + 0.3)), Vector((HX + 2.9, Y, HZ - 0.3)), Vector((HX + 3.0, Y - 0.1, HZ - 1.8)),
+           Vector((HX + 2.4, Y - 0.15, HZ - 2.6))]
+    def ABD(t):        # radio del abdomen: crece hasta un saco de ~1.9 m de alto y se cierra en el aguijón
+        return 0.75 + 1.0 * math.sin(math.pi * min(1, t * 1.1)) - 0.55 * max(0, t - 0.8) * 5
     def curva(t):
         u = 1 - t
         return pts[0] * u ** 3 + pts[1] * 3 * u * u * t + pts[2] * 3 * u * t * t + pts[3] * t ** 3
     el = []
-    for k in range(9):
-        t = k / 8
+    for k in range(11):
+        t = k / 10
         c = curva(t)
-        r = 0.65 + 0.6 * math.sin(math.pi * min(1, t * 1.15)) - 0.4 * max(0, t - 0.8) * 5
+        r = ABD(t)
         el.append(("ELLIPSOID", tuple(c), (r * 0.9, r * 0.85, r * 0.75), (0, 0, 0), 1.0))
     metabolas("abdomen", el, MAG, J)
     for k in range(10):          # placas de la espalda del abdomen (la cara de atrás y la de arriba)
         t = k / 9
         c = curva(t)
         d = (curva(min(1, t + 0.05)) - curva(max(0, t - 0.05))).normalized()
-        r = 0.65 + 0.6 * math.sin(math.pi * min(1, t * 1.15)) - 0.4 * max(0, t - 0.8) * 5
+        r = ABD(t)
         fuera = Vector((-d.z, 0, d.x)).normalized()       # hacia la derecha-atrás de la curva
         for s in (-1, 1):
             q = c + fuera * r * 0.65 + Vector((0, s * r * 0.35, 0))
@@ -276,7 +294,7 @@ def cuerpo():
     for k in range(9):
         t = (k + 0.5) / 9
         c = curva(t)
-        r = 0.65 + 0.6 * math.sin(math.pi * min(1, t * 1.15)) - 0.4 * max(0, t - 0.8) * 5
+        r = ABD(t)
         for m_ in range(2):
             ph = rnd.uniform(-0.9, 0.9) + (0.6 if m_ else -0.4)
             u = Vector((math.sin(ph) * 0.9, -math.cos(ph), rnd.uniform(-0.4, 0.4))).normalized()
@@ -351,9 +369,11 @@ def camara_abisal():
     # lava al fondo de la grieta
     bl.caja("lava", (1.0, 4.0, -6.0), (10, 3, 0.2), LAVA, S)
     # cristales ámbar en las cornisas (luz)
-    racimo((-3.4, 1.0, 0.05), 5, 0.4, S)
-    racimo((5.0, 1.2, -0.2), 6, 0.45, S)
-    racimo((0.5, 1.5, -0.3), 3, 0.3, S)
+    for (x, y, z, n, t) in ((-3.4, 1.0, 0.05, 6, 0.5), (-4.6, 1.6, 0.0, 5, 0.7), (-2.9, 0.4, -0.6, 4, 0.35),
+                            (5.0, 1.2, -0.2, 7, 0.6), (4.0, 0.7, -0.25, 4, 0.4), (6.2, 1.8, -0.2, 5, 0.75),
+                            (0.5, 1.5, -0.3, 4, 0.4), (-0.4, 1.2, -0.35, 3, 0.3), (3.6, 0.55, -1.2, 4, 0.35)):
+        racimo((x, y, z), n, t, S)
+        bl.luz("luz_cristal", "POINT", (x + 0.3, y - 1.2, z + 1.0), (0, 0, 0), 22 * t, AMBAR, 0.3)
     # bóveda: losa del techo con estalactitas colosales (las cercanas en el plano A, las lejanas en el B)
     rugosa(bl.caja("boveda", (0, 5.5, 7.0), (24, 10, 1.6), ROCA_OSC, S, bisel=0.2), 0.8, 1.2)
     for k in range(16):
@@ -369,9 +389,19 @@ def camara_abisal():
     for k in range(0):
         x = rnd.uniform(-9, 9); y = rnd.uniform(8, 11)
         bl.tubo("columna_f", (x, y, -5), (x + rnd.uniform(-0.5, 0.5), y, 8), rnd.uniform(0.6, 1.4), ROCA_OSC, F, lados=9)
-    racimo((-6.5, 8.0, 1.5), 4, 0.6, F); racimo((7.0, 8.5, 3.0), 4, 0.6, F)
+    for (x, y, z, n, t, d) in ((-6.5, 8.0, 1.5, 6, 0.8, (1, -1, 0.5)), (6.4, 8.5, 3.0, 6, 0.8, (-1, -1, 0.3)),
+                               (-4.2, 10.5, 4.5, 5, 0.9, (0, -1, -0.6)), (3.0, 10.8, 5.0, 5, 0.9, (0, -1, -0.7)),
+                               (-1.5, 11.5, -1.0, 6, 1.0, (0, -1, 0.8)), (5.0, 11.0, -0.5, 5, 0.9, (-0.3, -1, 0.8)),
+                               (-7.0, 9.5, 5.5, 4, 0.7, (1, -1, -0.5))):
+        racimo((x, y, z), n, t, F, d)
+        bl.luz("luz_cristal_f", "POINT", (x, y - 1.6, z), (0, 0, 0), 80 * t, AMBAR, 0.5)
+    # bocas de túnel en las esquinas de abajo (por ahí entra la Esfera en la fase 2)
+    for (x, z) in ((-5.6, -0.6), (6.0, -0.9)):
+        bl.esfera("tunel", (x, 7.5, z), 1.0, TUNEL, F, esc=(1.3, 0.6, 1.1), seg=16)
+        rugosa(bl.caja("arco", (x, 7.3, z + 1.3), (3.0, 0.8, 0.8), ROCA_OSC, F), 0.35, 0.6, 3)
+        bl.luz("tunel_luz", "POINT", (x, 7.0, z - 0.6), (0, 0, 0), 120, MAGMA, 0.3)
     global PARED
-    PARED = rugosa(bl.caja("pared_f", (0, 13, 2), (40, 1, 20), ROCA_F, F), 2.0, 1.5, 5)
+    PARED = rugosa(bl.caja("pared_f", (0, 12.5, 2), (40, 1, 20), ROCA_F, F), 1.6, 0.9, 6)
     for (x, z, w_, h) in ((-7.0, 2.0, 4.0, 9.0), (7.2, 2.5, 3.6, 9.0), (-5.0, 6.0, 5.0, 2.5)):   # paredes que enmarcan
         rugosa(bl.caja("pared_lado", (x, 6.0, z), (w_, 3.0, h), ROCA_OSC, F), 1.0, 0.9, 4)
 
@@ -384,16 +414,16 @@ camara_abisal()
 w = bpy.data.worlds.new("mundo"); esc.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.02, 0.022, 1)
 # un haz de luz polvorienta que baja por una grieta del techo arriba a la izquierda
-bl.luz("haz", "SPOT", (-5, -2, 12), (math.radians(25), math.radians(-25), 0), 7000, (0.75, 0.82, 1.0), 0.5)
-bl.luz("relleno", "AREA", (-3, -14, 5), (math.radians(70), 0, math.radians(-10)), 700, (0.7, 0.75, 0.9), 10)
-bl.luz("clave", "AREA", (-6, -6, 11), (math.radians(40), math.radians(-25), 0), 4000, (0.8, 0.85, 0.95), 3)
+bl.luz("haz", "SPOT", (-5, -2, 12), (math.radians(25), math.radians(-25), 0), 5000, (1.0, 0.85, 0.62), 0.5)
+bl.luz("relleno", "AREA", (-3, -14, 5), (math.radians(70), 0, math.radians(-10)), 500, (0.9, 0.8, 0.7), 10)
+bl.luz("clave", "AREA", (-6, -6, 11), (math.radians(40), math.radians(-25), 0), 2800, (0.88, 0.9, 0.95), 3)
 # el magma del abdomen y los cristales alumbran el cuerpo desde abajo y de lado
-bl.luz("magma", "POINT", (HX + 3.0, Y - 1.8, HZ - 1.5), (0, 0, 0), 200, MAGMA, 0.6)
+bl.luz("magma", "POINT", (HX + 2.7, Y - 2.6, HZ - 1.5), (0, 0, 0), 450, MAGMA, 0.6)
 bl.luz("lava_fondo", "AREA", (1.0, 3.0, -2.0), (0, 0, 0), 500, MAGMA, 6)
 bl.luz("cristal_izq", "POINT", (-3.0, -0.8, 1.6), (0, 0, 0), 120, AMBAR, 0.3)
 bl.luz("cristal_der", "POINT", (4.6, -0.6, 1.6), (0, 0, 0), 120, AMBAR, 0.3)
 bl.luz("ojos", "POINT", (HX - 1.6, Y - 2.6, HZ + 0.2), (0, 0, 0), 40, (1.0, 0.6, 0.1), 0.2)
-bl.luz("pared", "AREA", (0, 4, 4), (math.radians(-90), 0, 0), 1500, (0.7, 0.72, 0.8), 14)
+bl.luz("pared", "AREA", (0, 4, 4), (math.radians(-90), 0, 0), 0, (1.0, 0.7, 0.4), 14)
 bl.luz("borde_frio", "AREA", (-2, 9, 6), (math.radians(-60), math.radians(-15), 0), 2500, (0.6, 0.7, 0.9), 4)
 bl.luz("borde_calido", "AREA", (5, 8, 2), (math.radians(-80), math.radians(30), 0), 900, (1.0, 0.55, 0.2), 4)
 bl.camara((float(os.environ.get("CAMX", "0.0")), -20, 2.1), (math.radians(90), 0, 0), float(os.environ.get("LENTE", 90)))
@@ -402,7 +432,7 @@ bl.configurar_render(MUESTRAS, 320 * ESCALA, 224 * ESCALA, exposicion=float(os.e
 
 bl.render(os.path.join(OUT, "escena.png"), transparente=True)
 if os.environ.get("SOLO_ESCENA"): sys.exit(0)
-PARED.hide_render = True     # en el juego, detrás va el plano B aprobado de las cuevas
+PARED.hide_render = True     # en el juego, detrás va el plano B de las cuevas (tono cálido en el conversor)
 cols = ["fondo", "suelo", "jefe", "pinzas"]
 bl.capas(OUT, cols,
          [("fondo.png", ["fondo"], ["suelo", "jefe", "pinzas"]),
