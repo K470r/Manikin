@@ -523,3 +523,19 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
   primera A dispara una chispa y atrasa 5 px. Medido repitiendo la escena en el PC con el núcleo.
 - El pasaje del piso con la boca de tubo de 32 px (sala de ventas, x 190..236) se cruza saltando; caminando se cae.
   Duda de diseño para más adelante.
+
+## Menú de pausa (Dec 17)
+- START en el juego abre la pausa en el mapa (src/pausa.c). B pasa de zona (hoy solo hay zona 1), C muestra a SERA,
+  A abre idioma y botones sin salir de la partida, START vuelve. Gráficos generados con tools/pausa/pausa_res.py
+  (marco, salas, íconos y retrato 2x de SERA; inc/pausa_gen.h trae el plano del nivel 1 y sus 64 puertas).
+- El mapa muestra las salas vistas (partida.visitadas) y, con el directorio (partida.mapa), las demás en gris.
+- Pantalla de SERA: energía, habilidades (6 casillas, las que faltan en gris), mejoras en dos columnas sin
+  viñeta (los nombres largos llenan la columna), Guardia I y II, y los 12 fragmentos.
+- Pendiente: las mejoras todavía no se dibujan sobre el retrato; se suman cuando existan sus sprites.
+- Menú de prueba: ahora es pausa + abajo + START. Filas nuevas MAPA (VISTAS / DIRECT / MEDIO / TODO) y
+  FRAGMENTOS (0 a 12) para probar la pausa. En la ROM de prueba todas las mejoras salen puestas salvo lastre y
+  enfriador.
+- Edwin (Dec 17 16:46): las salas deben tener tramos mucho más largos entre entrada y salida para usar las
+  habilidades; el centro comercial es más apretado, pero donde quepa (estacionamiento, bodegas, ducto) y en las
+  zonas grandes que vienen, recorridos largos. Regla del salto sentado o en ovillo: pendiente de que Edwin apruebe
+  la propuesta del chat; no cambiarla todavía.

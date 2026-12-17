@@ -154,15 +154,13 @@ static void pantalla_sera(const Mundo *m)
     for (u16 b = 0; b < 16 && k < 12; b++) {
         u16 bit = 1u << b;
         if (bit > M_TODAS || bit == M_CHISPA || !(aj.mejoras & bit)) continue;
-        u16 x = 14 + (k & 1) * 12, y = 14 + k / 2;
-        icono(PZ_PUNTO_SI, x, y);
-        texto(BG_B, tx_mejora(b), x + 1, y, PAL1, TRUE);
+        u16 x = 15 + (k & 1) * 12, y = 14 + k / 2;     /* sin viñeta: los nombres largos llenan la columna */
+        texto(BG_B, tx_mejora(b), x, y, PAL1, TRUE);
         k++;
     }
     for (u16 gd = 1; gd <= aj.guardia && k < 12; gd++, k++) {
-        u16 x = 14 + (k & 1) * 12, y = 14 + k / 2;
-        icono(PZ_PUNTO_SI, x, y);
-        texto(BG_B, tx(gd == 1 ? TX_GUARDIA1 : TX_GUARDIA2), x + 1, y, PAL1, TRUE);
+        u16 x = 15 + (k & 1) * 12, y = 14 + k / 2;
+        texto(BG_B, tx(gd == 1 ? TX_GUARDIA1 : TX_GUARDIA2), x, y, PAL1, TRUE);
     }
     if (!k) texto(BG_B, tx(TX_SIN_MEJORAS), 15, 14, PAL1, TRUE);
 
