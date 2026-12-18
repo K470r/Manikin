@@ -144,7 +144,8 @@ def deltas(m_base, m):
     return [len(d) // 2] + d
 
 
-def toma(nombre, base8, ref, cuadros, negro, h, res, nieve=None):
+def toma(nombre, base8, ref, cuadros, negro, h, res, nieve=None, prefijo="pro", carpeta="prologo", res_dir=None, compresion="BEST"):
+    res_dir = res_dir or RES
     q_base, tablas, _ = intro_rom.armar(base8)
     pals = colores(tablas)
     ts = Tiles()
@@ -165,20 +166,21 @@ def toma(nombre, base8, ref, cuadros, negro, h, res, nieve=None):
         h.append(f"#define PRO_NIEVE0 {n0}")
         h.append(f"#define PRO_NIEVE_N {len(nieve)}")
         h.append(f"#define PRO_NIEVE_PAL PAL{nieve_pal}")
-    ts.png(os.path.join(RES, nombre + ".png"))
-    res.append(f'TILESET ts_pro_{nombre} "prologo/{nombre}.png" BEST NONE')
+    ts.png(os.path.join(res_dir, nombre + ".png"))
+    res.append(f'TILESET ts_{prefijo}_{nombre} "{carpeta}/{nombre}.png" {compresion} NONE')
     N = nombre.upper()
-    h.append(f"#define PRO_{N}_CUADROS {len(ms)}")
-    h += c_u16(f"pro_{nombre}_pal", [palabra(c) for t in tablas for c in t])
-    h += c_u16(f"pro_{nombre}_mapa", [int(v) for v in m_base.ravel()], 20)
+    P = prefijo.upper()
+    h.append(f"#define {P}_{N}_CUADROS {len(ms)}")
+    h += c_u16(f"{prefijo}_{nombre}_pal", [palabra(c) for t in tablas for c in t])
+    h += c_u16(f"{prefijo}_{nombre}_mapa", [int(v) for v in m_base.ravel()], 20)
     nombres = []
     tam = 0
     for k, m in enumerate(ms):
         d = deltas(m_base, m)
         tam = max(tam, d[0])
-        h += c_u16(f"pro_{nombre}_c{k}", d)
-        nombres.append(f"pro_{nombre}_c{k}")
-    h.append(f"static const u16 *const pro_{nombre}_cuadros[{len(ms)}] = {{ " + ", ".join(nombres) + " };")
+        h += c_u16(f"{prefijo}_{nombre}_c{k}", d)
+        nombres.append(f"{prefijo}_{nombre}_c{k}")
+    h.append(f"static const u16 *const {prefijo}_{nombre}_cuadros[{len(ms)}] = {{ " + ", ".join(nombres) + " };")
     print(f"{nombre:8s} tiles base {nb:4d}  total {len(ts.lista):4d}  cuadros {len(ms)}  tiles por cuadro (máx) {tam}")
     return q_base, tablas
 

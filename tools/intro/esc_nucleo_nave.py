@@ -141,12 +141,15 @@ alfa = nv[..., 3:4]
 # anclas: haces rojos desde el casco hasta las paredes (por detrás de la nave)
 ys, xs = np.nonzero(alfa[..., 0] > 0.5)
 cx, cy = xs.mean(), ys.mean()
+FASE = os.environ.get("FASE")            # para animar: cuántas anclas ya se clavaron (sin FASE, las seis)
+n_anclas = 6 if FASE is None else int(FASE)
 rng = np.random.default_rng(9)
 for k in range(6):
     a = 2 * math.pi * (k + 0.5) / 6 + rng.uniform(-0.2, 0.2)
     dst = np.array([math.cos(a) * 1.2, 0.8 + rng.uniform(0, 0.5), math.sin(a) * 0.7 - 0.05])
     fin = proyectar(_norm(dst) * 14.0, RW, RH)
     ini = (cx + (fin[0] - cx) * 0.12, cy + (fin[1] - cy) * 0.12)
+    if k >= n_anclas: continue
     for ancho, f in [(3.0, 0.35), (1.4, 1.6)]:
         comun.trazo(lin, fin[0], fin[1], ini[0], ini[1], (1.0 * f, 0.12 * f, 0.3 * f), ancho=ancho * ESC / 2)
     if 0 <= fin[0] < RW and 0 <= fin[1] < RH:
@@ -154,13 +157,21 @@ for k in range(6):
         lin += (np.exp(-((xx - fin[0]) ** 2 + (yy - fin[1]) ** 2) / (4 * ESC) ** 2) * 0.8)[..., None] * np.array([1.0, 0.3, 0.4])
 # el rayo que baja del túnel hasta el lomo de la nave
 top = proyectar((0, 0, 13.9), RW, RH)
-comun.trazo(lin, cx, cy - 20 * ESC, top[0], top[1], (2.0, 0.6, 0.9), ancho=2 * ESC)
+avance = 1.0
+fx, fy = top[0] + (cx - top[0]) * avance, top[1] + (cy - 20 * ESC - top[1]) * avance
+comun.trazo(lin, fx, fy, top[0], top[1], (2.0, 0.6, 0.9), ancho=2 * ESC)
+if avance < 1.0:
+    yy2, xx2 = np.mgrid[0:RH, 0:RW]
+    lin += (np.exp(-(np.hypot(xx2 - fx, yy2 - fy) / (3 * ESC)) ** 2) * 2.5)[..., None] * np.array([1.0, 0.45, 0.7])
 lin = lin * (1 - alfa) + comun.a_lineal(nv[..., :3]) * alfa
 lin = comun.halo(lin, umbral=1.0, radios=(1 * ESC, 5 * ESC, 16 * ESC), fuerza=0.35)
 img = comun.vineta(comun.a_srgb(lin), 0.4)
 from PIL import Image
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "post.png"))
 peq = genesis.reducir(np.clip(img, 0, 1), comun.W, comun.H)
+if FASE is not None:
+    genesis.guardar(os.path.join(OUT, f"cuadro_f{FASE}.png"), peq)
+    sys.exit()
 genesis.guardar(os.path.join(OUT, "cuadro.png"), peq)
 g = genesis.a_genesis(peq, fuerza=0.05, negro=0.02)
 pant = comun.formato_cine(g["prev"])

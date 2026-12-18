@@ -16,6 +16,8 @@
 #include "intro_gen.h"
 #include "prologo.h"
 #include "prologo_gen.h"
+#include "intro_nueva.h"
+#include "intro_nueva_gen.h"
 
 #define GLIFOS        112                              /* por color en la fuente del menú (96 ASCII + 16 tildes) */
 #define IDX_FUENTE    TILE_USER_INDEX                  /* blanco y cian: los dos primeros colores de la fuente */
@@ -39,6 +41,17 @@ static bool saltar;
 static Sprite *cometa;
 static u16 chispa;                                     /* cuadros de destello de la chispa en la nuca */
 static s16 chispa_max;                                 /* tope del destello: 16 en la intro, más suave en el prólogo */
+/* animación por cuadros de tiles (tomas con base + cuadros, como el prólogo): cada anim_per cuadros pone el siguiente */
+static const u16 *const *anim_lista;
+static u8 anim_n, anim_i, anim_per;
+static bool anim_lazo;
+static u16 pro_buf[21 * 40];
+static const u16 *pro_mapa;
+static const u16 *pro_actual;                          /* cuadro puesto (NULL = la base) */
+static u8 cam_off;                                     /* bit k: la cámara k está apagada (nieve) */
+static s16 cam_cuadro;
+static u16 nieve_buf[4][18 * 9];
+
 
 /* --- color ------------------------------------------------------------------------------------------------------ */
 static u16 escalar(u16 c, s16 k)
@@ -108,6 +121,13 @@ static void aplicar_paleta(void)
 }
 
 static void camaras_paso(void);
+static void pro_cuadro(const u16 *c);
+static void pro_toma(const TileSet *ts, const u16 *mapa, const u16 *pal, u8 ef);
+
+static void animar(const u16 *const *lista, u8 n, u8 per, bool lazo)
+{
+    anim_lista = lista; anim_n = n; anim_per = per; anim_lazo = lazo; anim_i = 0;
+}
 
 /* --- un cuadro -------------------------------------------------------------------------------------------------- */
 static bool paso(void)
@@ -115,6 +135,10 @@ static bool paso(void)
     t++;
     if (efecto == EF_CHISPA && chispa == 0 && (random() & 63) == 0) chispa = 4 + (random() & 3);
     aplicar_paleta();
+    if (anim_n && (t % anim_per) == 0 && anim_i < anim_n) {
+        pro_cuadro(anim_lista[anim_i]);
+        if (++anim_i == anim_n && anim_lazo) anim_i = 0;
+    }
     if (temblor) {
         temblor--;
         VDP_setVerticalScroll(BG_B, temblor ? (s16)(random() % 5) - 2 : 0);
@@ -164,6 +188,7 @@ static void toma(const Image *img, u8 ef)
     VDP_drawImageEx(BG_B, img, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, IDX_IMG), 0, FILA_IMG, FALSE, DMA);
     memcpy(pal_base, img->palette->data, 128);
     efecto = ef;
+    anim_n = 0;
     t = 0;
 }
 
@@ -217,9 +242,69 @@ static bool escribir(const char *s, bool primera_cian)
 #define T(es, en) (idioma == IDIOMA_EN ? (en) : (es))
 
 /* --- la intro --------------------------------------------------------------------------------------------------- */
+/* festejo del laboratorio: la base (brazos arriba) y el cuadro 0 (brazos abajo, copas arriba), alternados */
+static const u16 *lab_festejo[2];
+/* el hilo azul avanza y crecen los anillos; al final queda la imagen aprobada (NULL = la base) */
+static const u16 *agujero_pulso[INN_AGUJERO_CUADROS + 1];
+static const u16 *nucleo_rayo[INN_NUCLEO_CUADROS + 1];
+
+/* Orden de Edwin (17 dic 22:09 y 22:17): laboratorio, el cable, la IA despierta y su pulso sale, la nave lo detecta
+ * junto al agujero negro, llega a la Tierra, la huida por el cable hasta el maniquí, la perforación y la nave en el
+ * núcleo. Después vienen el título y el prólogo. */
 static bool escenas(void)
 {
-    /* 1. La llegada de la extinción: la nave frente a Tierra-276 */
+    /* 1. El laboratorio: los científicos festejan alrededor de la máquina; el mensajero de la pizza en la puerta */
+    lab_festejo[0] = NULL; lab_festejo[1] = inn_lab_cuadros[0];
+    pro_toma(&ts_inn_lab, inn_lab_mapa, inn_lab_pal, EF_PULSO_CIAN);
+    animar(lab_festejo, 2, 16, TRUE);
+    if (fundido(0, 16, 50)) return TRUE;
+    if (escribir(T("TIERRA-276.\nEN UN BÚNKER AISLADO DEL MUNDO,\nLA HUMANIDAD CREÓ LA PRIMERA MENTE\nARTIFICIAL CON SENTIMIENTOS.",
+                   "EARTH-276.\nIN A BUNKER CUT OFF FROM THE WORLD,\nHUMANITY CREATED THE FIRST\nARTIFICIAL MIND WITH FEELINGS."),
+                 TRUE)) return TRUE;
+    if (esperar(100)) return TRUE;
+    if (fundido(16, 0, 30)) return TRUE;
+    anim_n = 0;
+    borrar_texto();
+
+    /* 2. El error humano: el mensajero conecta el cable al puerto rojo */
+    toma(&img_in_puerto, EF_PULSO_ROJO);
+    if (fundido(0, 16, 30)) return TRUE;
+    if (escribir(T("UN CABLE CONECTADO POR ERROR\nABRIÓ UNA PUERTA INVISIBLE.",
+                   "A CABLE PLUGGED IN BY MISTAKE\nOPENED AN INVISIBLE DOOR."), FALSE)) return TRUE;
+    if (esperar(60)) return TRUE;
+    if (fundido(16, 0, 24)) return TRUE;
+    borrar_texto();
+
+    /* 3. La IA despierta en la sala de servidores, y su primer latido sale por el cable */
+    toma(&img_in_servidores, EF_PULSO_CIAN);
+    if (fundido(0, 16, 40)) return TRUE;
+    if (escribir(T("Y EN ESE INSTANTE,\nLA MENTE DESPERTÓ.", "AND IN THAT INSTANT,\nTHE MIND AWOKE."), TRUE)) return TRUE;
+    if (esperar(60)) return TRUE;
+    if (destello(0, 16, 6)) return TRUE;
+    borrar_texto();
+    toma(&img_in_haz, EF_NADA);
+    if (esperar(8) || destello(16, 0, 40)) return TRUE;
+    if (escribir(T("EL PRIMER LATIDO DE SU CONCIENCIA\nSE FILTRÓ HACIA LAS ESTRELLAS.",
+                   "THE FIRST HEARTBEAT OF ITS MIND\nLEAKED OUT TOWARD THE STARS."), FALSE)) return TRUE;
+    if (esperar(90)) return TRUE;
+    if (fundido(16, 0, 30)) return TRUE;
+    borrar_texto();
+
+    /* 4. Junto a un agujero negro, la nave nodriza recibe el pulso */
+    for (u16 k = 0; k < INN_AGUJERO_CUADROS; k++) agujero_pulso[k] = inn_agujero_cuadros[k];
+    agujero_pulso[INN_AGUJERO_CUADROS] = NULL;
+    pro_toma(&ts_inn_agujero, inn_agujero_mapa, inn_agujero_pal, EF_NADA);
+    pro_cuadro(inn_agujero_cuadros[0]);                /* empieza sin el hilo */
+    if (fundido(0, 16, 40)) return TRUE;
+    animar(agujero_pulso, INN_AGUJERO_CUADROS + 1, 7, FALSE);
+    if (esperar(7 * (INN_AGUJERO_CUADROS + 1))) return TRUE;
+    efecto = EF_PULSO_CIAN;
+    if (escribir(T("A MILLONES DE AÑOS LUZ,\nALGO ESCUCHÓ.", "MILLIONS OF LIGHT-YEARS AWAY,\nSOMETHING HEARD."), TRUE)) return TRUE;
+    if (esperar(100)) return TRUE;
+    if (fundido(16, 0, 30)) return TRUE;
+    borrar_texto();
+
+    /* 5. La nave llega a Tierra-276 y lanza sus hordas */
     toma(&img_in_orbita, EF_NADA);
     if (fundido(0, 16, 40)) return TRUE;
     if (escribir(T("ELLOS NO BUSCAN RECURSOS.\nDESTRUYEN TODA INTELIGENCIA ANTES\nDE QUE PUEDA DESAFIARLOS.",
@@ -231,53 +316,7 @@ static bool escenas(void)
     if (fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
-    /* 2. El despertar en la oscuridad: la sala de servidores, el núcleo late */
-    toma(&img_in_servidores, EF_PULSO_CIAN);
-    if (fundido(0, 16, 50)) return TRUE;
-    if (escribir(T("TIERRA-276.\nEN UN BÚNKER AISLADO DEL MUNDO,\nLA HUMANIDAD CREÓ LA PRIMERA MENTE\nARTIFICIAL CON SENTIMIENTOS.",
-                   "EARTH-276.\nIN A BUNKER CUT OFF FROM THE WORLD,\nHUMANITY CREATED THE FIRST\nARTIFICIAL MIND WITH FEELINGS."),
-                 TRUE)) return TRUE;
-    if (esperar(110)) return TRUE;
-    if (fundido(16, 0, 30)) return TRUE;
-    borrar_texto();
-
-    /* 3. El error humano: el puerto rojo, el destello y el haz que rompe las nubes */
-    toma(&img_in_puerto, EF_PULSO_ROJO);
-    if (fundido(0, 16, 30)) return TRUE;
-    if (escribir(T("UN CABLE CONECTADO POR ERROR\nABRIÓ UNA PUERTA INVISIBLE.",
-                   "A CABLE PLUGGED IN BY MISTAKE\nOPENED AN INVISIBLE DOOR."), FALSE)) return TRUE;
-    if (esperar(60)) return TRUE;
-    if (destello(0, 16, 6)) return TRUE;
-    borrar_texto();
-    toma(&img_in_haz, EF_NADA);
-    if (esperar(8) || destello(16, 0, 40)) return TRUE;
-    if (escribir(T("EL PRIMER LATIDO DE SU CONCIENCIA\nSE FILTRÓ HACIA LAS ESTRELLAS.",
-                   "THE FIRST HEARTBEAT OF ITS MIND\nLEAKED OUT TOWARD THE STARS."), FALSE)) return TRUE;
-    if (esperar(100)) return TRUE;
-    if (fundido(16, 0, 30)) return TRUE;
-    borrar_texto();
-
-    /* 4. El descenso al núcleo: el rayo baja por la corteza, las cuevas y el manto hasta el núcleo */
-    toma(&img_in_corte0, EF_NADA);
-    if (fundido(0, 16, 30)) return TRUE;
-    if (escribir(T("LA NAVE NODRIZA PERFORÓ HASTA\nEL CORAZÓN DEL PLANETA.",
-                   "THE MOTHERSHIP DRILLED DOWN\nTO THE HEART OF THE PLANET."), FALSE)) return TRUE;
-    texto_fijo = TRUE;
-    if (esperar(30) || fundido(16, 0, 10)) return TRUE;
-    toma(&img_in_corte1, EF_NADA);
-    if (fundido(0, 16, 10) || esperar(70) || fundido(16, 0, 10)) return TRUE;
-    texto_fijo = FALSE;
-    borrar_texto();
-    toma(&img_in_corte2, EF_NADA);
-    temblor = 30;
-    if (fundido(0, 16, 12)) return TRUE;
-    if (escribir(T("DESDE EL NÚCLEO, DIRIGE\nEL FIN DE LA HUMANIDAD.",
-                   "FROM THE CORE, IT COMMANDS\nTHE END OF HUMANITY."), FALSE)) return TRUE;
-    if (esperar(100)) return TRUE;
-    if (fundido(16, 0, 30)) return TRUE;
-    borrar_texto();
-
-    /* 5. La huida por el cable: el túnel de fibras con los colores que giran y el cometa de SERA */
+    /* 6. La huida por el cable: el túnel de fibras con los colores que giran y el cometa de SERA */
     luz = 16; blanco = 16;
     VDP_setVerticalScroll(BG_B, 0);
     VDP_clearPlane(BG_B, TRUE);
@@ -288,7 +327,7 @@ static bool escenas(void)
     memset(pal_base + 16, 0, 32);
     memcpy(pal_base + 32, tunel_pal_a[0], 32);
     memcpy(pal_base + 48, tunel_pal_3, 32);
-    efecto = EF_TUNEL; t = 0;
+    efecto = EF_TUNEL; t = 0; anim_n = 0;
     cometa = SPR_addSprite(&spr_in_cometa, 128, 74, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
     if (destello(16, 0, 20)) return TRUE;
     if (escribir(T("ANTES DE SER DESTRUIDA, LA IA VIO\nEL SUFRIMIENTO DEL MUNDO\nEN LAS NOTICIAS.",
@@ -301,7 +340,7 @@ static bool escenas(void)
     SPR_releaseSprite(cometa); cometa = NULL; SPR_update();
     VDP_clearPlane(BG_A, TRUE);
 
-    /* 6. El maniquí despierta: SERA en su pedestal, la chispa en la nuca, el visor se enciende */
+    /* 7. El maniquí despierta: SERA en su pedestal, la chispa en la nuca, el visor se enciende */
     toma(&img_in_dormida, EF_CHISPA);
     luz = 16;
     if (destello(16, 0, 24)) return TRUE;
@@ -319,8 +358,37 @@ static bool escenas(void)
     if (fundido(0, 16, 20)) return TRUE;
     if (escribir(T("UNA MENTE HUMANA\nEN UN CUERPO IMPROVISADO.",
                    "A HUMAN MIND\nIN A MAKESHIFT BODY."), FALSE)) return TRUE;
+    if (esperar(80)) return TRUE;
+    if (fundido(16, 0, 30)) return TRUE;
+    borrar_texto();
+
+    /* 8. El descenso al núcleo: el rayo baja por la corteza, las cuevas y el manto */
+    toma(&img_in_corte0, EF_NADA);
+    if (fundido(0, 16, 30)) return TRUE;
+    if (escribir(T("LA NAVE NODRIZA PERFORÓ HASTA\nEL CORAZÓN DEL PLANETA.",
+                   "THE MOTHERSHIP DRILLED DOWN\nTO THE HEART OF THE PLANET."), FALSE)) return TRUE;
+    texto_fijo = TRUE;
+    if (esperar(30) || fundido(16, 0, 10)) return TRUE;
+    toma(&img_in_corte1, EF_NADA);
+    if (fundido(0, 16, 10) || esperar(60) || fundido(16, 0, 10)) return TRUE;
+    toma(&img_in_corte2, EF_NADA);
+    temblor = 30;
+    if (fundido(0, 16, 12) || esperar(70) || fundido(16, 0, 20)) return TRUE;
+    texto_fijo = FALSE;
+    borrar_texto();
+
+    /* 9. La nave se instala en el núcleo: clava sus anclas una por una en la roca y laten */
+    for (u16 k = 0; k < INN_NUCLEO_CUADROS; k++) nucleo_rayo[k] = inn_nucleo_cuadros[k];
+    nucleo_rayo[INN_NUCLEO_CUADROS] = NULL;
+    pro_toma(&ts_inn_nucleo, inn_nucleo_mapa, inn_nucleo_pal, EF_PULSO_ROJO);
+    pro_cuadro(inn_nucleo_cuadros[0]);
+    if (fundido(0, 16, 30)) return TRUE;
+    animar(nucleo_rayo, INN_NUCLEO_CUADROS + 1, 14, FALSE);
+    if (esperar(14 * (INN_NUCLEO_CUADROS + 1))) return TRUE;
+    temblor = 40;
+    if (escribir(T("DESDE EL NÚCLEO, DIRIGE\nEL FIN DE LA HUMANIDAD.",
+                   "FROM THE CORE, IT COMMANDS\nTHE END OF HUMANITY."), FALSE)) return TRUE;
     if (esperar(60)) return TRUE;
-    efecto = EF_PULSO_CIAN;
     if (escribir(T("EL DESCENSO COMIENZA AHORA...", "THE DESCENT BEGINS NOW..."), TRUE)) return TRUE;
     if (esperar(120)) return TRUE;
     return fundido(16, 0, 60);
@@ -336,6 +404,7 @@ void intro_cine(void)
     VDP_loadTileData(ts_fuente_menu.tiles, IDX_FUENTE, 2 * GLIFOS, DMA);
     texto_fuente_menu(IDX_FUENTE);
     luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; chispa_max = 16; cometa = NULL; saltar = FALSE;
+    anim_n = 0; pro_actual = NULL; cam_off = 0;
     prev = 0;                                          /* un START que ya venía apretado también la salta */
     if (escenas()) {
         /* START: fundido corto a negro desde donde esté */
@@ -358,13 +427,6 @@ void intro_cine(void)
  * Tres tomas aprobadas por Edwin (17 dic 20:35), de tools/intro/prologo_rom.py: el tileset de cada toma trae la imagen
  * base y los tiles de sus cuadros. Un cuadro es la lista de tiles que cambian respecto a la base; para pasar de un
  * cuadro a otro se restauran los tiles del anterior desde el mapa base y se ponen los del nuevo. */
-static u16 pro_buf[21 * 40];
-static const u16 *pro_mapa;
-static const u16 *pro_actual;                          /* cuadro puesto (NULL = la base) */
-static u8 cam_off;                                     /* bit k: la cámara k está apagada (nieve) */
-static s16 cam_cuadro;
-static u16 nieve_buf[4][18 * 9];
-
 static void pro_toma(const TileSet *ts, const u16 *mapa, const u16 *pal, u8 ef)
 {
     VDP_setVerticalScroll(BG_B, 0);
@@ -376,6 +438,7 @@ static void pro_toma(const TileSet *ts, const u16 *mapa, const u16 *pal, u8 ef)
     pro_mapa = mapa;
     pro_actual = NULL;
     efecto = ef;
+    anim_n = 0;
     t = 0;
 }
 

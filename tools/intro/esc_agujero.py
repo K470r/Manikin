@@ -188,18 +188,33 @@ lin = lin * (1 - alfa) + nave_lin * alfa
 ys, xs = np.nonzero(alfa[..., 0] > 0.5)
 ax, ay = xs[ys.argmin()], ys.min()            # punta de las antenas del lomo
 x0, y0 = -10, RH * 0.06
+# FASE (para animar): avance del hilo de 0 a 1 y después tamaño de los anillos; sin FASE, la imagen aprobada
+FASE = os.environ.get("FASE")
+avance, anillo = (1.0, 1.0)
+if FASE is not None:
+    f = float(FASE)
+    avance, anillo = (min(f, 1.0), max(f - 1.0, 0.0))
+xa, ya = x0 + (ax - x0) * avance, y0 + (ay - y0) * avance
 for ancho, fuerza in [(2.0, 0.35), (1.0, 1.6)]:
-    comun.trazo(lin, x0, y0, ax, ay, (0.25 * fuerza, 0.65 * fuerza, 1.0 * fuerza), ancho=ancho)
-# el pulso toca la antena: un anillo de luz azul
+    comun.trazo(lin, x0, y0, xa, ya, (0.25 * fuerza, 0.65 * fuerza, 1.0 * fuerza), ancho=ancho)
 yy, xx = np.mgrid[0:RH, 0:RW]
+if avance < 1.0:
+    # el frente del pulso: un punto brillante en la punta del hilo
+    dp = np.hypot(xx - xa, yy - ya)
+    lin += (np.exp(-(dp / (2.5 * ESC)) ** 2) * 2.5)[..., None] * np.array([0.4, 0.8, 1.0])
+# el pulso toca la antena: un anillo de luz azul
 d = np.hypot(xx - ax, yy - ay)
-for r, f in [(6 * ESC, 0.9), (13 * ESC, 0.35)]:
-    lin += (np.exp(-((d - r) / (0.7 * ESC)) ** 2) * f)[..., None] * np.array([0.3, 0.7, 1.0]) * (d < r * 1.3)[..., None]
+if anillo > 0:
+    for r, f in [(6 * ESC * anillo, 0.9), (13 * ESC * anillo, 0.35)]:
+        lin += (np.exp(-((d - r) / (0.7 * ESC)) ** 2) * f)[..., None] * np.array([0.3, 0.7, 1.0]) * (d < r * 1.3)[..., None]
 lin = comun.halo(lin, umbral=0.7, radios=(1 * ESC, 4 * ESC, 14 * ESC), fuerza=0.6)
 img = comun.vineta(comun.a_srgb(lin), 0.3)
 from PIL import Image
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "post.png"))
 peq = genesis.reducir(np.clip(img, 0, 1), comun.W, comun.H)
+if FASE is not None:
+    genesis.guardar(os.path.join(OUT, f"cuadro_f{FASE}.png"), peq)
+    sys.exit()
 genesis.guardar(os.path.join(OUT, "cuadro.png"), peq)
 g = genesis.a_genesis(peq, fuerza=0.05, negro=0.02)
 pant = comun.formato_cine(g["prev"])

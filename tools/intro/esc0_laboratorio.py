@@ -170,13 +170,15 @@ def persona(nombre, pos, giro, **kw):
     gente.append(p)
     return p
 
+POSE = int(os.environ.get("POSE", "0"))          # 1: segundo cuadro del festejo (brazos abajo, copas arriba)
 persona("s1", (-1.5, 4.4, 0), math.radians(-25), piel=hu.PIELES[0], pelo=hu.PELOS[0], alto=1.8, lentes=True,
-        pose=dict(brazo_d=hu.ARRIBA, brazo_i=hu.ARRIBA, cabeza=(0.3, 0.2)))
+        pose=dict(brazo_d=hu.BRINDIS if POSE else hu.ARRIBA, brazo_i=hu.BRINDIS if POSE else hu.ARRIBA,
+                  cabeza=(0.3, 0.2)))
 persona("s2", (-1.25, 8.0, 0.25), math.radians(20), piel=hu.PIELES[2], pelo=hu.PELOS[4], alto=1.68, peinado="largo",
-        mujer=True, camisa=(0.45, 0.18, 0.28), pose=dict(brazo_d=hu.BRINDIS, cabeza=(0.05, -0.3)),
+        mujer=True, camisa=(0.45, 0.18, 0.28), pose=dict(brazo_d=hu.ARRIBA if POSE else hu.BRINDIS, cabeza=(0.05, -0.3)),
         cosas=[hu.en_mano(-1, hu.copa)])
 persona("s3", (1.3, 8.05, 0.25), math.radians(-25), piel=hu.PIELES[1], pelo=hu.PELOS[2], alto=1.78, peinado="canoso",
-        lentes=True, camisa=(0.5, 0.58, 0.7), pose=dict(brazo_i=hu.BRINDIS, cabeza=(0.05, 0.3)),
+        lentes=True, camisa=(0.5, 0.58, 0.7), pose=dict(brazo_i=hu.ARRIBA if POSE else hu.BRINDIS, cabeza=(0.05, 0.3)),
         cosas=[hu.en_mano(1, hu.copa)])
 persona("s4", (1.45, 4.9, 0), math.radians(30), piel=hu.PIELES[4], pelo=hu.PELOS[3], alto=1.74, peinado="corto",
         camisa=(0.3, 0.42, 0.3), pose=dict(brazo_d=hu.ADELANTE, brazo_i=hu.ADELANTE, cabeza=(-0.2, -0.3)),
