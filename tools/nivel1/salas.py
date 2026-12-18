@@ -103,15 +103,18 @@ def s1():
 
 
 def s2():
-    """Ducto de ventilación: un ducto largo con el ventilador gigante; el fragmento 1 al fondo."""
+    """Ducto de ventilación (dos pantallas): se sube desde la rejilla de la bodega a un túnel largo entre dos láminas.
+    A la izquierda, al fondo del ducto, el fragmento 1; a la derecha, la salida a la bodega trasera. El ventilador
+    gigante empuja en el medio y los roedores corren por la lámina. El túnel mide 64 px: SERA cabe de pie."""
     s = Sala(2); s.casco()
-    s.f(3, 10, 2, 37, "d"); s.f(19, 24, 2, 37, "d")      # lámina de arriba y de abajo: queda un túnel
-    s.f(11, 18, 2, 3, "d")
+    s.f(3, 10, 2, 77, "d"); s.f(19, 24, 2, 77, "d")      # lámina de arriba y de abajo: queda un túnel de 8 filas
+    s.f(17, 18, 20, 23, "d"); s.f(17, 18, 44, 47, "d")    # costuras del ducto: escalones bajos para saltar
     s.pisos_puerta[1] = 19
-    s.cols_puerta[0] = (16, 23)
-    s.f(19, 27, 16, 23, ".")
-    s.cosa("ventilador", 120, 152); s.cosa("fragmento", 40, 144, 1)
-    s.cosa("roedor", 200, 152); s.cosa("roedor", 240, 152); s.cosa("roedor", 280, 152)
+    s.cols_puerta[0] = (54, 61)                           # la rejilla sobre el pasillo de la bodega
+    s.f(19, 27, 54, 61, ".")
+    s.cosa("fragmento", 40, 144, 1)
+    s.cosa("ventilador", 280, 152)
+    s.cosa("roedor", 120, 152); s.cosa("roedor", 400, 152); s.cosa("roedor", 560, 152)
     return s
 
 
@@ -174,11 +177,20 @@ def s6():
 
 
 def s7():
-    """Joyería: vitrinas blindadas; la celda de batería."""
+    """Joyería (tres pantallas): se sube del atrio por la izquierda a una galería larga de vitrinas blindadas. Por el
+    piso se corre de punta a punta; arriba, un entrepiso de exhibidores con huecos para saltar. La celda de batería
+    está en la caja fuerte del fondo, a la derecha, sobre el último exhibidor."""
     s = Sala(7); s.casco()
     s.cols_puerta[0] = (18, 29)
-    s.f(22, 24, 3, 10, "v"); s.f(22, 24, 30, 36, "v")
-    s.cosa("celda", 52, 168, 1); s.cosa("roedor", 56, 176); s.cosa("roedor", 260, 176)
+    for c in (36, 58, 80):                                 # vitrinas sueltas en la galería
+        s.f(22, 24, c, c + 5, "v")
+    s.f(16, 16, 34, 47, "-"); s.f(16, 16, 54, 67, "-"); s.f(16, 16, 74, 87, "-")   # entrepiso con huecos
+    s.f(10, 10, 92, 101, "-")                              # repisa de la caja fuerte
+    s.f(19, 24, 104, 117, "x")                             # mostrador de la caja fuerte
+    s.f(3, 9, 102, 103, "#")                               # marco de la caja fuerte
+    s.cosa("celda", 784, 72, 1)
+    s.cosa("roedor", 300, 200); s.cosa("roedor", 620, 200)
+    s.cosa("maniqui", 520, 200); s.cosa("vaina", 700, 80)
     return s
 
 
@@ -274,9 +286,13 @@ def s16():
 
 
 def s17():
-    """Azotea: la ciudad ardiendo y la nave al fondo."""
+    """Azotea (dos pantallas): la ciudad ardiendo y la nave al fondo. Equipos de aire acondicionado y el tanque de agua
+    entre tramos abiertos de techo."""
     s = Sala(17); s.casco(techo=0)
-    s.f(21, 24, 22, 29, "x")
+    s.f(21, 24, 18, 25, "x")                               # equipo de aire
+    s.f(19, 24, 46, 53, "x"); s.f(13, 13, 44, 55, "-")     # tanque de agua y su pasarela
+    s.f(21, 24, 66, 71, "x")
+    s.cosa("rastreador", 360, 96); s.cosa("vaina", 560, 80)
     return s
 
 
@@ -320,32 +336,46 @@ def s21():
 
 
 def s22():
-    """Estacionamiento: tres pantallas a oscuras; autos para cubrirse y la jaula del montacargas."""
+    """Estacionamiento (cuatro pantallas, a oscuras): autos a la entrada para cubrirse, luego un tramo libre largo
+    para el overclock con la escotilla del montacargas en el piso, y otro grupo de autos antes de la barrera de la
+    salida. Vigas colgadas del techo y columnas."""
     s = Sala(22); s.casco(); s.oscura = True
-    for c in (16, 46, 78, 100):
+    for c in (12, 26, 108, 120):
         s.f(21, 24, c, c + 7, "c")
-    s.f(3, 14, 26, 27, "#"); s.f(3, 14, 90, 91, "#")      # vigas colgadas
+    for c in (40, 80, 140):                                # vigas
+        s.f(3, 6, c, c + 1, "#")
+    s.f(15, 15, 104, 127, "-")                             # pasarela de servicio sobre los autos
     s.cols_puerta[2] = (56, 63)
-    s.cosa("soldado", 300, 200); s.cosa("soldado", 560, 200); s.cosa("soldado", 860, 200)
-    s.cosa("rastreador", 700, 120)
+    s.cosa("soldado", 300, 200); s.cosa("soldado", 760, 200); s.cosa("soldado", 1100, 200)
+    s.cosa("rastreador", 560, 120); s.cosa("terrestre", 920, 200)
     return s
 
 
 def s23():
-    """Salida: la barrera del estacionamiento y la rampa a la calle (fin del nivel 1)."""
+    """Salida (dos pantallas): la barrera del estacionamiento y la rampa que sube a la calle (fin del nivel 1)."""
     s = Sala(23); s.casco()
-    s.f(19, 24, 30, 37, "=")
-    s.cosa("salida", 300, 152)
+    for i, c in enumerate(range(30, 60, 5)):               # la rampa sube en escalones de una fila
+        s.f(24 - i, 24, c, c + 4, "=")
+    s.f(19, 24, 60, 77, "=")
+    s.f(22, 24, 12, 13, "x"); s.f(18, 18, 14, 27, "-")    # la barrera levantada: poste y brazo
+    s.cosa("salida", 580, 152)
+    s.cosa("soldado", 200, 200)
     return s
 
 
 def s24():
-    """Calderas: calderas y vapor; la celda de batería y la rejilla hacia la rampa."""
+    """Calderas (cuatro pantallas): se cae por la tubería desde el piso de ventas (solo la esfera). Al fondo, a la
+    izquierda, la celda de batería sobre la caldera más alta; a la derecha, la rejilla hacia la rampa. Calderas con
+    vapor y tuberías para subir entre ellas."""
     s = Sala(24); s.casco()
-    s.cols_puerta[0] = (28, 31)
-    s.f(13, 24, 8, 15, "x"); s.f(13, 24, 44, 51, "x"); s.f(9, 9, 24, 33, "-")
-    s.cosa("celda", 240, 64, 2); s.cosa("vapor", 200, 200); s.cosa("vapor", 480, 200)
-    s.cosa("roedor", 120, 96); s.cosa("roedor", 400, 96)
+    s.cols_puerta[0] = (108, 111)
+    for c0, c1, r in ((8, 15, 13), (30, 37, 17), (56, 63, 13), (130, 137, 17)):  # calderas
+        s.f(r, 24, c0, c1, "x")
+    s.f(9, 9, 18, 27, "-"); s.f(15, 15, 20, 26, "-"); s.f(11, 11, 42, 51, "-"); s.f(15, 15, 86, 97, "-")   # tuberías
+    s.f(18, 24, 100, 103, "x")                             # válvula bajo la tubería de entrada
+    s.cosa("celda", 96, 96, 2)
+    s.cosa("vapor", 200, 200); s.cosa("vapor", 600, 200); s.cosa("vapor", 960, 200)
+    s.cosa("roedor", 360, 200); s.cosa("roedor", 760, 200); s.cosa("roedor", 1180, 200)
     return s
 
 

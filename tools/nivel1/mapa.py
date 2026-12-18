@@ -14,15 +14,17 @@ guardia, cable, overclock (de otras zonas), terminal (persiana que abre la termi
 
 PW, PH = 40, 28          # una pantalla en tiles
 
-# n: (nombre, identificador C, x, y, ancho, alto) en pantallas; y = 0 es la azotea
+# n: (nombre, identificador C, x, y, ancho, alto) en pantallas; y = 0 es la azotea.
+# Dec 18: Edwin pidió tramos largos entre entrada y salida; se alargaron el ducto (2), la joyería (3), la azotea (2),
+# el estacionamiento (4), la salida (2) y las calderas (4): el plano pasa de 42 a 50 pantallas.
 SALAS = {
     1: ("Bodega de recarga", "BODEGA", 0, 3, 2, 1),
-    2: ("Ducto de ventilación", "DUCTO", 1, 2, 1, 1),
+    2: ("Ducto de ventilación", "DUCTO", 0, 2, 2, 1),
     3: ("Piso de ventas", "VENTAS", 2, 3, 2, 1),
     4: ("Bodega trasera", "TRASERA", 2, 2, 1, 1),
     5: ("Electrónica", "ELECTRONICA", 3, 2, 1, 1),
     6: ("Atrio colapsado", "ATRIO", 4, 1, 1, 3),
-    7: ("Joyería", "JOYERIA", 4, 0, 1, 1),
+    7: ("Joyería", "JOYERIA", 4, 0, 3, 1),
     8: ("Juguetes y deportes", "JUGUETES", 2, 1, 2, 1),
     9: ("Antesala", "ANTESALA", 1, 1, 1, 1),
     10: ("Vitrina principal", "VITRINA", 0, 0, 1, 2),
@@ -32,14 +34,14 @@ SALAS = {
     14: ("Sala de cámaras", "CAMARAS", 7, 2, 1, 1),
     15: ("Pasillo de vitrinas", "PASILLO", 5, 3, 3, 1),
     16: ("Escalera de emergencia", "ESCALERA", 8, 0, 1, 4),
-    17: ("Azotea", "AZOTEA", 9, 0, 1, 1),
+    17: ("Azotea", "AZOTEA", 9, 0, 2, 1),
     18: ("Cine", "CINE", 9, 1, 1, 2),
     19: ("Ducto del cine", "DUCTO_CINE", 10, 2, 1, 1),
     20: ("Entrada principal", "ENTRADA", 9, 3, 1, 1),
     21: ("Rampa al sótano", "RAMPA", 4, 4, 1, 1),
-    22: ("Estacionamiento", "ESTACIONAMIENTO", 5, 4, 3, 1),
-    23: ("Salida", "SALIDA", 8, 4, 1, 1),
-    24: ("Calderas", "CALDERAS", 2, 4, 2, 1),
+    22: ("Estacionamiento", "ESTACIONAMIENTO", 5, 4, 4, 1),
+    23: ("Salida", "SALIDA", 9, 4, 2, 1),
+    24: ("Calderas", "CALDERAS", 0, 4, 4, 1),
     25: ("Montacargas", "MONTACARGAS", 6, 5, 1, 1),
 }
 
@@ -73,16 +75,16 @@ CONEXIONES = [
     (18, 19, "barrida", (9, 2)),
     (21, 22, "terminal", (4, 4)),     # persiana eléctrica: la abre la terminal de la oficina (13)
     (24, 21, "una_via", (3, 4)),        # la rejilla de las calderas se abre hacia la rampa
-    (22, 23, "libre", (7, 4)),
+    (22, 23, "libre", (8, 4)),
     (22, 25, "cable", (6, 4)),
 ]
 
 # salidas fuera de la zona (sala, celda, lado, a dónde): por ahora son paredes con su puerta cerrada
 AFUERA = [
-    (17, (9, 0), "der", "Azoteas de la ciudad"),
+    (17, (10, 0), "der", "Azoteas de la ciudad"),
     (19, (10, 2), "der", "Ciudad (por el ducto)"),
     (20, (9, 3), "der", "Ciudad (se abre desde allá)"),
-    (23, (8, 4), "der", "Ciudad (camino principal)"),
+    (23, (10, 4), "der", "Ciudad (camino principal)"),
 ]
 
 LADO_OPUESTO = {"izq": "der", "der": "izq", "arr": "aba", "aba": "arr"}

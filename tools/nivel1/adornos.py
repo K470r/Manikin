@@ -13,6 +13,7 @@ render(sala) -> (rgb, alfa o None, plano B o None) en 0..1. Todo original: geome
 import os
 import sys
 import numpy as np
+from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "realista"))

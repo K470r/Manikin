@@ -541,3 +541,18 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
   ovillo en todo salto en movimiento, sentada solo desde quieta; A sostenido no corta el giro, solo un disparo nuevo
   en el aire o apuntar (quizas_girar en src/core/jugador.c). Con esto el doble salto sale también saltando caminando;
   la prueba de la escalera de la pileta lo apaga. Pausa aprobada por Edwin (17:13) tal como está.
+
+## Nivel 1: salas más largas (18 dic)
+
+Edwin (17 dic): las salas eran muy cortas entre la entrada y la salida; pidió tramos largos para aprovechar las
+habilidades. El plano del centro comercial pasa de 42 a 50 pantallas (tools/nivel1/mapa.py):
+
+- Ducto 1→2 pantallas: túnel largo, fragmento 1 al fondo a la izquierda, ventilador en el medio.
+- Joyería 2→3: galería de vitrinas con entrepiso de exhibidores; la celda en la caja fuerte del fondo.
+- Azotea 1→2, Salida 1→2 (rampa a la calle con la barrera levantada).
+- Estacionamiento 3→4: autos a la entrada y antes de la salida, y en medio un tramo libre de ~580 px para el
+  overclock, con la escotilla del montacargas en el piso.
+- Calderas 2→4: se cae desde ventas cerca del extremo derecho; la celda está al fondo izquierdo, sobre las calderas.
+
+Ojo: tras cambiar el mapa hay que correr tools/pausa/pausa_res.py (mapa de la pausa) y tools/nivel1/exportar.py.
+Arreglo: adornos.py no importaba PIL.Image (fallaba _mascara_texto).
