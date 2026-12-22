@@ -628,3 +628,12 @@ definición a la ROM. Todo es Python en tools/nivel1/ y se genera con `python3 t
 Jefe del centro comercial: se empezó y se dejó por el cambio de plan. tools/jefes/jefe_planos.py ahora exporta
 (variable EXPORTAR) los planos, los brazos y las paletas de la imagen aprobada, y tools/jefes/centro_rom.py (sin
 probar todavía, no está en la ROM) los pasa a recursos. Sin el jefe, las puertas de la luz siguen cerradas.
+
+## Editor de mundos (22 dic)
+
+Edwin pidió armar él los niveles. Desde el 22 dic las salas del nivel 1 viven en `data/mundo/zona1.json` y se
+editan con el editor de tools/editor/ (ver tools/editor/LEEME.md): en claude.ai sin instalar nada o con
+`python3 tools/editor/servidor.py`. `python3 tools/editor/compilar.py [--json mundo.json] [--pruebas]` hace todo el
+camino a la ROM. mapa.py y salas.py leen el JSON (con MANIKIN_SALAS_PY=1 vuelven a las definiciones viejas en
+Python, que quedan como historia). El C y el arte que salen del JSON son idénticos a los de antes. La caché del arte
+va por forma de sala (tema, cuadrícula, puertas, cosas del escenario) en /mnt/project-files/manikin/cache_arte.
