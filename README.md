@@ -2,37 +2,38 @@
 
 Juego original de exploración y acción para Sega Genesis / Mega Drive, escrito en C con [SGDK](https://github.com/Stephane-D/SGDK).
 
-Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red que seguía conectado y solo encuentra un maniquí robótico de exhibición. Desde ahí tiene que sobrevivir, explorar y armarse un cuerpo con piezas humanas y alienígenas.
+Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red que seguía conectado y solo encuentra un maniquí robótico de pruebas en su pedestal de recarga. Desde ahí tiene que sobrevivir, explorar y armarse un cuerpo con piezas humanas y alienígenas.
 
-- **Estado al día (qué hay, qué falta, cómo se hace, editor de mundos): [docs/ESTADO.md](docs/ESTADO.md).** Las secciones de abajo son de los primeros días y no están al día.
+- **Estado al día (qué hay, qué falta, cómo se hace, editor de mundos): [docs/ESTADO.md](docs/ESTADO.md).**
 - Diseño: [docs/DISENO.md](docs/DISENO.md)
 - Notas de trabajo: [docs/NOTAS.md](docs/NOTAS.md)
+- Editor de mundos: [tools/editor/LEEME.md](tools/editor/LEEME.md)
 
-## Estado
+## Qué hay en la ROM
 
 ![Mecánicas de SERA](docs/img/mecanicas.png)
 
-- Título con el emblema de SERA girando: escena precalculada en el PC con numpy (`tools/precalc/emblema.py`).
-- SERA completo en una sala de prueba plana: todos sus estados y mecánicas (lista abajo), sin niveles todavía.
-- SERA mide 16x56 de caja y se dibuja en cuadros de 64x72, con transiciones entre animaciones. Antes y ahora, a escala: [docs/img/sera_tamano.png](docs/img/sera_tamano.png); ciclos: [docs/img/sera_ciclos.gif](docs/img/sera_ciclos.gif).
+- Intro de 9 escenas, título con el fondo del planeta, opciones (idioma español/inglés y botones) y prólogo.
+- Nivel 1, el centro comercial: 25 salas (50 pantallas) con arte realista, puertas con cerrojo, enemigos, objetos y
+  peligros. Las salas se arman con el editor de mundos (`data/mundo/zona1.json`).
+- SERA con todas sus mecánicas; menú de pausa con mapa, pantalla de SERA y opciones.
 - Núcleo portable (`src/core/`, máquina de estados) probado en el PC; la capa de la Genesis está en `src/main.c`.
-- Arte provisional generado por código (`tools/art/sera.py`, `tools/art/gen_provisional.py`).
 
-## Controles (propuesta)
+Lo que falta está en [docs/ESTADO.md](docs/ESTADO.md).
+
+## Controles (aprobados por Edwin el 17 dic; se cambian en Opciones)
 
 | Botón | En el juego |
 |---|---|
-| Cruceta | camina (corre si se sostiene); arriba o diagonal apunta; abajo se agacha (en el aire apunta abajo) |
-| C | salta (más alto si se sostiene); girando junto a una pared, con la dirección contraria a la vez, rebota; con la cabeza fuera, vuelta en el aire o subir por el cable |
-| B | dispara la Chispa en la dirección apuntada |
-| A | Overclock (una vez por salto) |
-| Abajo + A | Barrida |
-| Abajo dos veces | Esfera (abajo o salto para salir) |
-| Arriba + A | Desacople: la cabeza sale como dron; A la llama de vuelta |
-| START | menú de prueba: mejoras, Guardia del cuerpo, rastreador, paleta, energía, velocidades, aguante del cuerpo, ir a una parte de la sala |
+| Cruceta | camina; arriba o abajo al disparar apunta en diagonal; abajo se agacha (en el aire apunta abajo) |
+| A | mantenido con una dirección: corre (tras ~2 s corriendo, overclock, solo en el suelo); pulsado: dispara la Chispa o usa la habilidad elegida |
+| B | salta (más alto si se sostiene); girando junto a una pared, con la dirección contraria a la vez, rebota |
+| C | elige la habilidad en ciclo (las que SERA ya tiene, por ejemplo la cabeza dron) |
+| Abajo corriendo | Barrida |
+| Abajo dos veces | Esfera (arriba para salir) |
+| START | pausa: mapa (B cambia de zona), pantalla de SERA (C), opciones (A), START vuelve |
 
-Para el cable de datos hace falta Guardia I o II en el menú (con Guardia 0 la cabeza no llega a la toma del techo) y
-dejar el cuerpo cerca de la toma (menú, IR A: TOMA).
+En las ROM de prueba, pausa + abajo + START abre el menú de prueba (mejoras, Guardia, ir a una sala…).
 
 ## Compilar y probar
 
@@ -40,9 +41,7 @@ dejar el cuerpo cerca de la toma (menú, IR A: TOMA).
          python3 python3-numpy python3-pil
     sh tools/setup/setup.sh                       # SGDK + Genesis Plus GX en third_party/
     export GDK=$PWD/third_party/SGDK PATH=$PWD/third_party/bin:$PATH
-    python3 tools/art/gen_provisional.py          # (ya están generados en el repo)
-    python3 tools/precalc/emblema.py
+    python3 tools/editor/compilar.py --pruebas    # salas del JSON → arte → C → pausa → make → pruebas
+    # o a mano:
     make                                          # -> out/rom.bin
-    bash tests/run_host_tests.sh                  # física en el PC
-    bash tests/run_headless_emulator_test.sh      # arranca la ROM sin pantalla; tests/escenas.py arma
-                                                  # tests/artifacts/escenas/mecanicas.png y los GIF
+    bash tests/run_all.sh                         # pruebas en el PC y en el emulador sin pantalla

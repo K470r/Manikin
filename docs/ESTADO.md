@@ -156,7 +156,6 @@ Más detalle: `tools/editor/LEEME.md`.
 | Copias de seguridad (bundles) | `/mnt/project-files/manikin-bundles/` |
 
 **Documentos que no están al día** (lo que vale es este documento y el código):
-- `README.md`: tiene los controles viejos (C saltar, B disparar) y dice que no hay niveles.
 - [INTRO.md](INTRO.md): guion viejo de 6 escenas; la ROM tiene el orden nuevo de 9 (sección 2).
 - [DISENO.md](DISENO.md): la tabla de zonas dice 32 pantallas para el centro comercial (hoy son 50) y 442 en total
   (el script del mapa, según NOTAS, calcula 371); el jefe de la zona 1 sigue con el nombre viejo "La Estrella del
