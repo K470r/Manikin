@@ -78,3 +78,15 @@ class SalaJ:
 def salas_de(m, puertas):
     hu = huecos(m)
     return {d["n"]: SalaJ(d, puertas[d["n"]], hu[d["n"]]) for d in m["salas"]}
+
+
+def escribir(m):
+    """JSON legible: una fila de tiles por línea, para que los cambios se vean bien en git."""
+    import re
+    txt = json.dumps(m, ensure_ascii=False, indent=1)
+    # listas cortas de números en una sola línea
+    txt = re.sub(r"\[\s*(-?\d+),\s*(-?\d+)\s*\]", r"[\1, \2]", txt)
+    txt = re.sub(r"\[\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\]", r"[\1, \2, \3, \4]", txt)
+    txt = re.sub(r'\{\s*"tipo": ("[^"]+"),\s*"x": (-?\d+),\s*"y": (-?\d+),\s*"extra": (-?\d+)\s*\}',
+                 r'{"tipo": \1, "x": \2, "y": \3, "extra": \4}', txt)
+    return txt + "\n"

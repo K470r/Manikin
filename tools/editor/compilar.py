@@ -11,7 +11,7 @@ La ROM queda en out/rom.bin."""
 import os, sys, json, subprocess, argparse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "tools", "editor"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "nivel1"))
 
 
 def paso(titulo, cmd, env=None):
@@ -23,12 +23,12 @@ def paso(titulo, cmd, env=None):
 
 
 def guardar_json(m):
-    from desde_python import escribir
+    from mundo import escribir
     salas = sorted(m["salas"], key=lambda s: s["n"])
     assert [s["n"] for s in salas] == list(range(1, len(salas) + 1)), "las salas deben ir numeradas de 1 en adelante"
     for s in salas:
         w = len(s["filas"][0])
-        assert len(s["filas"]) == s["h"] * 28 and w == s["w"] * 40, f"sala {s['n']}: tamaño de la cuadrícula"
+        assert len(s["filas"]) >= s["h"] * 28 and w >= s["w"] * 40, f"sala {s['n']}: la cuadrícula es menor que sus pantallas"
         assert all(len(f) == w for f in s["filas"]), f"sala {s['n']}: filas de distinto largo"
         s.pop("nuevo", None)
     m["salas"] = salas
