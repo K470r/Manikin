@@ -195,7 +195,7 @@ zonas es el de Edwin:
 
 | # | Zona | Pantallas | Qué se gana | Cómo se pasa a la siguiente |
 |---|---|---|---|---|
-| 1 | Centro comercial (inicio en la estación de recarga de la tienda) | 32 | Chispa, Barrida | El jefe abre el estacionamiento |
+| 1 | Centro comercial (inicio en la estación de recarga de la tienda) | 50 (construido: 25 salas; el plan era 32) | Chispa, Barrida | El jefe abre el estacionamiento |
 | 2 | Ciudad destruida | 53 | Overclock, Doble salto, Desacople, Celda | La cabeza dron alcanza el panel del portón militar |
 | 3 | Base militar destruida (lluvia y humo) | 55 | Granizo, Adherentes, Guardia I | Los cohetes del Granizo rompen el muro sellado |
 | 4 | Selva | 50 | Esfera, Cable de datos, Salto sierra | La Esfera entra al sumidero entre las raíces |
@@ -205,7 +205,8 @@ zonas es el de Edwin:
 | 8 | Núcleo abisal | 68 | Gravedad, Fase, Celda | Fase atraviesa la membrana de la nave |
 | 9 | Nave nodriza (final) | 32 | Corona de enlace | — |
 
-Total: **442 pantallas** (una pantalla = 320×224, 20×14 metatiles de 16×16).
+Total: **442 pantallas** en el plan del mapa (`tools/mundo/mapa_mundo.py`); con el centro comercial ya construido
+(50 en vez de 32) son unas 460. Una pantalla = 320×224, 20×14 metatiles de 16×16.
 
 **Atajos de vuelta** (se abren desde abajo): desagüe de las cuevas inundadas a la ciudad (Lastre),
 montacargas de servicio del magma al centro comercial (Cable de datos), pozo del ascensor
@@ -364,9 +365,10 @@ colores propios en cada zona (PAL0 sala, PAL1 fondo, PAL2 SERA, PAL3 objetos y H
 - **Asistentes infectados:** robots domésticos tomados por la red alienígena (atacan con
   aspiradoras, brazos de cocina...).
 - **Esporas de hielo/fuego** según la zona.
-- **Jefe de la zona 1:** La Estrella del Escaparate, el maniquí "estrella" de la vitrina principal,
-  poseído por un invasor, que se arma en gigante con las vitrinas, el letrero y dos escaleras eléctricas.
-  Detalle y muestra en [jefes/estrella.md](jefes/estrella.md) [propuesta].
+- **Jefe de la zona 1 (aprobado por Edwin como imagen fija, 17 dic):** el androide maniquí poseído gigante, con
+  visor de casco y ranura roja, sobre el atrio destruido (los dos planos redibujados por Edwin). Va en la sala 10,
+  la vitrina principal. Imagen: `docs/img/jefe_centro.png`; detalle en [jefes/estrella.md](jefes/estrella.md)
+  (el archivo conserva el nombre de la primera propuesta, "La Estrella del Escaparate"; falta el nombre final).
 - **Jefe de la zona 2 (idea de Edwin, 17 dic):** Leviatán Vial (o Coloso de Asfalto), el convoy militar, grúas y
   autos fusionados por el pulso alienígena, aferrado al borde de una autopista elevada rota. Cuerpo como fondo
   prerrenderizado por tiles; solo se animan puntos débiles y extremidades. Tres fases: artillería (Barrida y Chispa),
@@ -492,7 +494,7 @@ línea cuando haya enemigos.
 - ~~¿Tienda de moda o de asistentes del hogar?~~ Resuelta: maniquí robótico articulado (ver Premisa).
 - ~~Aspecto del cuerpo~~ Resuelta con los dibujos de Edwin (ver Premisa).
 - ~~Nombre~~ Resuelta: el juego se llama SERA - Manikin. ¿El cuerpo tiene nombre de modelo?
-- ¿Textos del juego en español, en inglés o en ambos?
+- ~~¿Textos del juego en español, en inglés o en ambos?~~ Resuelta: en ambos, se elige en Opciones (Edwin, 17 dic).
 - ~~¿Cartucho estándar o mapeador grande?~~ Resuelta: hasta 16 MB con SSF2 (ver Cartucho y mapeador).
 - ~~¿Aprobado el mapa del mundo?~~ Sí (16 dic), con caminos alternativos y secretos.
 - ~~¿Aprobado el estilo realista?~~ Sí (16 dic, 22:40).

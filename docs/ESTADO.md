@@ -49,7 +49,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Nivel 1, centro comercial | 25 salas, 50 pantallas, arte realista de todas, puertas con cerrojo, 6 enemigos, objetos (Chispa, Barrida, celdas, fragmentos 1 y 2, pedestales, directorio, terminal, salida) y peligros (cable pelado, vapor, ventilador). Partida nueva sin mejoras | [img/nivel1_salas_con_enemigos.png](img/nivel1_salas_con_enemigos.png), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija; en el juego se mueven pero **todavía no están animados** | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
-| Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo. Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
+| Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
 
 ## 3. Qué falta y qué está abierto
 
@@ -69,6 +69,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 
 **Preguntas para Edwin**
 - ¿El cuerpo tiene nombre de modelo? (propuesta vieja: "Lumen M-2").
+- Nombre final del jefe de la zona 1, el androide gigante (en los archivos sigue "La Estrella del Escaparate").
 - Nombre nuevo para la mejora "Adherentes" (el rebote; ya no se adhiere).
 - ¿Qué da el jefe de la zona 5? (propuesta: una Celda y un fragmento de código).
 - Efecto del Salto sierra (propuesta: daña al girar y rompe bloques blandos).
@@ -154,11 +155,6 @@ Más detalle: `tools/editor/LEEME.md`.
 | Imágenes aprobadas | [img/](img/); dibujos de Edwin en `art/edwin/` |
 | ROM más nueva, imágenes y videos | Carpeta del proyecto `/mnt/project-files/manikin/` (`rom.bin`) |
 | Copias de seguridad (bundles) | `/mnt/project-files/manikin-bundles/` |
-
-**Documentos que no están al día** (lo que vale es este documento y el código):
-- [DISENO.md](DISENO.md): la tabla de zonas dice 32 pantallas para el centro comercial (hoy son 50) y 442 en total
-  (el script del mapa, según NOTAS, calcula 371); el jefe de la zona 1 sigue con el nombre viejo "La Estrella del
-  Escaparate"; la pregunta del idioma ya está resuelta (español e inglés).
 
 ## Registro de cambios
 
