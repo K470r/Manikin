@@ -500,11 +500,16 @@ static void n1_soltar(void)
 
 /* dueño de un grupo de sprites iguales de un solo cuadro: reserva la VRAM y sube los tiles en seguida (con la
  * subida automática, SGDK solo los sube cuando el sprite se ve, y los que comparten verían basura) */
+static u16 n1_vram;              /* primer tile libre después de la sala (lo pone cargar_graficos) */
+
 static Sprite *dueno_grupo(const SpriteDefinition *d)
 {
-    Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE), SPR_FLAG_AUTO_VRAM_ALLOC | SPR_FLAG_AUTO_VISIBILITY);
+    const TileSet *ts = d->animations[0]->frames[0]->tileset;
+    if (n1_vram + ts->numTile > TILE_USER_MAX_INDEX) return NULL;
+    Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, n1_vram), SPR_FLAG_AUTO_VISIBILITY);
     if (!s) return NULL;
-    VDP_loadTileSet(d->animations[0]->frames[0]->tileset, s->attribut & TILE_INDEX_MASK, DMA);
+    VDP_loadTileSet(ts, n1_vram, DMA);
+    n1_vram += ts->numTile;
     SPR_setVisibility(s, HIDDEN);
     return s;
 }
@@ -705,6 +710,7 @@ static void cargar_graficos(void)
         sprintf(t, "VRAM SALA %u: %u > %u", m.sala_id, idx + nb, TILE_USER_MAX_INDEX);
         SYS_die(t);
     }
+    n1_vram = idx + nb;
     s16 agua = -1;
     for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
     const u16 *pa = g->fondo ? NULL : g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
@@ -793,8 +799,9 @@ int main(bool hardReset)
     JOY_init();
     VDP_setScreenWidth320();
     /* VRAM de sprites: SERA 72 + chispas 4 + dron 4 + cable 26 + blancos 16 + rastreador 4 + toma 2 + piso eléctrico 16
-       = 144 tiles; los enemigos del nivel 1 piden hasta ~140 más (el estacionamiento): 360 */
-    SPR_initEx(360);
+       = 144 tiles; 240 deja sitio para lluvia y brasas y da a las salas realistas los tiles que necesitan. Los enemigos del nivel 1 van
+       en la VRAM de la sala, después de sus tiles (n1_vram), que en el nivel 1 sobra */
+    SPR_initEx(240);
 
     config_cargar();
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
