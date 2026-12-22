@@ -1,5 +1,8 @@
 # Notas de trabajo
 
+**Regla (22 dic):** toda tarea que cambie el juego actualiza [docs/ESTADO.md](ESTADO.md) (estado del juego, qué falta,
+cómo se hace y el editor) en el mismo commit, con la fecha de arriba y una línea en su registro de cambios.
+
 ## 2026-12-16 — arranque
 - Repo vacío; rama de trabajo `claude/project-thread-spojz8`.
 - Regla: commit pequeño por avance, push inmediato y `git bundle` en `/mnt/project-files/manikin-bundles/`.

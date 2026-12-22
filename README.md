@@ -4,6 +4,7 @@ Juego original de exploración y acción para Sega Genesis / Mega Drive, escrito
 
 Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red que seguía conectado y solo encuentra un maniquí robótico de exhibición. Desde ahí tiene que sobrevivir, explorar y armarse un cuerpo con piezas humanas y alienígenas.
 
+- **Estado al día (qué hay, qué falta, cómo se hace, editor de mundos): [docs/ESTADO.md](docs/ESTADO.md).** Las secciones de abajo son de los primeros días y no están al día.
 - Diseño: [docs/DISENO.md](docs/DISENO.md)
 - Notas de trabajo: [docs/NOTAS.md](docs/NOTAS.md)
 

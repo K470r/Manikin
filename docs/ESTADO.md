@@ -1,0 +1,167 @@
+# SERA - Manikin: estado del juego
+
+**Última actualización: 22 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
+cosa. No repite el detalle: enlaza a los documentos que lo tienen. Toda tarea que cambie el juego lo actualiza en el
+mismo commit (regla anotada en [NOTAS.md](NOTAS.md)).
+
+## 1. Qué es el juego
+
+Juego original de exploración y acción para Sega Genesis / Mega Drive, en C con SGDK. Estilo realista
+precalculado, a nivel de SNES o mejor.
+
+- **Historia en breve.** Tierra-276. Una IA con sentimientos despierta en un búnker cuando un cable se conecta por
+  error; su primer latido llega hasta una nave alienígena que viene a destruir toda inteligencia. Antes de que la
+  destruyan, la IA escapa por el cable y ocupa un maniquí de pruebas en su pedestal de recarga, en un centro
+  comercial. La nave perfora hasta el núcleo del planeta, y SERA (*Sentient Empathic Reasoning Agent*) baja hasta
+  ella armándose con piezas humanas y alienígenas. Hay 12 fragmentos de código: con los 12, final bueno; si falta
+  alguno, final malo que dice cuántos faltaron. Detalle: [LORE.md](LORE.md), [HISTORIA.md](HISTORIA.md).
+- **Zonas (en orden):** 1 centro comercial, 2 ciudad destruida, 3 base militar destruida, 4 selva, 5 cuevas,
+  6 cuevas inundadas, 7 cavernas de magma, 8 núcleo abisal, 9 nave nodriza. Mapa del mundo aprobado
+  ([img/mapa_mundo.png](img/mapa_mundo.png)); qué mejora se gana en cada zona: [DISENO.md](DISENO.md), "Mejoras por zona".
+- **Mecánicas de SERA:** correr, salto (sentada si está quieta, ovillo giratorio si se mueve), rebote en la pared
+  solo girando, doble salto (mejora, solo girando), barrida, esfera, overclock, cabeza dron con cable de datos al
+  techo, Guardia I y II pasivas, mejora de gravedad (núcleo abisal). Descripción completa: [DISENO.md](DISENO.md).
+- **Controles (de fábrica, se cambian en Opciones):**
+
+  | Botón | Qué hace |
+  |---|---|
+  | A | Mantenido: correr. Pulsado: disparar o usar la habilidad elegida (luego también agarrar). Corriendo ~2 s: overclock (solo en el suelo) |
+  | B | Saltar |
+  | C | Elegir habilidad en ciclo (las que SERA ya tiene) |
+  | Abajo corriendo / abajo dos veces | Barrida / Esfera |
+  | Arriba o abajo al disparar | Diagonal |
+  | START | Pausa |
+
+- **Cuerpo de SERA:** carcasa crema, uniones negras, visor y núcleo cian, contorno gris. Caja de 16x56, cuadros de
+  64x72. Sprite en `res/sprite/sera.png`.
+- **Cartucho:** hasta 16 MB con mapeador SSF2. La ROM de hoy mide 1,875 MB.
+
+## 2. Qué está hecho
+
+Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
+
+| Parte | Estado | Dónde ver |
+|---|---|---|
+| Intro | En la ROM con el orden nuevo de 9 escenas: laboratorio, cable al puerto rojo, servidores y haz, agujero negro, llegada de la nave y hordas, túnel del cable, maniquí, descenso al núcleo, nave en el núcleo. START la salta | `src/intro.c` (`escenas()`), [img/intro/](img/intro/) |
+| Título y opciones | Fondo del planeta (arte de Edwin pasado a 16 bits). Una sola dificultad; Opciones: idioma ES/EN y botones, guardado en la SRAM | [img/menu/](img/menu/), NOTAS "Título y opciones" |
+| Prólogo | SERA despierta en el pedestal, ve a los invasores por las cámaras, piensa "Este cuerpo es frágil…" y empieza el juego | [PROLOGO.md](PROLOGO.md) |
+| Pausa | Mapa (B cambia de zona), pantalla de SERA (C), opciones (A), START vuelve | [DISENO.md](DISENO.md), "Menú de pausa" |
+| Nivel 1, centro comercial | 25 salas, 50 pantallas, arte realista de todas, puertas con cerrojo, 6 enemigos, objetos (Chispa, Barrida, celdas, fragmentos 1 y 2, pedestales, directorio, terminal, salida) y peligros (cable pelado, vapor, ventilador). Partida nueva sin mejoras | [img/nivel1_salas_con_enemigos.png](img/nivel1_salas_con_enemigos.png), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md) |
+| Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija; en el juego se mueven pero **todavía no están animados** | [enemigos/nivel1.md](enemigos/nivel1.md) |
+| Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
+| Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo. Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
+
+## 3. Qué falta y qué está abierto
+
+**Trabajo pendiente**
+- **Jefe del centro comercial (sala 10):** a medio empezar. `tools/jefes/jefe_planos.py` exporta sus planos y
+  `tools/jefes/centro_rom.py` está escrito pero sin probar ni conectar. Sin el jefe, las puertas de "luz" siguen
+  cerradas: jugando normal no se llega a la rampa, el estacionamiento ni la salida (solo con el menú de prueba).
+- **Continuar:** el pedestal marca la sala de guardado, pero la partida todavía no se escribe en la SRAM y el título
+  no tiene "Continuar". Plan: 3 ranuras.
+- **Animar a los enemigos** (antes, imagen fija aprobada de los cuadros).
+- **Mejoras sobre el sprite de SERA** (hombreras, arma más grande, cuchillas en el giro, suciedad por nivel): cada una
+  como imagen fija primero.
+- **Devorador de Esporas:** rehacerlo con las imágenes de Edwin (plano A y B), que todavía no llegan.
+- **Fragmentos 3 a 12, zonas 2 a 9, música (XGM2)** y la pasada de color final a los fondos (estilo Contra: Hard
+  Corps / Doom Troopers).
+- La tarea del mundo (niveles) está **en pausa** desde el 22 dic, hasta que Edwin diga.
+
+**Preguntas para Edwin**
+- ¿El cuerpo tiene nombre de modelo? (propuesta vieja: "Lumen M-2").
+- Nombre nuevo para la mejora "Adherentes" (el rebote; ya no se adhiere).
+- ¿Qué da el jefe de la zona 5? (propuesta: una Celda y un fragmento de código).
+- Efecto del Salto sierra (propuesta: daña al girar y rompe bloques blandos).
+
+## 4. Cómo se hace
+
+**Herramientas.** SGDK con el compilador m68k, Genesis Plus GX sin pantalla para las pruebas, Python con numpy y PIL
+para todo el arte (escenas, conversión a 16 colores, tiles), Blender para algunas escenas en 3D. El arte se genera
+con scripts en `tools/`; nada se copia de otros juegos.
+
+**Armar y probar la ROM** (en un PC con el repo):
+
+    sh tools/setup/setup.sh                       # SGDK + emulador en third_party/ (una vez)
+    export GDK=$PWD/third_party/SGDK PATH=$PWD/third_party/bin:$PATH
+    python3 tools/editor/compilar.py --pruebas    # salas del JSON → arte → C → pausa → make → pruebas
+    # o a mano: make  (→ out/rom.bin)  y  bash tests/run_all.sh
+
+`tests/run_all.sh` corre las pruebas del núcleo en el PC (`tests/test_core.c`) y las del emulador (arranque, escenas
+de mecánicas, menú). Después de cambiar el plano de salas hay que rehacer la pausa (`tools/pausa/pausa_res.py`);
+`compilar.py` ya lo hace.
+
+**Cómo está armado el código.** `src/core/` es el núcleo portable (física de SERA, mundo, puertas, objetos y
+enemigos), probado en el PC. `src/main.c` es la capa de la Genesis; `src/intro.c` intro y prólogo; `src/pausa.c`,
+`src/opciones.c`, `src/textos.c` (textos ES/EN). Salas: `data/mundo/zona1.json` → `tools/nivel1/` (mapa.py,
+salas.py, arte.py, adornos.py, exportar.py) → C y recursos. Detalle paso a paso: [NOTAS.md](NOTAS.md), "Cómo se
+definen hoy las salas del nivel 1".
+
+**Reglas de Edwin** (para toda tarea):
+- No perder trabajo: un commit por arreglo, push tras cada commit y `git bundle` en
+  `/mnt/project-files/manikin-bundles/`. Nada solo en una carpeta temporal.
+- Nada de Super Metroid en GitHub. El decomp se puede leer para entender una mecánica, pero todo se escribe desde
+  cero, sin traducir ni copiar tablas o constantes.
+- SERA no se rehace: se mantiene el sprite actual y las mejoras van encima.
+- Todo enemigo y jefe se muestra como imagen fija y Edwin lo aprueba antes de animarlo.
+- Coherencia: sprites y tiles bien armados y fáciles para la Genesis, sin piezas despegadas en ningún cuadro.
+- Jefes en dos planos (A fondo, B jefe, piezas sueltas como sprites), con los dibujos de Edwin como guía.
+- Escenas profesionales, nada que parezca de plastilina. El maniquí de las escenas es igual a SERA.
+
+**Ramas** (repo K470r/Manikin). Cada una contiene a la anterior:
+`claude/project-thread-spojz8` (base, 17 dic) → `-z2vldb` (intro y prólogo) → `-3vbolm` (menú, controles, pausa,
+nivel 1; en pausa) → `-r1wp17` (editor de mundos, la más completa) → `-kgo7rw` (este documento). La rama
+`-twatz7` es la historia vieja del 16 dic, aparte; su contenido ya está en las demás.
+
+## 5. El editor de mundos, paso a paso
+
+1. **Abrir.** En claude.ai, la página "Editor de mundos" (no hay que instalar nada). Con el repo en un PC también se
+   puede: `python3 tools/editor/servidor.py` y abrir http://127.0.0.1:8765/.
+2. **Elegir la sala.** En el mapa de abajo, clic en una sala. Arrastrarla la mueve en el mapa. "Nueva sala" crea una.
+   A la derecha, "La sala": nombre, tamaño en pantallas (hasta 8x8), aspecto (de qué sala toma el arte) y oscura.
+3. **Pintar.** Elegir un bloque a la izquierda (concreto, losa, plataforma, escombro, mostrador, escalera, auto,
+   butacas, lámina de ducto) y usar Pincel (B) o Rectángulo (R); clic derecho o Borrar (E) vacía. Todo bloque es
+   sólido. Arriba se prenden y apagan las capas: arte, colisión, rejilla, cosas.
+4. **Puertas.** Herramienta Puerta (P): clic cerca del borde de la sala donde haya otra sala pegada en el mapa; el
+   hueco se abre en las dos. Con Mover (M) se elige la puerta y a la derecha se cambia el cerrojo (libre, una vía,
+   Chispa, Barrida, luz, jefe, terminal, desacople, Guardia, cable, esfera, doble salto, overclock).
+5. **Enemigos, objetos y peligros.** Elegir uno a la izquierda y hacer clic en la sala; los que caminan se apoyan
+   solos en el piso. Mover (M) los arrastra, Supr borra lo elegido. Inicio (I) marca dónde aparece SERA.
+6. **Revisar.** A la derecha, "Límites de la Genesis" (tiles del plano A, máximo 880 o 700 con fondo; sprites por
+   línea, máximo 20; enemigos por sala, máximo 8) y "Revisión" (puertas sin sala al lado, cosas dentro de bloques,
+   fragmentos repetidos, cuántos de los 12 hay). Ctrl+Z deshace.
+7. **Guardar.** Botón Guardar (Ctrl+S): queda en la página.
+8. **Compilar.** En claude.ai, Trazar arte y Compilar ROM no compilan solos: escribirle a Claude en el chat de Manikin
+   algo como "compila lo del editor". Claude pasa las salas al repo, traza el arte de las que cambiaron (~50 s por
+   sala), arma la ROM, corre las pruebas y la deja en la página.
+9. **Probar.** "Probar en el emulador" baja la ROM para abrirla en un emulador.
+10. **Copia propia.** "Bajar mis salas" baja todo a un archivo `manikin-salas-zona1-AAAA-MM-DD-HHMM.json`;
+    "Cargar salas" lo vuelve a abrir (pregunta antes, se puede deshacer y no se guarda hasta pulsar Guardar).
+
+Ojo: la bodega (sala 1) y el atrio (sala 6) tienen arte propio y no se les cambia el tamaño. Las pruebas recorren
+bodega → ventas → atrio → escalera → ferretería: si se mueven esas salas o sus cosas, hay que ajustar las pruebas.
+Más detalle: `tools/editor/LEEME.md`.
+
+## 6. Dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Diseño, mecánicas, mejoras, jefes, plan técnico | [DISENO.md](DISENO.md), [DISENO_SALAS.md](DISENO_SALAS.md), [jefes/](jefes/) |
+| Historia y lore | [HISTORIA.md](HISTORIA.md), [LORE.md](LORE.md) |
+| Intro y prólogo | [INTRO.md](INTRO.md), [PROLOGO.md](PROLOGO.md), `src/intro.c`, `tools/intro/` |
+| Nivel 1 | [zonas/centro_comercial.md](zonas/centro_comercial.md), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md), `data/mundo/zona1.json`, `tools/nivel1/` |
+| Diario técnico de cada cambio | [NOTAS.md](NOTAS.md) |
+| Editor de mundos | `tools/editor/` (`LEEME.md`) |
+| Imágenes aprobadas | [img/](img/); dibujos de Edwin en `art/edwin/` |
+| ROM más nueva, imágenes y videos | Carpeta del proyecto `/mnt/project-files/manikin/` (`rom.bin`) |
+| Copias de seguridad (bundles) | `/mnt/project-files/manikin-bundles/` |
+
+**Documentos que no están al día** (lo que vale es este documento y el código):
+- `README.md`: tiene los controles viejos (C saltar, B disparar) y dice que no hay niveles.
+- [INTRO.md](INTRO.md): guion viejo de 6 escenas; la ROM tiene el orden nuevo de 9 (sección 2).
+- [DISENO.md](DISENO.md): la tabla de zonas dice 32 pantallas para el centro comercial (hoy son 50) y 442 en total
+  (el script del mapa, según NOTAS, calcula 371); el jefe de la zona 1 sigue con el nombre viejo "La Estrella del
+  Escaparate"; la pregunta del idioma ya está resuelta (español e inglés).
+
+## Registro de cambios
+
+- 22 dic 2026: primera versión (juego, avance, cómo se hace, editor de mundos, dónde está cada cosa).
