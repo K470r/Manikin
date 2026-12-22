@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de mundos</title>
+<meta name="claude:search" content="Editor de mundos para un juego de plataformas de 16 bits: se pintan bloques de colisión sobre el arte de cada sala, se colocan puertas con cerrojo, enemigos, objetos y el punto de inicio, y se enlazan las salas en el mapa de la zona. Se parece a un editor de niveles tipo Tiled o al editor de un metroidvania, con panel de herramientas, vista de sala, mapa y panel de propiedades.">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header id="barra">
+  <b class="logo">Editor de mundos</b><span class="sub">SERA - Manikin</span>
+  <select id="zona" aria-label="Zona"></select>
+  <button id="b-deshacer" title="Ctrl+Z">Deshacer</button><button id="b-rehacer" title="Ctrl+Y">Rehacer</button>
+  <span id="estado" aria-live="polite"></span>
+  <span class="esp"></span>
+  <button id="b-guardar" title="Ctrl+S">Guardar</button>
+  <button id="b-trazar">Trazar arte</button>
+  <button id="b-compilar">Compilar ROM</button>
+  <button id="b-probar" class="prim">Probar en el emulador</button>
+</header>
+<main id="cuerpo">
+  <aside id="izq">
+    <h3>Herramientas</h3>
+    <div id="herr" class="rejilla3"></div>
+    <h3>Bloques de la zona</h3>
+    <div id="bloques" class="rejilla2"></div>
+    <h3>Enemigos aprobados</h3>
+    <div id="enemigos" class="rejilla3"></div>
+    <h3>Objetos y peligros</h3>
+    <div id="objetos" class="rejilla3"></div>
+    <p class="nota">Teclas: B pincel, R rectángulo, E borrar, M mover, P puerta, I inicio, Supr borra lo elegido, rueda = zoom, espacio o botón del medio + arrastrar = moverse.</p>
+  </aside>
+  <section id="centro">
+    <div id="cab-sala">
+      <h2 id="titulo-sala"></h2><span id="info-sala" class="sub"></span>
+      <span class="esp"></span>
+      <div id="capas"></div>
+    </div>
+    <div id="marco-sala"><canvas id="lienzo"></canvas></div>
+    <div id="ayuda" class="sub"></div>
+    <div id="cab-mapa">
+      <h3 id="titulo-mapa"></h3>
+      <span class="sub">clic elige la sala · arrastra para moverla en el mapa · las puertas se ponen con la herramienta Puerta en la sala</span>
+      <span class="esp"></span>
+      <button id="b-nueva">Nueva sala</button>
+    </div>
+    <div id="marco-mapa"><canvas id="mapa"></canvas><div id="leyenda"></div></div>
+  </section>
+  <aside id="der">
+    <h3>Lo seleccionado</h3>
+    <div id="sel" class="caja"></div>
+    <h3>La sala</h3>
+    <div id="props-sala" class="caja"></div>
+    <h3>Límites de la Genesis</h3>
+    <div id="limites"></div>
+    <h3>Revisión</h3>
+    <ul id="revision"></ul>
+  </aside>
+</main>
+<div id="dialogo" hidden><div class="ventana"><div id="dlg-txt"></div><div class="fila-b"><button id="dlg-ok" class="prim">Entendido</button></div></div></div>
+<script src="editor.js"></script>
+</body>
+</html>
