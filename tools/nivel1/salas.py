@@ -115,6 +115,7 @@ def s2():
     s.cosa("fragmento", 40, 144, 1)
     s.cosa("ventilador", 280, 152)
     s.cosa("roedor", 100, 152); s.cosa("roedor", 270, 152); s.cosa("roedor", 560, 152)
+    s.inicio = (420, 152)                       # en el túnel (el centro cae dentro de la lámina)
     return s
 
 
@@ -154,6 +155,7 @@ def s5():
     s.cosa("chispa", 48, 176)
     s.cosa("cable_pelado", 216, 200, 248)
     s.cosa("rastreador", 160, 120, 1)           # entra al tomar la Chispa (extra 1 = alarma)
+    s.inicio = (272, 200)                       # el inicio por defecto (el centro) cae justo en el hueco del piso
     return s
 
 

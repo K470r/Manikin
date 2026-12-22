@@ -77,10 +77,10 @@ extern const Cosa n1_montacargas_cosas[];
 
 #define N1_SALAS_TABLA \
     [SALA_N1_BODEGA] = { n1_bodega_col, 100, 28, 0, -1, 0, 0, 84, 200, 0, { { 0 } }, n1_bodega_puertas, 2, n1_bodega_cosas, 1, 0, 3, 2, 1, 0 }, \
-    [SALA_N1_DUCTO] = { n1_ducto_col, 80, 28, 0, -1, 0, 0, 320, 200, 0, { { 0 } }, n1_ducto_puertas, 2, n1_ducto_cosas, 5, 0, 2, 2, 1, 0 }, \
+    [SALA_N1_DUCTO] = { n1_ducto_col, 80, 28, 0, -1, 0, 0, 420, 152, 0, { { 0 } }, n1_ducto_puertas, 2, n1_ducto_cosas, 5, 0, 2, 2, 1, 0 }, \
     [SALA_N1_VENTAS] = { n1_ventas_col, 80, 28, 0, -1, 0, 0, 320, 200, 0, { { 0 } }, n1_ventas_puertas, 5, n1_ventas_cosas, 1, 2, 3, 2, 1, 0 }, \
     [SALA_N1_TRASERA] = { n1_trasera_col, 40, 28, 0, -1, 0, 0, 160, 200, 0, { { 0 } }, n1_trasera_puertas, 2, n1_trasera_cosas, 3, 2, 2, 1, 1, 0 }, \
-    [SALA_N1_ELECTRONICA] = { n1_electronica_col, 40, 28, 0, -1, 0, 0, 160, 200, 0, { { 0 } }, n1_electronica_puertas, 2, n1_electronica_cosas, 3, 3, 2, 1, 1, 0 }, \
+    [SALA_N1_ELECTRONICA] = { n1_electronica_col, 40, 28, 0, -1, 0, 0, 272, 200, 0, { { 0 } }, n1_electronica_puertas, 2, n1_electronica_cosas, 3, 3, 2, 1, 1, 0 }, \
     [SALA_N1_ATRIO] = { n1_atrio_col, 48, 84, 0, -1, 0, 0, 40, 592, 0, { { 0 } }, n1_atrio_puertas, 8, n1_atrio_cosas, 4, 4, 1, 1, 3, 0 }, \
     [SALA_N1_JOYERIA] = { n1_joyeria_col, 120, 28, 0, -1, 0, 0, 480, 200, 0, { { 0 } }, n1_joyeria_puertas, 1, n1_joyeria_cosas, 5, 4, 0, 3, 1, 0 }, \
     [SALA_N1_JUGUETES] = { n1_juguetes_col, 80, 28, 0, -1, 0, 0, 320, 200, 0, { { 0 } }, n1_juguetes_puertas, 2, n1_juguetes_cosas, 2, 2, 1, 2, 1, 0 }, \

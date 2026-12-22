@@ -514,6 +514,18 @@ static Sprite *dueno_grupo(const SpriteDefinition *d)
     return s;
 }
 
+/* sprite de varios cuadros con su lugar fijo en la VRAM de la sala; SGDK sube cada cuadro al cambiar */
+static Sprite *propio(const SpriteDefinition *d)
+{
+    if (n1_vram + d->maxNumTile > TILE_USER_MAX_INDEX) return NULL;
+    Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, n1_vram),
+                                SPR_FLAG_AUTO_VISIBILITY | SPR_FLAG_AUTO_TILE_UPLOAD);
+    if (!s) return NULL;
+    n1_vram += d->maxNumTile;
+    SPR_setVisibility(s, HIDDEN);
+    return s;
+}
+
 /* sprite que comparte la VRAM de otro igual (los enemigos son de un solo cuadro) */
 static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
 {
@@ -540,7 +552,7 @@ static void n1_sprites(void)
             for (u8 k = 0; k < i; k++) if (def_obj[k] == d && spr_obj[k]) { dueno = spr_obj[k]; break; }
         if (dueno) spr_obj[i] = compartido(d, dueno);
         else if (m.obj[i].tipo <= COSA_SOLDADO) spr_obj[i] = dueno_grupo(d);
-        else spr_obj[i] = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+        else spr_obj[i] = propio(d);
         def_obj[i] = spr_obj[i] ? d : NULL;
         if (spr_obj[i]) SPR_setVisibility(spr_obj[i], HIDDEN);
     }

@@ -556,3 +556,20 @@ habilidades. El plano del centro comercial pasa de 42 a 50 pantallas (tools/nive
 
 Ojo: tras cambiar el mapa hay que correr tools/pausa/pausa_res.py (mapa de la pausa) y tools/nivel1/exportar.py.
 Arreglo: adornos.py no importaba PIL.Image (fallaba _mascara_texto).
+
+## Nivel 1: enemigos, objetos y peligros en las salas (22 dic)
+
+- Lógica en src/core/objetos.c (portable, con pruebas en tests/test_core.c): los 6 enemigos aprobados como imagen
+  fija, todavía sin animar (solo se dan vuelta, flotan o dan el paso de un píxel), cada uno con su comportamiento;
+  el maniquí es torpe como pidió Edwin. Objetos: Chispa, Barrida, celdas (+25 de energía), fragmentos, pedestal
+  (recarga y marca la sala de guardado; la SRAM de la partida todavía no se escribe: falta "Continuar" en el
+  título), directorio (el mapa), terminal (abre la persiana) y salida (pantalla de fin del nivel). Peligros: cable
+  pelado y vapor. Los enemigos que caen sueltan a veces un orbe de energía.
+- Sprites: tools/enemigos/sprites_juego.py pasa las imágenes aprobadas a PAL3 del nivel 1 sin redibujarlas
+  (comparación en docs/img/enemigos_en_juego.png); tools/objetos/sprites_objetos.py hace los objetos.
+- VRAM: los sprites del nivel 1 van en la VRAM de la sala, después de sus tiles (en el nivel 1 sobra); los enemigos
+  iguales comparten tiles. El área de sprites sigue en 240 porque las vitrinas realistas piden hasta 1134 tiles.
+- Los tiles de las salas del nivel 1 van comprimidos (FAST): sin eso la ROM pasaba de 2 MB.
+- Partida nueva sin mejoras; al ir a una sala de prueba con el menú, vuelven las mejoras de prueba.
+- Arreglo: el menú de prueba desbordaba un búfer de 12 bytes con nombres de sala largos (la ROM se colgaba).
+- Pendiente: animar a los enemigos (con imágenes antes), el jefe de la sala 10, "Continuar" con la partida guardada.
