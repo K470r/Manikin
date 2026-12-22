@@ -42,7 +42,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 
 | Parte | Estado | Dónde ver |
 |---|---|---|
-| Intro | En la ROM con el orden nuevo de 9 escenas: laboratorio, cable al puerto rojo, servidores y haz, agujero negro, llegada de la nave y hordas, túnel del cable, maniquí, descenso al núcleo, nave en el núcleo. START la salta | `src/intro.c` (`escenas()`), [img/intro/](img/intro/) |
+| Intro | En la ROM con el orden nuevo de 9 escenas: laboratorio, cable al puerto rojo, servidores y haz, agujero negro, llegada de la nave y hordas, túnel del cable, maniquí, descenso al núcleo, nave en el núcleo. START la salta | [INTRO.md](INTRO.md), `src/intro.c` (`escenas()`) |
 | Título y opciones | Fondo del planeta (arte de Edwin pasado a 16 bits). Una sola dificultad; Opciones: idioma ES/EN y botones, guardado en la SRAM | [img/menu/](img/menu/), NOTAS "Título y opciones" |
 | Prólogo | SERA despierta en el pedestal, ve a los invasores por las cámaras, piensa "Este cuerpo es frágil…" y empieza el juego | [PROLOGO.md](PROLOGO.md) |
 | Pausa | Mapa (B cambia de zona), pantalla de SERA (C), opciones (A), START vuelve | [DISENO.md](DISENO.md), "Menú de pausa" |
@@ -156,7 +156,6 @@ Más detalle: `tools/editor/LEEME.md`.
 | Copias de seguridad (bundles) | `/mnt/project-files/manikin-bundles/` |
 
 **Documentos que no están al día** (lo que vale es este documento y el código):
-- [INTRO.md](INTRO.md): guion viejo de 6 escenas; la ROM tiene el orden nuevo de 9 (sección 2).
 - [DISENO.md](DISENO.md): la tabla de zonas dice 32 pantallas para el centro comercial (hoy son 50) y 442 en total
   (el script del mapa, según NOTAS, calcula 371); el jefe de la zona 1 sigue con el nombre viejo "La Estrella del
   Escaparate"; la pregunta del idioma ya está resuelta (español e inglés).
