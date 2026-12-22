@@ -31,6 +31,7 @@ const E = {
   capas: {arte: true, col: true, rej: true, cosas: true}, vista: {z: 2, ox: 10, oy: 10}, vistas: {},
   undo: [], redo: [], sucio: false, modo: "suelto", db: null, imgs: {}, avisos: [],
 };
+window.__editor = E;            // para la prueba sin navegador (tools/editor/prueba_editor.js)
 
 /* ------------------------------------------------------------------ datos */
 const sala = n => E.mundo.salas.find(s => s.n === n);
@@ -703,7 +704,7 @@ $("b-probar").onclick = async () => {
 
 /* ------------------------------------------------------------------ teclado */
 addEventListener("keydown", e => {
-  if (e.target.matches("input,select,textarea")) return;
+  if (e.target && e.target.matches && e.target.matches("input,select,textarea")) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? rehacer() : deshacer(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); rehacer(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardarConAviso(); return; }
