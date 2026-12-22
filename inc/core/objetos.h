@@ -1,0 +1,43 @@
+/* Nivel 1: los enemigos, los objetos que se toman y los peligros de cada sala (salen de Sala.cosas, ver
+ * tools/nivel1/salas.py). Código portable: compila en el PC y en la Genesis.
+ *
+ * Enemigos (imágenes fijas aprobadas por Edwin el 17 dic; docs/enemigos/nivel1.md):
+ *   rastreador  vuela y patrulla; si ve a SERA la persigue despacio por el aire.
+ *   terrestre   camina por el piso y se da vuelta en paredes y bordes; si ve a SERA se queda quieto, da la alarma
+ *               y va hacia ella.
+ *   roedor      corre rápido por el piso; se muere de un disparo.
+ *   maniquí     poseído, torpe (pedido de Edwin): camina recto hasta chocar y tarda en darse vuelta, ve a SERA
+ *               con retraso, a veces se tropieza y se queda quieto, no salta y se cae por los bordes. Aguanta mucho.
+ *   vaina       pegada a la pared; escupe esporas hacia SERA cuando la tiene cerca.
+ *   soldado     camina; si ve a SERA se planta y dispara ráfagas de tres tiros.
+ * Objetos: Chispa y Barrida (mejoras), celdas (más energía), fragmentos de código, pedestal (recarga y guarda),
+ * directorio (el mapa), terminal (abre la persiana del estacionamiento) y la salida (fin del nivel).
+ * Peligros: cable pelado en el piso y chorros de vapor. */
+#pragma once
+#include "core/jugador.h"
+
+#define OBJ_MAX  14
+#define TIRO_MAX 8
+#define OBJ_ORBE 100            /* energía que suelta un enemigo al caer (no viene de Sala.cosas) */
+
+typedef struct {
+    uint8_t tipo;               /* COSA_* o OBJ_ORBE */
+    uint8_t activo;
+    int8_t dir;                 /* 1 derecha, -1 izquierda */
+    uint8_t vida, golpe, estado;
+    uint16_t t;                 /* cuadros en el estado actual */
+    int32_t x, y;               /* 1/256 px; y = pies (los voladores: centro) */
+    int16_t vy;
+    int16_t x0, x1;             /* patrulla (voladores) o tramo (cable pelado) en px */
+    int16_t y0;                 /* altura de patrulla (voladores) */
+    int16_t extra;
+} Obj;
+
+typedef struct { int32_t x, y; int16_t vx, vy; uint8_t vida, dano; } Tiro;
+
+/* lo que pasó en el cuadro (para el HUD y main) */
+enum { OAV_NADA = 0, OAV_CHISPA, OAV_BARRIDA, OAV_CELDA, OAV_FRAGMENTO, OAV_MAPA, OAV_GUARDADO, OAV_TERMINAL,
+       OAV_SALIDA };
+
+/* tamaño de cada enemigo: media anchura y alto de la caja (px) */
+int objeto_caja(uint8_t tipo, int16_t *media_w, int16_t *alto);

@@ -131,7 +131,7 @@ def s3():
     s.cols_puerta[1] = (18, 25)
     s.cols_puerta[2] = (56, 63)
     s.cols_puerta[4] = (28, 31)                 # boca de tubería
-    s.cosa("cable_pelado", 228, 200, 260)
+    s.cosa("cable_pelado", 384, 200, 424)
     return s
 
 

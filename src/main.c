@@ -16,6 +16,7 @@
 #include "opciones.h"
 #include "core/partida.h"
 #include "nivel1_gen.h"
+#include "pal_n1.h"
 
 #define PANTALLA_W 320
 #define PANTALLA_H 224
@@ -116,7 +117,7 @@ static void hud(void)
         hud_energia = j->energia;
         sprintf(t, "%02u", j->energia);
         VDP_drawText(t, 6, 0);
-        barra(9, 0, HUD_ENERGIA, (s16)j->energia * 64 / ENERGIA_MAX);
+        barra(9, 0, HUD_ENERGIA, (s16)j->energia * 64 / (partida.energia_max ? partida.energia_max : ENERGIA_MAX));
     }
     /* barra del cuerpo solo: solo mientras la cabeza está fuera */
     s16 bpx = j->barra_max && j->barra ? (s16)((s32)j->barra * 64 / j->barra_max) : -1;
@@ -137,6 +138,23 @@ static void hud(void)
     if (j->aviso) { aviso = j->aviso; aviso_t = 90; m.j.aviso = AVISO_NADA; }
     else if (aviso_t && !--aviso_t) aviso = AVISO_NADA;
     const char *e = jugador_nombre_estado(j);
+    /* lo que SERA tomó o hizo en el nivel 1 (fragmento, celda, pedestal...): ocupa la línea mientras dura */
+    static u8 hud_obj = 0;
+    u8 ob = m.aviso_t ? m.aviso_obj : 0;
+    if (ob != hud_obj) {
+        hud_obj = ob;
+        hud_estado = NULL;                  /* al terminar, se vuelve a escribir la línea normal */
+        if (ob) {
+            static const Texto ta[] = { TX_N, TX_OB_CHISPA, TX_OB_BARRIDA, TX_OB_CELDA, TX_OB_FRAGMENTO, TX_OB_MAPA,
+                                        TX_OB_GUARDADO, TX_OB_TERMINAL, TX_OB_SALIDA };
+            char f[40];
+            VDP_drawText(linea, 0, 1);
+            if (ob == OAV_FRAGMENTO) sprintf(f, "%s %u/12", tx(TX_OB_FRAGMENTO), m.aviso_n);
+            else strcpy(f, tx(ta[ob]));
+            texto(WINDOW, f, (40 - texto_largo(f)) / 2, 1, PAL3, FALSE);
+        }
+    }
+    if (ob) return;
     if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso || j->habilidad != hud_hab) {
         static const Texto dirs[] = { TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO };
         static const Texto avisos[] = { TX_N, TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS };
@@ -206,7 +224,7 @@ static void menu_valor(u16 i, char *t)
     case MI_VDASH: px_texto(t, aj.vdash); break;
     case MI_AUTONOMIA: { u16 d = aj.autonomia * 10 / 60; sprintf(t, "%u.%u", d / 10, d % 10); } break;
     case MI_DEFECTO: t[0] = 0; break;
-    case MI_INICIO: strcpy(t, lugares[m.sala_id][lugar].nombre); break;
+    case MI_INICIO: strcpy(t, sala_es_n1(m.sala_id) || !lugares[m.sala_id][lugar].nombre ? "INICIO" : lugares[m.sala_id][lugar].nombre); break;
     case MI_SALA: strcpy(t, nombre_sala(m.sala_id)); break;
     case MI_MAPA: { static const char *const mm[4] = { "VISTAS", "DIRECT", "MEDIO", "TODO" }; strcpy(t, mm[mapa_modo]); } break;
     case MI_FRAG: { u16 n = 0; for (u16 k = 0; k < 12; k++) n += (partida.fragmentos >> k) & 1; sprintf(t, "%u/12", n); } break;
@@ -258,15 +276,56 @@ static void menu_cambiar(u16 i, s16 d)
 #define MENU_Y 2
 static void menu_fila(u16 i, u16 sel)
 {
-    char v[12], fila[38];
+    char v[32], fila[48];
     menu_valor(i, v);
+    v[11] = 0;                              /* que quepa en la fila (nombres de sala largos) */
     sprintf(fila, "%c %-23s %-6s", i == sel ? '>' : ' ', menu_nombres[i], v);
     VDP_drawText(fila, MENU_X, MENU_Y + i);
 }
 
 static void ocultar_sprites(void);
+static void n1_ocultar(void);
+static void n1_sprites(void);
 
 static void cargar_graficos(void);
+
+/* SERA llegó a la salida del estacionamiento: fin del nivel 1 (por ahora, del juego) */
+static void fin_nivel(void)
+{
+    PAL_fadeOutAll(30, FALSE);
+    fondo_parar();
+    ocultar_sprites();
+    SPR_update();
+    SYS_doVBlankProcess();
+    if (mapa) { MAP_release(mapa); mapa = NULL; }
+    VDP_setWindowVPos(FALSE, 0);
+    VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
+    VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
+    VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0);
+    PAL_setPalette(PAL3, pal_objetos, CPU);
+    u16 n = 0;
+    for (u16 k = 0; k < 12; k++) n += (partida.fragmentos >> k) & 1;
+    char t[40];
+    const char *a = tx(TX_FIN_NIVEL1);
+    texto(BG_A, a, (40 - texto_largo(a)) / 2, 10, PAL3, TRUE);
+    sprintf(t, "%s: %u/12", tx(TX_FIN_FRAGMENTOS), n);
+    texto(BG_A, t, (40 - texto_largo(t)) / 2, 13, PAL3, TRUE);
+    a = tx(TX_FIN_SIGUE);
+    texto(BG_A, a, (40 - texto_largo(a)) / 2, 16, PAL3, TRUE);
+    u16 pal[64];
+    PAL_getColors(0, pal, 64);
+    memcpy(pal + 48, pal_objetos, 32);
+    PAL_fadeInAll(pal, 30, FALSE);
+    u16 prev = 0xFFFF;
+    for (u16 f = 0; ; f++) {
+        u16 p = JOY_readJoypad(JOY_1);
+        if (f > 60 && (p & ~prev) & BUTTON_START) break;
+        prev = p;
+        SYS_doVBlankProcess();
+    }
+    PAL_fadeOutAll(30, FALSE);
+    SYS_reset();
+}
 
 static void menu(void)
 {
@@ -394,6 +453,7 @@ static void ocultar_sprites(void)
     for (int i = 0; i < BLANCOS; i++) SPR_setVisibility(spr_bl[i], HIDDEN);
     for (int i = 0; i < ELEC_N; i++) SPR_setVisibility(spr_el[i], HIDDEN);
     particulas_ocultar();
+    n1_ocultar();
 }
 
 static void poner(Sprite *s, s32 x, s32 y) { SPR_setPosition(s, x - cam_x, y - cam_y0()); }
@@ -404,6 +464,135 @@ static void objeto(Sprite *s, bool si, s32 x, s32 y)
     if (y - cam_y0() < HUD_FILAS * 8) si = FALSE;
     ver(s, si);
     if (si) poner(s, x, y);
+}
+
+
+/* --- nivel 1: enemigos, objetos, tiros y peligros (core/objetos.h) -------------------------------------------- */
+#define ORBES_MAX 3
+static Sprite *spr_obj[OBJ_MAX], *spr_tir[TIRO_MAX], *spr_orb[ORBES_MAX];
+static const SpriteDefinition *def_obj[OBJ_MAX];
+
+static const SpriteDefinition *def_de(u8 tipo)
+{
+    switch (tipo) {
+    case COSA_RASTREADOR: return &spr_en_rastreador;
+    case COSA_TERRESTRE:  return &spr_en_terrestre;
+    case COSA_ROEDOR:     return &spr_en_roedor;
+    case COSA_MANIQUI:    return &spr_en_maniqui;
+    case COSA_VAINA:      return &spr_en_vaina;
+    case COSA_SOLDADO:    return &spr_en_soldado;
+    case COSA_CHISPA:     return &spr_ob_chispa;
+    case COSA_BARRIDA:    return &spr_ob_barrida;
+    case COSA_CELDA:      return &spr_ob_celda;
+    case COSA_FRAGMENTO:  return &spr_ob_fragmento;
+    case COSA_VAPOR:      return &spr_ob_vapor;
+    case COSA_CABLE_PELADO: return &spr_ob_chispazo;
+    default:              return NULL;          /* pedestal, directorio, terminal y salida son del escenario */
+    }
+}
+
+static void n1_soltar(void)
+{
+    for (int i = 0; i < OBJ_MAX; i++) if (spr_obj[i]) { SPR_releaseSprite(spr_obj[i]); spr_obj[i] = NULL; def_obj[i] = NULL; }
+    for (int i = 0; i < TIRO_MAX; i++) if (spr_tir[i]) { SPR_releaseSprite(spr_tir[i]); spr_tir[i] = NULL; }
+    for (int i = 0; i < ORBES_MAX; i++) if (spr_orb[i]) { SPR_releaseSprite(spr_orb[i]); spr_orb[i] = NULL; }
+}
+
+/* sprite que comparte la VRAM de otro igual (los enemigos son de un solo cuadro) */
+static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
+{
+    Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, dueno->attribut & TILE_INDEX_MASK),
+                                SPR_FLAG_AUTO_VISIBILITY);
+    if (s) SPR_setVisibility(s, HIDDEN);
+    return s;
+}
+
+/* al entrar a una sala del nivel 1: un sprite por cosa que se ve; los enemigos iguales comparten los tiles */
+static void n1_sprites(void)
+{
+    n1_soltar();
+    PAL_setPalette(PAL3, sala_es_n1(m.sala_id) ? pal_n1_obj : pal_objetos, DMA);
+    if (!sala_es_n1(m.sala_id)) return;
+    bool vaina = FALSE, soldado = FALSE;
+    for (u8 i = 0; i < m.n_obj; i++) {
+        const SpriteDefinition *d = def_de(m.obj[i].tipo);
+        if (m.obj[i].tipo == COSA_VAINA) vaina = TRUE;
+        if (m.obj[i].tipo == COSA_SOLDADO) soldado = TRUE;
+        if (!d) continue;
+        Sprite *dueno = NULL;
+        if (m.obj[i].tipo <= COSA_SOLDADO)
+            for (u8 k = 0; k < i; k++) if (def_obj[k] == d && spr_obj[k]) { dueno = spr_obj[k]; break; }
+        spr_obj[i] = dueno ? compartido(d, dueno) : SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+        def_obj[i] = spr_obj[i] ? d : NULL;
+        if (spr_obj[i]) SPR_setVisibility(spr_obj[i], HIDDEN);
+    }
+    if (vaina || soldado) {
+        const SpriteDefinition *d = soldado ? &spr_ob_tiro : &spr_ob_espora;
+        spr_tir[0] = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+        if (spr_tir[0]) { SPR_setVisibility(spr_tir[0], HIDDEN); for (int i = 1; i < TIRO_MAX; i++) spr_tir[i] = compartido(d, spr_tir[0]); }
+    }
+    spr_orb[0] = SPR_addSprite(&spr_ob_orbe, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+    if (spr_orb[0]) { SPR_setVisibility(spr_orb[0], HIDDEN); for (int i = 1; i < ORBES_MAX; i++) spr_orb[i] = compartido(&spr_ob_orbe, spr_orb[0]); }
+}
+
+static void n1_ocultar(void)
+{
+    for (int i = 0; i < OBJ_MAX; i++) if (spr_obj[i]) SPR_setVisibility(spr_obj[i], HIDDEN);
+    for (int i = 0; i < TIRO_MAX; i++) if (spr_tir[i]) SPR_setVisibility(spr_tir[i], HIDDEN);
+    for (int i = 0; i < ORBES_MAX; i++) if (spr_orb[i]) SPR_setVisibility(spr_orb[i], HIDDEN);
+}
+
+static void n1_dibujar(void)
+{
+    u8 orbes = 0;
+    for (u8 i = 0; i < OBJ_MAX; i++) {
+        const Obj *o = &m.obj[i];
+        bool activo = i < m.n_obj && o->activo;
+        if (activo && o->tipo == OBJ_ORBE) {
+            if (orbes < ORBES_MAX && spr_orb[orbes]) {
+                Sprite *s = spr_orb[orbes++];
+                objeto(s, !(o->t > 300 && (o->t & 4)), a_px(o->x) - 4, a_px(o->y) - 4);
+            }
+            continue;
+        }
+        Sprite *s = spr_obj[i];
+        if (!s) continue;
+        if (!activo || def_obj[i] != def_de(o->tipo)) { SPR_setVisibility(s, HIDDEN); continue; }
+        s16 w = def_obj[i]->w, h = def_obj[i]->h;
+        s32 x = a_px(o->x), y = a_px(o->y);
+        bool si = TRUE;
+        switch (o->tipo) {
+        case COSA_RASTREADOR: y += ((m.t >> 4) & 1) - h / 2; break;          /* flota */
+        case COSA_VAINA: y -= h / 2; break;
+        case COSA_VAPOR: si = o->estado; y -= h; SPR_setFrame(s, (m.t >> 2) & 1); break;
+        case COSA_CABLE_PELADO:                                             /* chispazos sueltos a lo largo del cable */
+            x = o->x0 + ((m.t * 37) % (o->x1 - o->x0 > 0 ? o->x1 - o->x0 : 1)); y -= h;
+            si = (m.t & 15) < 5; SPR_setFrame(s, (m.t >> 4) & 1); break;
+        case COSA_FRAGMENTO: case COSA_CHISPA:
+            y -= h + 4 + ((m.t >> 4) & 1); SPR_setFrame(s, (m.t >> 3) & 1); break;
+        case COSA_CELDA: case COSA_BARRIDA: y -= h + 2 + ((m.t >> 4) & 1); break;
+        default:                                                            /* los que caminan: pies en y */
+            y -= h;
+            if (o->estado == 0 && ((m.t >> 3) & 1)) y--;                   /* el paso */
+            break;
+        }
+        if (o->tipo <= COSA_SOLDADO) {
+            SPR_setHFlip(s, o->dir < 0);
+            if (o->golpe & 2) si = FALSE;                                   /* golpe: parpadea */
+            if (o->estado == 6 && (m.t & 2)) si = FALSE;                    /* cae (OE_MUERE) */
+        }
+        /* solo se oculta si queda entero bajo el HUD */
+        if (si && y + h - cam_y0() < HUD_FILAS * 8 + 8) si = FALSE;
+        ver(s, si);
+        if (si) poner(s, x - w / 2, y);
+    }
+    for (int i = 0; i < TIRO_MAX; i++) {
+        if (!spr_tir[i]) continue;
+        const Tiro *t = &m.tiro[i];
+        objeto(spr_tir[i], t->vida, a_px(t->x) - 4, a_px(t->y) - 4);
+        if (t->vida) SPR_setHFlip(spr_tir[i], t->vx < 0);
+    }
+    for (int i = orbes; i < ORBES_MAX; i++) if (spr_orb[i]) SPR_setVisibility(spr_orb[i], HIDDEN);
 }
 
 static void dibujar(void)
@@ -470,6 +659,8 @@ static void dibujar(void)
         SPR_setFrame(spr_el[i], ((m.t >> 2) + i) & 1);
     }
 
+    if (sala_es_n1(m.sala_id)) n1_dibujar();
+
     /* paleta de SERA: B (dañado) con poca energía, o la que se eligió en el menú */
     u8 pal = paleta_modo ? paleta_modo - 1 : (intro || j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);
     if (pal != paleta_actual) { paleta_actual = pal; PAL_setPalette(PAL2, pal ? pal_sera_danada : pal_sera, DMA_QUEUE); }
@@ -506,10 +697,13 @@ static void cargar_graficos(void)
     const u16 *pa = g->fondo ? NULL : g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
     fondo_agua(pa ? agua : -1, pa, fa, pal0, f ? f->pal_b : pal_ciudad);
     MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
+    n1_sprites();
 }
 
 static void entrar_sala(u8 sala)
 {
+    /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
+    if (!sala_es_n1(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
     mundo_init(&m, sala);
     m.con_rastreador = sala == SALA_PRUEBA;
     cam_x = a_px(m.j.x) - PANTALLA_W / 2;
@@ -607,6 +801,7 @@ int main(bool hardReset)
 
     ajustes_defecto(&aj);
     partida_nueva(&partida);
+    aj.mejoras = partida.mejoras;     /* partida nueva: SERA empieza sin mejoras; el menú de prueba las prende */
     entrar_sala(SALA_N1_BODEGA);     /* el juego empieza donde la IA entra al cuerpo: el pedestal de la bodega */
     cargar_graficos();
 
@@ -634,6 +829,7 @@ int main(bool hardReset)
         if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
         else mundo_paso(&m, leer_botones(p));
         if (m.pasar) { pasar_sala(); continue; }
+        if (m.fin && !m.aviso_t) fin_nivel();
         camara();
 
         MAP_scrollTo(mapa, cam_x, cam_y0());

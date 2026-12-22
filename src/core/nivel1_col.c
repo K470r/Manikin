@@ -98,7 +98,7 @@ const unsigned char n1_ventas_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
 const Puerta n1_ventas_puertas[5] = { {LADO_IZQ, CERR_LIBRE, SALA_N1_BODEGA, 0, 1, 255, 15, 24, 0, 1}, {LADO_ARR, CERR_CHISPA, SALA_N1_TRASERA, 1, 1, 0, 0, 2, 18, 25}, {LADO_ARR, CERR_UNA_VIA, SALA_N1_ELECTRONICA, 0, 0, 1, 0, 2, 56, 63}, {LADO_DER, CERR_LIBRE, SALA_N1_ATRIO, 0, 1, 255, 15, 24, 78, 79}, {LADO_ABA, CERR_ESFERA, SALA_N1_CALDERAS, 0, 1, 255, 25, 27, 28, 31} };
-const Cosa n1_ventas_cosas[1] = { {COSA_CABLE_PELADO, 260, 228, 200} };
+const Cosa n1_ventas_cosas[1] = { {COSA_CABLE_PELADO, 424, 384, 200} };
 
 const unsigned char n1_trasera_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,

@@ -5,6 +5,10 @@
 
 extern const u8 n1_vacio_tiles[32];
 extern const u8 n1_vacio_mapa[4096];
+extern const u8 n1_bodega_b_tiles[10720];
+extern const u8 n1_bodega_b_mapa[4096];
+extern const u8 n1_atrio_b_tiles[10368];
+extern const u8 n1_atrio_b_mapa[4096];
 extern const TileSet ts_n1_bodega;
 extern const MapDefinition map_n1_bodega;
 extern const TileSet ts_n1_ducto;

@@ -152,7 +152,7 @@ def recursos(salas, gfx):
             bt, bm, nb = f"{p}_b_tiles", f"{p}_b_mapa", len(g["ts_b"].tiles)
         else:
             bt, bm, nb = "n1_vacio_tiles", "n1_vacio_mapa", 1
-        res.append(f'TILESET ts_{p} "gfx/{p}.png" NONE ALL')
+        res.append(f'TILESET ts_{p} "gfx/{p}.png" FAST ALL')
         res.append(f'MAP map_{p} "gfx/{p}.png" ts_{p} NONE 0')
         p0, p1 = (paleta16(q) for q in g["pals"])
         h.append(f"static const u16 {p}_pal0[16] = {{" + ", ".join(f"0x{vdp(cc):03X}" for cc in p0) + "};")
