@@ -325,6 +325,19 @@ def main():
         i_p = np.where(sin_sueltos(i_p % 16 != 0), i_p, 0).astype(np.uint8)
         if os.environ.get("DEPURA"): print("piezas sprites", sorted(len(c) for c in componentes(i_p % 16 != 0)))
 
+    if os.environ.get("EXPORTAR"):   # para la ROM (tools/jefes/centro_rom.py): planos, sprites y paletas
+        i_af, _ = R.convertir(cav, [P0, P3], 999, base=float(os.environ.get("TRAMA_A", "0.0")))
+        i_af = np.where(i_af >= 16, i_af + 32, i_af).astype(np.uint8)
+        if ent("MOTAS_A", J.get("motas_a", 0)): i_af = sin_motas(i_af, ent("MOTAS_A", J.get("motas_a", 0)))
+        if os.environ.get("RED_A", J.get("red_a", "")) == "rgb":
+            lejos = np.full((15, 3), 9.0)
+            i_af, n_af = conv.reducir_rgb(i_af, cav, [P0, lejos, lejos, P3] if J.get("solo_fondo") else pals,
+                                          ent("PRES_AF", 860), fuerza=0.0)
+        else:
+            i_af, n_af = conv.reducir(i_af, pals, ent("PRES_AF", 860))
+        np.savez(os.environ["EXPORTAR"], i_a=i_a, i_af=i_af, i_b=i_b, i_p=i_p, p0=P0, pj=PJ, p3=P3)
+        print(f"exportado: plano A con el jefe {n_a}, sin el jefe {n_af}, plano B {n_b}, brazos {n_p}")
+
     def componer(ip, dx=0, dy=0):
         s = conv.a_rgb(i_a, pals)
         s = np.where((i_b % 16 != 0)[..., None], conv.a_rgb(i_b, pals), s)

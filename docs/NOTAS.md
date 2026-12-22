@@ -573,3 +573,58 @@ Arreglo: adornos.py no importaba PIL.Image (fallaba _mascara_texto).
 - Partida nueva sin mejoras; al ir a una sala de prueba con el menú, vuelven las mejoras de prueba.
 - Arreglo: el menú de prueba desbordaba un búfer de 12 bytes con nombres de sala largos (la ROM se colgaba).
 - Pendiente: animar a los enemigos (con imágenes antes), el jefe de la sala 10, "Continuar" con la partida guardada.
+
+## Cómo se definen hoy las salas del nivel 1 (para el editor de mundos, 22 dic)
+
+Edwin pidió (22 dic) un editor de mundos gráfico para armar los niveles él mismo. Así funciona hoy todo, de la
+definición a la ROM. Todo es Python en tools/nivel1/ y se genera con `python3 tools/nivel1/exportar.py`
+(`--rapido` dibuja bocetos planos en vez del arte; `exportar.py 3 7` regenera solo esas salas).
+
+1. **El plano: tools/nivel1/mapa.py.**
+   - `PW, PH = 40, 28`: una pantalla mide 40x28 tiles de 8 px (320x224).
+   - `SALAS = {n: (nombre, IDENT, x, y, ancho, alto)}`: cada sala ocupa un rectángulo de pantallas en una
+     cuadrícula de la zona (x, y en pantallas; y = 0 arriba). IDENT da `SALA_N1_IDENT` en C.
+   - `CONEXIONES = [(a, b, cerrojo, (cx, cy))]`: una puerta entre las salas a y b en la celda (cx, cy) de a; el lado
+     (izq, der, arr, aba) sale de dónde se tocan. Cerrojos: libre, una_via (solo de a hacia b), chispa, barrida, luz
+     (hasta vencer al jefe), jefe, terminal, desacople, guardia, cable, esfera, doble, overclock.
+   - `AFUERA`: bordes que dan al exterior (para el mapa de la pausa).
+   - `puertas()` arma la lista de puertas de cada sala con su pareja en la sala de al lado.
+   - Hueco de una puerta de lado: filas 15 a 24 de esa fila de pantalla (se puede mover con `pisos_puerta`);
+     de piso o techo: columnas 16 a 23 de esa columna (se cambia con `cols_puerta`).
+2. **La forma de cada sala: tools/nivel1/salas.py**, una función `sN()` por sala.
+   - Cuadrícula de caracteres, un carácter por tile: `#` concreto, `=` losa de piso, `-` plataforma delgada,
+     `x` escombro o cajas, `v` vitrina o mostrador, `e` escalera eléctrica, `c` auto, `b` butacas, `d` lámina de
+     ducto, `.` vacío. Todo lo que no es `.` es sólido; la colisión sale de aquí tal cual.
+   - Ayudas: `s.casco(techo, muro)` (muros, techo y piso), `s.f(r0, r1, c0, c1, ch)` (rellena un rectángulo),
+     `s.piso(k)` (piso de la fila de pantalla k).
+   - `s.cosa(tipo, x, y, extra)`: lo que hay en la sala, en píxeles, con y = los pies (o el centro de lo que flota).
+     Tipos: rastreador, terrestre, roedor, maniqui, vaina, soldado (enemigos); chispa, barrida, celda (extra = número),
+     fragmento (extra = número de 1 a 12), pedestal, mapa, terminal, salida; cable_pelado (x a extra en el piso),
+     vapor, ventilador; jefe.
+   - `s.inicio = (x, y)`: dónde aparece SERA al entrar con el menú de prueba; `s.oscura = True` sala a oscuras.
+   - Las salas 1 (bodega) y 6 (atrio) toman su cuadrícula de tools/salas/salas.py y tools/realista/sala_atrio.py.
+3. **El arte: tools/nivel1/arte.py y adornos.py.** El plano A se traza a partir de la misma cuadrícula (bloques,
+   materiales, luz y los adornos de cada sala por tema), a 320x224 por pantalla, y se guarda en /tmp/nivel1/N.npz
+   (tarda ~50 s por sala de 2 pantallas; `tools/nivel1/render_todo.py` traza todas en paralelo). Si cambia la
+   cuadrícula de una sala hay que borrar su .npz para que se vuelva a trazar.
+4. **A la ROM (exportar.py):**
+   - `inc/core/nivel1_ids.h`: los `SALA_N1_*` (siguen a `SALA_ATRIO` en el enum de inc/core/sala.h).
+   - `src/core/nivel1_col.c`: por sala, la colisión (`n1_X_col`, 1 byte por tile, 1 = sólido), las puertas
+     (`Puerta`: lado, cerrojo, destino, pareja, entra, bit de una vía, hueco r0 r1 c0 c1) y las cosas (`Cosa`: tipo,
+     extra, x, y). Tipos en inc/core/sala.h.
+   - `src/core/nivel1_salas.inc`: la tabla `Sala` de cada una (colisión, tamaño, inicio, puertas, cosas, lugar en
+     el mapa, oscura).
+   - `res/gfx/n1_X.png` (plano A, PNG de 8 bits con dos paletas: los índices 16-31 usan la segunda),
+     `res/nivel1.res` (TILESET comprimido FAST + MAP de cada sala) e `inc/nivel1_gen.h` (paletas y fondo de cada
+     sala, la tabla `N1_GFX` que usa src/main.c).
+   - Presupuesto: 880 tiles del plano A por sala sin fondo detrás (700 si hay plano B, que tiene 360).
+5. **Después de cambiar el plano:** `python3 tools/pausa/pausa_res.py` (mapa de la pausa, inc/pausa_gen.h), luego
+   `make` y `bash tests/run_all.sh`. tests/test_core.c recorre bodega → ventas → atrio → escalera → ferretería y
+   prueba los objetos en ducto, electrónica, estacionamiento, juguetes, antesala y salida: si se mueven esas salas o
+   sus cosas, hay que ajustar esas pruebas.
+6. **En el juego:** src/core/mundo.c (puertas, bloqueos, paso de una sala a otra), src/core/objetos.c (enemigos,
+   objetos y peligros desde `Sala.cosas`) y src/main.c (gráficos de la sala y sprites de las cosas).
+
+Jefe del centro comercial: se empezó y se dejó por el cambio de plan. tools/jefes/jefe_planos.py ahora exporta
+(variable EXPORTAR) los planos, los brazos y las paletas de la imagen aprobada, y tools/jefes/centro_rom.py (sin
+probar todavía, no está en la ROM) los pasa a recursos. Sin el jefe, las puertas de la luz siguen cerradas.
