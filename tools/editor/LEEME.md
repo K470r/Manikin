@@ -12,6 +12,8 @@ ese día es la fuente de las salas del nivel 1 (lo leen tools/nivel1/mapa.py y s
   JSON del repo, Trazar arte y Compilar ROM corren compilar.py, Probar baja out/rom.bin. Necesita lo de
   tools/setup/setup.sh para compilar.
 - Abierto como archivo suelto guarda en el navegador y deja copiar el JSON.
+- "Bajar mis salas" baja todo el mundo a un archivo manikin-salas-zona1-AAAA-MM-DD-HHMM.json; "Cargar salas" lo vuelve
+  a abrir (pregunta antes, se puede deshacer y no se guarda en la página hasta pulsar Guardar). Pedido de Edwin, 22 dic.
 
 ## Archivos
 - `index.html`, `editor.js`, `editor.css`: el editor (JavaScript sin dependencias).

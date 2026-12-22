@@ -674,6 +674,43 @@ async function guardar() {
 }
 async function guardarConAviso() { try { await guardar(); return true; } catch (e) { estado("No se pudo guardar", "mal"); dialogo(`<p>No se pudo guardar: ${esc(e.message || e)}</p><p>Copia el mundo para no perderlo:</p><div class="fila-b"><button id="dlg-copiar">Copiar el JSON</button></div>`); const b = $("dlg-copiar"); if (b) b.onclick = () => navigator.clipboard.writeText(texto()).catch(() => {}); return false; } }
 $("b-guardar").onclick = guardarConAviso;
+
+/* bajar las salas a un archivo y volver a cargarlas */
+function nombreArchivo() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `manikin-salas-zona${E.mundo.zona || 1}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+}
+$("b-bajar").onclick = async () => {
+  const nombre = nombreArchivo(), blob = new Blob([texto()], {type: "application/json"});
+  try {
+    const dl = E.claude && E.claude.use ? await E.claude.use("downloads") : null;
+    if (dl) await dl.save({filename: nombre, data: blob});
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    estado("Bajé " + nombre, "ok");
+  } catch (e) {
+    dialogo(`<p>Tu navegador no dejó bajar el archivo. Copia las salas y pégalas en un archivo de texto (.json):</p><div class="fila-b"><button id="dlg-copiar">Copiar las salas</button></div>`);
+    const b = $("dlg-copiar"); if (b) b.onclick = () => navigator.clipboard.writeText(texto()).then(() => estado("Salas copiadas", "ok")).catch(() => {});
+  }
+};
+function revisarArchivo(m) {
+  if (!m || !Array.isArray(m.salas) || !m.salas.length || !Array.isArray(m.conexiones)) throw new Error("no es un archivo de salas del editor");
+  m.salas.forEach(s => {
+    if (!Array.isArray(s.filas) || !s.filas.length || !Array.isArray(s.cosas) || typeof s.n !== "number") throw new Error(`la sala ${s.n || "?"} está incompleta`);
+    const w = s.filas[0].length; if (s.filas.some(f => typeof f !== "string" || f.length !== w)) throw new Error(`la sala ${s.n} tiene filas de distinto largo`);
+  });
+  return m;
+}
+$("b-cargar").onclick = () => { $("archivo").value = ""; $("archivo").click(); };
+$("archivo").addEventListener("change", async () => {
+  const f = $("archivo").files[0]; if (!f) return;
+  let m;
+  try { m = revisarArchivo(JSON.parse(await f.text())); }
+  catch (e) { dialogo(`<p>No pude abrir ${esc(f.name)}: ${esc(e.message)}.</p>`); return; }
+  dialogo(`<p>¿Cambiar las ${E.mundo.salas.length} salas que tienes abiertas por las ${m.salas.length} de <b>${esc(f.name)}</b>?</p><p>Se puede deshacer, y no queda guardado en la página hasta que pulses Guardar.</p>`, () => {
+    guardarPaso(); E.mundo = m; E.n = m.salas[0].n; E.sel = null; encuadrar(); todo();
+    estado("Cargué " + f.name + " · falta Guardar", "av");
+  }, "Cambiar");
+});
 $("b-deshacer").onclick = deshacer; $("b-rehacer").onclick = rehacer; $("b-nueva").onclick = nuevaSala;
 
 const MSJ_CLAUDE = `<p><b>Guardado en la página.</b> Para trazar el arte y compilar, escríbeme en el chat de Manikin algo como <b>"compila lo del editor"</b>. Paso tus salas al repo, trazo el arte de las que cambiaste (unos 50 s por sala), armo la ROM y la dejo aquí: después la bajas con <b>Probar en el emulador</b>.</p>`;

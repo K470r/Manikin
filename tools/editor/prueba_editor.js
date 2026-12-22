@@ -23,6 +23,7 @@ w.HTMLElement.prototype.getBoundingClientRect = function () { return this.id ===
 w.HTMLElement.prototype.setPointerCapture = () => {};
 w.Image = class { constructor() { this.complete = true; this.naturalWidth = 0; } set src(v) { this._s = v; } };
 w.devicePixelRatio = 1;
+if (!w.Blob.prototype.text) w.Blob.prototype.text = function () { return new Promise(r => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(this); }); };
 w.eval(fs.readFileSync(path.join(AQUI, "editor.js"), "utf8") );
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => w.document.getElementById(id);
@@ -90,6 +91,28 @@ function ok(c, msj) { if (!c) { console.error("FALLA:", msj); process.exitCode =
   const g = JSON.parse(w.localStorage.getItem("manikin-editor-guardado"));
   ok(g && g.m.salas.length === 26, "Guardar deja el mundo con 26 salas");
   fs.writeFileSync(process.argv[2] || "/tmp/mundo_prueba.json", JSON.stringify(g.m));
+  // bajar mis salas: un archivo con fecha en el nombre y el mundo entero
+  let bajado = null;
+  w.URL.createObjectURL = b => { bajado = b; return "blob:x"; }; w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () { bajado = {nombre: this.download, blob: bajado}; };
+  $("b-bajar").click(); await esperar(50);
+  ok(bajado && /^manikin-salas-zona1-\d{4}-\d\d-\d\d-\d{4}\.json$/.test(bajado.nombre), "Bajar mis salas da " + (bajado && bajado.nombre));
+  const txt = await bajado.blob.text();
+  ok(JSON.parse(txt).salas.length === 26, "el archivo bajado trae las 26 salas");
+  // cargar salas: el archivo original del repo (25 salas), con aviso antes de cambiar
+  const orig = fs.readFileSync(path.join(AQUI, "recursos", "zona1.json"), "utf8");
+  const file = new w.File([orig], "salas.json", {type: "application/json"});
+  Object.defineProperty($("archivo"), "files", {value: [file], configurable: true});
+  $("archivo").dispatchEvent(new w.Event("change")); await esperar(100);
+  ok(!$("dialogo").hidden && $("dlg-txt").textContent.includes("26 salas"), "pregunta antes de cambiar las salas");
+  $("dlg-ok").click();
+  ok(E.mundo.salas.length === 25, "Cargar salas vuelve a las 25 del archivo");
+  $("b-deshacer").click();
+  ok(E.mundo.salas.length === 26, "y se puede deshacer");
+  const malo = new w.File(["{\"hola\": 1}"], "malo.json");
+  Object.defineProperty($("archivo"), "files", {value: [malo], configurable: true});
+  $("archivo").dispatchEvent(new w.Event("change")); await esperar(100);
+  ok($("dlg-txt").textContent.includes("No pude abrir") && E.mundo.salas.length === 26, "un archivo que no es de salas no cambia nada");
   ok(llamadas.drawImage || llamadas.fillRect, "dibuja en el lienzo");
   console.log(process.exitCode ? "HAY FALLAS" : "TODO BIEN");
 })().catch(e => { console.error(e); process.exit(1); });
