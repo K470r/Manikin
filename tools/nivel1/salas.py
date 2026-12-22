@@ -114,7 +114,7 @@ def s2():
     s.f(19, 27, 54, 61, ".")
     s.cosa("fragmento", 40, 144, 1)
     s.cosa("ventilador", 280, 152)
-    s.cosa("roedor", 120, 152); s.cosa("roedor", 400, 152); s.cosa("roedor", 560, 152)
+    s.cosa("roedor", 100, 152); s.cosa("roedor", 270, 152); s.cosa("roedor", 560, 152)
     return s
 
 

@@ -65,7 +65,7 @@ const unsigned char n1_ducto_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
 const Puerta n1_ducto_puertas[2] = { {LADO_ABA, CERR_DESACOPLE, SALA_N1_BODEGA, 1, 1, 255, 25, 27, 54, 61}, {LADO_DER, CERR_DESACOPLE, SALA_N1_TRASERA, 0, 1, 255, 9, 18, 78, 79} };
-const Cosa n1_ducto_cosas[5] = { {COSA_FRAGMENTO, 1, 40, 144}, {COSA_VENTILADOR, 0, 280, 152}, {COSA_ROEDOR, 0, 120, 152}, {COSA_ROEDOR, 0, 400, 152}, {COSA_ROEDOR, 0, 560, 152} };
+const Cosa n1_ducto_cosas[5] = { {COSA_FRAGMENTO, 1, 40, 144}, {COSA_VENTILADOR, 0, 280, 152}, {COSA_ROEDOR, 0, 100, 152}, {COSA_ROEDOR, 0, 270, 152}, {COSA_ROEDOR, 0, 560, 152} };
 
 const unsigned char n1_ventas_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,

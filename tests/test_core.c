@@ -517,6 +517,89 @@ int main(void)
         aj.mejoras |= M_CHISPA;
     }
 
+    /* nivel 1: objetos y enemigos (src/core/objetos.c) */
+    {
+        static Mundo w;
+        uint16_t mej = aj.mejoras;
+        partida_nueva(&partida);
+        /* fragmento 1 al fondo del ducto: al tocarlo queda en la partida y no vuelve a salir */
+        mundo_init(&w, SALA_N1_DUCTO);
+        int f = -1;
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_FRAGMENTO) f = i;
+        CHECK(f >= 0, "el ducto no tiene fragmento");
+        if (f >= 0) {
+            w.j.x = w.obj[f].x; w.j.y = w.obj[f].y;
+            mundo_paso(&w, 0);
+            CHECK(partida.fragmentos & 1, "tocó el fragmento 1 y no lo tomó");
+            CHECK(w.aviso_obj == OAV_FRAGMENTO && w.aviso_n == 1 && w.aviso_t, "no avisó el fragmento");
+            mundo_init(&w, SALA_N1_DUCTO);
+            int otra = 0;
+            for (int i = 0; i < w.n_obj; i++) otra |= w.obj[i].tipo == COSA_FRAGMENTO;
+            CHECK(!otra, "el fragmento volvió a salir");
+        }
+        /* la Chispa de electrónica: da la mejora y entra el rastreador de la alarma */
+        aj.mejoras = 0;
+        mundo_init(&w, SALA_N1_ELECTRONICA);
+        int c = -1, r = -1;
+        for (int i = 0; i < w.n_obj; i++) {
+            if (w.obj[i].tipo == COSA_CHISPA) c = i;
+            if (w.obj[i].tipo == COSA_RASTREADOR) r = i;
+        }
+        CHECK(c >= 0 && r >= 0 && !w.obj[r].activo, "electrónica: falta la Chispa o el rastreador ya está");
+        if (c >= 0 && r >= 0) {
+            w.j.x = w.obj[c].x; w.j.y = w.obj[c].y;
+            mundo_paso(&w, 0);
+            CHECK((aj.mejoras & M_CHISPA) && w.obj[r].activo && w.alarma, "la Chispa no dio la mejora o no entró el rastreador");
+        }
+        /* el soldado dispara si ve a SERA, y el tiro le quita energía */
+        aj.mejoras = mej;
+        mundo_init(&w, SALA_N1_ESTACIONAMIENTO);
+        int sol = -1;
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_SOLDADO) { sol = i; break; }
+        CHECK(sol >= 0, "el estacionamiento no tiene soldados");
+        if (sol >= 0) {
+            w.j.x = w.obj[sol].x + 150 * SUB; w.j.y = w.obj[sol].y; w.j.x0 = w.j.x; w.j.y0 = w.j.y;
+            uint8_t e0 = w.j.energia; int tiros = 0;
+            for (int i = 0; i < 240; i++) { mundo_paso(&w, 0); for (int k = 0; k < TIRO_MAX; k++) tiros += w.tiro[k].vida == 149; }
+            CHECK(tiros >= 3 && w.j.energia < e0, "el soldado no disparó (%d tiros) o no hizo daño (%d -> %d)", tiros, e0, w.j.energia);
+            /* tres disparos de la Chispa no lo tumban; ocho sí */
+            mundo_init(&w, SALA_N1_ESTACIONAMIENTO);
+            for (int k = 0; k < 8; k++) {
+                w.j.chispa[0].vida = 10; w.j.chispa[0].x = w.obj[sol].x; w.j.chispa[0].y = w.obj[sol].y - 40 * SUB;
+                w.j.x = w.obj[sol].x + 300 * SUB;
+                mundo_paso(&w, 0);
+                if (k == 2) CHECK(w.obj[sol].activo && w.obj[sol].vida == 5, "soldado tras 3 disparos: vida %d", w.obj[sol].vida);
+            }
+            for (int i = 0; i < 30; i++) mundo_paso(&w, 0);
+            CHECK(!w.obj[sol].activo || w.obj[sol].tipo != COSA_SOLDADO, "ocho disparos no tumbaron al soldado");
+        }
+        /* el maniquí torpe: al chocar con algo se queda parado antes de darse vuelta */
+        mundo_init(&w, SALA_N1_JUGUETES);
+        int man = -1;
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_MANIQUI) { man = i; break; }
+        CHECK(man >= 0, "juguetes sin maniquí");
+        if (man >= 0) {
+            int paradas = 0;                    /* SERA apagada: el maniquí no la ve */
+            for (int i = 0; i < 1500; i++) {
+                w.j.estado = E_APAGADO; w.j.t_estado = 0; w.j.x = w.obj[man].x;
+                mundo_paso(&w, 0); paradas += w.obj[man].estado == 1 && w.obj[man].t == 1;
+            }
+            CHECK(paradas >= 1, "el maniquí nunca se detuvo al chocar");
+        }
+        /* el pedestal recarga y guarda; la salida termina el nivel */
+        mundo_init(&w, SALA_N1_ANTESALA);
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_PEDESTAL) { w.j.x = w.obj[i].x; w.j.y = w.obj[i].y; }
+        w.j.energia = 10;
+        for (int i = 0; i < 30; i++) mundo_paso(&w, 0);
+        CHECK(w.guardar && w.j.energia == partida.energia_max && partida.sala_guardado == SALA_N1_ANTESALA, "el pedestal no recargó o no guardó");
+        mundo_init(&w, SALA_N1_SALIDA);
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_SALIDA) { w.j.x = w.obj[i].x; w.j.y = w.obj[i].y; }
+        mundo_paso(&w, 0);
+        CHECK(w.fin, "la salida no terminó el nivel");
+        aj.mejoras = mej;
+        partida_nueva(&partida);
+    }
+
     if (fallos) { printf("%d fallas\n", fallos); return 1; }
     printf("todo bien\n");
     return 0;

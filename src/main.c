@@ -498,6 +498,17 @@ static void n1_soltar(void)
     for (int i = 0; i < ORBES_MAX; i++) if (spr_orb[i]) { SPR_releaseSprite(spr_orb[i]); spr_orb[i] = NULL; }
 }
 
+/* dueño de un grupo de sprites iguales de un solo cuadro: reserva la VRAM y sube los tiles en seguida (con la
+ * subida automática, SGDK solo los sube cuando el sprite se ve, y los que comparten verían basura) */
+static Sprite *dueno_grupo(const SpriteDefinition *d)
+{
+    Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE), SPR_FLAG_AUTO_VRAM_ALLOC | SPR_FLAG_AUTO_VISIBILITY);
+    if (!s) return NULL;
+    VDP_loadTileSet(d->animations[0]->frames[0]->tileset, s->attribut & TILE_INDEX_MASK, DMA);
+    SPR_setVisibility(s, HIDDEN);
+    return s;
+}
+
 /* sprite que comparte la VRAM de otro igual (los enemigos son de un solo cuadro) */
 static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
 {
@@ -522,17 +533,19 @@ static void n1_sprites(void)
         Sprite *dueno = NULL;
         if (m.obj[i].tipo <= COSA_SOLDADO)
             for (u8 k = 0; k < i; k++) if (def_obj[k] == d && spr_obj[k]) { dueno = spr_obj[k]; break; }
-        spr_obj[i] = dueno ? compartido(d, dueno) : SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+        if (dueno) spr_obj[i] = compartido(d, dueno);
+        else if (m.obj[i].tipo <= COSA_SOLDADO) spr_obj[i] = dueno_grupo(d);
+        else spr_obj[i] = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
         def_obj[i] = spr_obj[i] ? d : NULL;
         if (spr_obj[i]) SPR_setVisibility(spr_obj[i], HIDDEN);
     }
     if (vaina || soldado) {
         const SpriteDefinition *d = soldado ? &spr_ob_tiro : &spr_ob_espora;
-        spr_tir[0] = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-        if (spr_tir[0]) { SPR_setVisibility(spr_tir[0], HIDDEN); for (int i = 1; i < TIRO_MAX; i++) spr_tir[i] = compartido(d, spr_tir[0]); }
+        spr_tir[0] = dueno_grupo(d);
+        if (spr_tir[0]) { for (int i = 1; i < TIRO_MAX; i++) spr_tir[i] = compartido(d, spr_tir[0]); }
     }
-    spr_orb[0] = SPR_addSprite(&spr_ob_orbe, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    if (spr_orb[0]) { SPR_setVisibility(spr_orb[0], HIDDEN); for (int i = 1; i < ORBES_MAX; i++) spr_orb[i] = compartido(&spr_ob_orbe, spr_orb[0]); }
+    spr_orb[0] = dueno_grupo(&spr_ob_orbe);
+    if (spr_orb[0]) { for (int i = 1; i < ORBES_MAX; i++) spr_orb[i] = compartido(&spr_ob_orbe, spr_orb[0]); }
 }
 
 static void n1_ocultar(void)
@@ -780,8 +793,8 @@ int main(bool hardReset)
     JOY_init();
     VDP_setScreenWidth320();
     /* VRAM de sprites: SERA 72 + chispas 4 + dron 4 + cable 26 + blancos 16 + rastreador 4 + toma 2 + piso eléctrico 16
-       = 144 tiles; 240 deja sitio para lluvia y brasas y da a las salas realistas los tiles que necesitan */
-    SPR_initEx(240);
+       = 144 tiles; los enemigos del nivel 1 piden hasta ~140 más (el estacionamiento): 360 */
+    SPR_initEx(360);
 
     config_cargar();
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
