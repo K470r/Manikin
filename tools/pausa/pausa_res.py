@@ -156,6 +156,8 @@ def main():
     salas = mapa.SALAS
     pu = mapa.puertas()
     pedestales = {1, 9, 13}
+    import salas as _S          # con el editor de mundos, los pedestales salen de las cosas de cada sala
+    pedestales = {n for n, sa in _S.todas().items() if any(c[0] == "pedestal" for c in sa.cosas)}
     lineas = ["/* Generado por tools/pausa/pausa_res.py: no editar a mano. */", "#pragma once", "#include <genesis.h>", ""]
     lineas.append("enum { " + ", ".join(f"PZ_{k}" for k in ORDEN) + ", PZ_TOTAL };")
     lineas.append(f"#define PAUSA_SERA_TW {rw}")

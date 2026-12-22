@@ -388,6 +388,15 @@ def s25():
 
 
 def todas():
+    import mundo
+    if mundo.activo():
+        from mapa import puertas as _pu
+        return mundo.salas_de(mundo.cargar(), _pu())
+    return todas_py()
+
+
+def todas_py():
+    """Las salas como estaban definidas en Python (antes del editor de mundos)."""
     out = {}
     for n in sorted(SALAS):
         s = globals()[f"s{n}"]()

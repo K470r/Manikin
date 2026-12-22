@@ -63,7 +63,7 @@ class Lienzo:
     def __init__(self, s):
         self.s, self.H, self.W = s, s.H * 8, s.W * 8
         self.objs, self.luces = [], []
-        self.rng = np.random.default_rng(100 + s.n)
+        self.rng = np.random.default_rng(100 + getattr(s, "tema", s.n))
 
     def caja_t(self, r0, r1, c0, c1, z0, z1, mat, dy0=0, dy1=0, dx0=0, dx1=0):
         self.objs.append(T.Caja((c0 * 8 + dx0, self.H - (r1 + 1) * 8 + dy0, z0),
@@ -717,13 +717,13 @@ def trazar(esc, W, H, ss=2, franja=96):
 
 
 def escena(s):
-    t = tema(s.n)
+    t = tema(getattr(s, "tema", s.n))
     L = Lienzo(s)
     fondo(L, t)
     bloques(L, t)
     puertas(L, t)
     cosas(L)
-    if s.n == 17:              # azotea: cielo de noche al fondo con la nave y el resplandor de la ciudad
+    if getattr(s, "tema", s.n) == 17:              # azotea: cielo de noche al fondo con la nave y el resplandor de la ciudad
         L.caja(0, 0, -400, L.W, L.H, -398, M.emisor((0.05, 0.07, 0.14), 1.0,
                lambda u, v: 0.5 + 0.5 * (v / L.H) + 3.0 * (ruido.valor(np.floor(u), np.floor(v), 3) > 0.995)))
         L.luces.append(T.Luz((0.35, 0.4, 0.6), dir=(0.3, -1.0, -0.4)))
@@ -793,8 +793,8 @@ def _atrio(s):
 
 
 def render(s):
-    if s.n == 1: return _bodega(s)
-    if s.n == 6: return _atrio(s)
+    if getattr(s, "tema", s.n) == 1: return _bodega(s)
+    if getattr(s, "tema", s.n) == 6: return _atrio(s)
     a, _ = trazar(escena(s), s.W * 8, s.H * 8)
     return a, None, None
 

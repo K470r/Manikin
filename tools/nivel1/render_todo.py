@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def uno(n):
     import time, salas, arte
     t = time.time()
-    s = getattr(salas, f"s{n}")(); s.abrir_puertas()
+    s = salas.todas()[n]
     arte.plano_a(s)
     return n, time.time() - t
 

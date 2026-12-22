@@ -118,6 +118,13 @@ def puertas():
     return pu
 
 
+# Desde el 22 dic las salas salen del editor de mundos (data/mundo/zona1.json); lo de arriba queda como origen.
+import mundo as _mundo
+if _mundo.activo():
+    _m = _mundo.cargar()
+    SALAS, CONEXIONES, AFUERA = _mundo.tablas(_m)
+
+
 if __name__ == "__main__":
     for n, l in puertas().items():
         print(n, SALAS[n][0], [(p["lado"], p["sx"], p["sy"], p["destino"], p["cerrojo"]) for p in l])
