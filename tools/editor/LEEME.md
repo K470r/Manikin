@@ -2,6 +2,7 @@
 
 Editor gráfico de las salas de SERA - Manikin (pedido de Edwin, 22 dic). Edita `data/mundo/zona1.json`, que desde
 ese día es la fuente de las salas del nivel 1 (lo leen tools/nivel1/mapa.py y salas.py; ver tools/nivel1/mundo.py).
+El JSON y el editor están en la rama principal, `claude/project-thread-spojz8` (unida el 22 dic); se compila desde ahí.
 
 ## Cómo se abre
 - **En claude.ai** (sin instalar nada): la página "Editor de mundos" de Edwin. Guarda en su base de datos

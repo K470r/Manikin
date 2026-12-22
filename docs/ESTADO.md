@@ -1,6 +1,6 @@
 # SERA - Manikin: estado del juego
 
-**Última actualización: 22 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
+**Última actualización: 22 de diciembre de 2026 (tarde).** Este documento resume lo que hay, cómo se hace y dónde está cada
 cosa. No repite el detalle: enlaza a los documentos que lo tienen. Toda tarea que cambie el juego lo actualiza en el
 mismo commit (regla anotada en [NOTAS.md](NOTAS.md)).
 
@@ -108,10 +108,11 @@ definen hoy las salas del nivel 1".
 - Jefes en dos planos (A fondo, B jefe, piezas sueltas como sprites), con los dibujos de Edwin como guía.
 - Escenas profesionales, nada que parezca de plastilina. El maniquí de las escenas es igual a SERA.
 
-**Ramas** (repo K470r/Manikin). Cada una contiene a la anterior:
-`claude/project-thread-spojz8` (base, 17 dic) → `-z2vldb` (intro y prólogo) → `-3vbolm` (menú, controles, pausa,
-nivel 1; en pausa) → `-r1wp17` (editor de mundos, la más completa) → `-kgo7rw` (este documento). La rama
-`-twatz7` es la historia vieja del 16 dic, aparte; su contenido ya está en las demás.
+**Ramas** (repo K470r/Manikin). Desde el 22 dic la rama principal, `claude/project-thread-spojz8`, tiene todo: intro
+y prólogo, menú, controles, pausa, nivel 1, editor de mundos y estos documentos. Las ramas de cada tarea
+(`-z2vldb` intro, `-3vbolm` mundo, `-r1wp17` editor, `-kgo7rw` este documento) quedaron contenidas en ella; cada
+tarea trabaja en su propia rama y luego se une a la principal. La rama `-twatz7` es la historia vieja del 16 dic,
+aparte; su contenido ya está en la principal.
 
 ## 5. El editor de mundos, paso a paso
 
@@ -159,3 +160,5 @@ Más detalle: `tools/editor/LEEME.md`.
 ## Registro de cambios
 
 - 22 dic 2026: primera versión (juego, avance, cómo se hace, editor de mundos, dónde está cada cosa).
+- 22 dic 2026, tarde: README, INTRO.md y DISENO.md puestos al día; todas las ramas unidas en la principal
+  (`claude/project-thread-spojz8`). La ROM unida compila desde las salas del editor y pasa todas las pruebas.
