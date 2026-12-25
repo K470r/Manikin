@@ -5,7 +5,12 @@
 
 #define LINEAS 224
 
-static s16 hs_a[LINEAS], hs_b[LINEAS];
+/* desplazamiento de cada línea como lo guarda el VDP: el plano A en la palabra alta y el B en la baja. Así se llena de a
+ * 4 bytes y sube en una sola DMA; si nada cambió desde el cuadro anterior, no se llena ni se sube */
+static u32 hs[LINEAS];
+#define BANDAS_MAX 24
+static s16 banda_v[BANDAS_MAX], hs_vs;
+static bool hs_nuevo = TRUE;
 static const Fondo *fz;             /* NULL: fondo simple de una sola banda */
 static u16 base_b, factor_simple, vfactor;
 static u16 pal_b[16];               /* paleta del fondo con los ciclos aplicados */
@@ -47,7 +52,8 @@ u16 *fondo_buf(void) { return mapa_buf; }
 
 u16 fondo_cargar(const Fondo *f, u16 idx)
 {
-    fz = f; vfactor = 0;
+    fz = f; vfactor = 0; hs_nuevo = TRUE;
+    if (f->n_bandas > BANDAS_MAX) SYS_die("FONDO: DEMASIADAS BANDAS");
     base_b = idx;
     VDP_loadTileData((const u32 *)f->b_tiles, idx, f->nb, DMA);
     const u8 *src = f->b_mapa;
@@ -67,7 +73,7 @@ void fondo_vertical(u16 factor) { vfactor = factor; }
 
 void fondo_simple(u16 factor)
 {
-    fz = NULL;
+    fz = NULL; hs_nuevo = TRUE;
     factor_simple = factor;
 }
 
@@ -106,75 +112,106 @@ static s16 onda(const FondoOnda *o, u16 y, u16 t)
     return (s16)(((s32)o->amp16 * sinFix16(ang)) >> 6);
 }
 
+/* n líneas con el mismo valor, desde p */
+static inline u32 *llenar(u32 *p, u32 v, s16 n)
+{
+    /* en ensamblador: el compilador escribía cada una con su desplazamiento, 16 ciclos en vez de 12 */
+    for (; n >= 8; n -= 8)
+        __asm__ volatile("move.l %1,(%0)+\n\tmove.l %1,(%0)+\n\tmove.l %1,(%0)+\n\tmove.l %1,(%0)+\n\t"
+                         "move.l %1,(%0)+\n\tmove.l %1,(%0)+\n\tmove.l %1,(%0)+\n\tmove.l %1,(%0)+" : "+a"(p) : "d"(v) : "memory");
+    while (n-- > 0) *p++ = v;
+    return p;
+}
+
 void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
 {
     if (cam_y < 0) cam_y = 0;
     /* plano B: el alto extra del plano (256 - 224) se reparte a lo alto de la sala */
     s16 vs_b = 0;
     if (fz && vfactor) vs_b = (s16)(((u32)(u16)cam_y * vfactor) >> 8) & 255;
-    else if (sala_h > LINEAS) vs_b = (s16)(cam_y * 32 / (sala_h - LINEAS));
+    else if (sala_h > LINEAS) vs_b = (s16)((u16)((u16)cam_y << 5) / (u16)(sala_h - LINEAS));   /* salas de hasta 2048 px */
     if (fz) vs_b += fz->b_y0;
     VDP_setVerticalScroll(BG_B, vs_b);
 
     s16 sup = agua_y >= 0 ? (s16)(agua_y - cam_y) : 999;   /* línea de pantalla de la superficie */
     if (sup < 0) sup = 0;
 
+    static s16 hs_a;                    /* el plano A va con la cámara */
+    s16 a_x = -(s16)cam_x;
+    bool ondea = sup < LINEAS || (fz && fz->n_ondas);
+    if (ondea) hs_nuevo = TRUE;
+
     if (fz) {
-        for (u16 k = 0; k < fz->n_bandas; k++) {
-            const FondoBanda *b = &fz->bandas[k];
+        /* las bandas van seguidas y cubren las 256 filas del plano (tools/fondos y tools/largo) */
+        const FondoBanda *b = fz->bandas;
+        u16 nb = fz->n_bandas;
+        s16 cx = (s16)cam_x;
+        for (u16 k = 0; k < nb; k++, b++) {
             /* multiplicaciones de 16x16 (muls del 68000): con muchas capas, las de 32 bits costaban un cuadro */
-            s16 v = -(s16)(((s32)(s16)cam_x * (s16)b->factor) >> 8);
-            if (b->deriva > 0) v -= (s16)(((u32)t * (u16)b->deriva) >> 8);
+            s16 v = -(s16)(muls(cx, b->factor) >> 8);
+            if (b->deriva > 0) v -= (s16)(mulu(t, b->deriva) >> 8);
             else if (b->deriva) v -= (s16)(((s32)t * b->deriva) >> 8);
-            s16 l0 = (s16)b->y0 - vs_b, l1 = (s16)b->y1 - vs_b;
-            if (l0 < 0) l0 = 0;
-            if (l1 > LINEAS) l1 = LINEAS;
-            if (l1 > l0) memsetU16((u16 *)&hs_b[l0], v, l1 - l0);
-            if (!vfactor) continue;
-            l0 = (s16)b->y0 + 256 - vs_b; l1 = (s16)b->y1 + 256 - vs_b;      /* el plano da la vuelta */
-            if (l1 > LINEAS) l1 = LINEAS;
-            if (l1 > l0) memsetU16((u16 *)&hs_b[l0], v, l1 - l0);
+            if (v != banda_v[k]) { banda_v[k] = v; hs_nuevo = TRUE; }
         }
-        /* las filas del final del plano B (si vs_b > 0) repiten la última banda: ya están escritas */
+        if (vs_b != hs_vs) { hs_vs = vs_b; hs_nuevo = TRUE; }
+        if (a_x != hs_a) { hs_a = a_x; hs_nuevo = TRUE; }
+        if (hs_nuevo) {
+            u32 *p = hs, *fin = hs + LINEAS;
+            u32 alta = (u32)(u16)a_x << 16;
+            s16 l = vs_b;                       /* fila del plano B en la línea que toca */
+            do {
+                b = fz->bandas;
+                for (u16 k = 0; k < nb && p < fin; k++, b++) {
+                    s16 n = (s16)b->y1 - l;
+                    if (n <= 0) continue;
+                    if (n > (s16)(fin - p)) n = (s16)(fin - p);
+                    p = llenar(p, alta | (u16)banda_v[k], n);
+                    l += n;
+                }
+                l -= 256;                       /* el plano da la vuelta */
+            } while (p < fin);
+        }
+        s16 *hs_b = (s16 *)hs + 1;
         for (u16 k = 0; k < fz->n_ondas; k++) {
             const FondoOnda *o = &fz->ondas[k];
             if (!(o->planos & 2)) continue;
             s16 l0 = (s16)o->y0 - vs_b, l1 = (s16)o->y1 - vs_b;
             if (l0 < 0) l0 = 0;
             if (l1 > LINEAS) l1 = LINEAS;
-            for (s16 l = l0; l < l1; l++) hs_b[l] += onda(o, l + vs_b, t) >> 4;
+            for (s16 l = l0; l < l1; l++) hs_b[l << 1] += onda(o, l + vs_b, t) >> 4;
         }
         /* tiles animados del plano B */
         for (u16 k = 0; k < fz->n_anims; k++) {
             const FondoAnim *a = &fz->anims[k];
-            if (a->plano || !fz->anim || (t % a->cada)) continue;
-            u16 c = (t / a->cada) % a->n_cuadros;
+            if (a->plano || !fz->anim || modu(t, a->cada)) continue;
+            u16 c = modu(divu(t, a->cada), a->n_cuadros);
             const u8 *src = fz->anim + a->off + (u32)c * a->n_tiles * 32;
             DMA_queueDma(DMA_VRAM, (void *)src, (base_b + a->base) * 32, a->n_tiles * 16, 2);
         }
         /* ciclos de color del plano B */
         for (u16 k = 0; k < fz->n_ciclos; k++) {
             const FondoCiclo *c = &fz->ciclos[k];
-            if (c->plano || (t % c->cada)) continue;
-            pal_b[c->idx] = c->cols[(t / c->cada) % c->n];
+            if (c->plano || modu(t, c->cada)) continue;
+            pal_b[c->idx] = c->cols[modu(divu(t, c->cada), c->n)];
             pal_b_cambio = 1;
         }
     } else {
         s16 v = -(s16)(((s32)cam_x * factor_simple) >> 8);
-        memsetU16((u16 *)hs_b, v, LINEAS);
+        if (v != banda_v[0] || a_x != hs_a) { banda_v[0] = v; hs_a = a_x; hs_nuevo = TRUE; }
+        if (hs_nuevo) llenar(hs, (u32)(u16)a_x << 16 | (u16)v, LINEAS);
     }
 
-    /* plano A: la cámara; bajo el agua, una onda suave en los dos planos */
-    memsetU16((u16 *)hs_a, -(s16)cam_x, LINEAS);
+    /* bajo el agua, una onda suave en los dos planos */
     if (sup < LINEAS) {
         for (u16 l = sup + 2; l < LINEAS; l++) {
             u16 ang = (u16)((l + cam_y) * 24 + t * 6) & 1023;
             s16 d = (s16)(sinFix16(ang) >> 5);       /* ±2 px */
-            hs_a[l] += d; hs_b[l] += d;
+            s16 *h = (s16 *)&hs[l];
+            h[0] += d; h[1] += d;
         }
     }
-    VDP_setHorizontalScrollLine(BG_A, 0, hs_a, LINEAS, DMA_QUEUE);
-    VDP_setHorizontalScrollLine(BG_B, 0, hs_b, LINEAS, DMA_QUEUE);
+    if (hs_nuevo) DMA_queueDma(DMA_VRAM, hs, VDP_HSCROLL_TABLE, LINEAS * 2, 2);
+    hs_nuevo = ondea;                   /* lo que ondula se rehace siempre: las ondas se suman a lo ya escrito */
 
     /* paletas: las normales en cada borrado vertical; la interrupción pone las del agua en la superficie */
     if (agua_y >= 0) {
