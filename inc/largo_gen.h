@@ -36,14 +36,30 @@ static const HumoZona l3_humo_z[] = {{232, 1}, {820, 3}, {1090, 1}, {1601, 2}};
 static const s16 l3_humo_b[][2] = {{288, 56}, {400, 56}, {512, 56}, {624, 56}, {736, 56}};
 static const HumoSala l3_humo = { l3_humo_z, l3_humo_b, 5, 26, 78 };
 
-static const SalaLarga salas_largas[3] = {
+static const u16 l4_pal0[16] = {0x000, 0x000, 0x222, 0x224, 0x246, 0x446, 0x668, 0x468, 0x68A, 0xAAC, 0xCCE, 0x006, 0x228, 0x44A, 0x48C, 0x004};
+static const u16 l4_pal1[16] = {0x000, 0x000, 0x222, 0x422, 0x624, 0x644, 0x866, 0xA88, 0xCAA, 0xEEE, 0x442, 0xAA4, 0xEC4, 0x884, 0xA8C, 0x484};
+static const FondoAnim l4_anims[] = {{0, 187, 8, 8, 6, 0}, {0, 195, 8, 8, 6, 2048}};
+static const FondoBanda l4_bandas[] = {{0, 24, 10, 34}, {24, 40, 16, 20}, {40, 56, 40, 0}, {56, 96, 56, 0}, {96, 112, 76, 0}, {112, 152, 56, 0}, {152, 168, 104, 0}, {168, 172, 72, 0}, {172, 176, 86, 0}, {176, 180, 100, 0}, {180, 184, 114, 0}, {184, 188, 128, 0}, {188, 192, 142, 0}, {192, 256, 156, 0}};
+static const Fondo l4_fondo = { .nombre = "VENTAS", .b_tiles = l4_fondo_t, .nb = 203, .b_mapa = l4_fondo_m, .pal_b = l4_pal1, .pal_a = l4_pal0, .bandas = l4_bandas, .n_bandas = 14, .anims = l4_anims, .n_anims = 2, .anim = l4_fondo_a };
+static const u8 *const l4_kit[] = { l4_kit0, l4_kit1, l4_kit2, l4_kit3, l4_kit4 };
+static const HitoLargo l4_hitos[] = {
+    { 5, 5, 5, 8, 102, (const u32 *)l4_h0_t, (const u16 *)l4_h0_c },
+    { 55, 0, 9, 13, 186, (const u32 *)l4_h1_t, (const u16 *)l4_h1_c },
+};
+static const HumoZona l4_humo_z[] = {{240, 1}, {700, 2}, {1120, 3}, {1400, 2}, {1601, 1}};
+static const s16 l4_humo_b[][2] = {{128, 50}, {256, 50}, {384, 50}, {640, 50}, {944, 64}};
+static const HumoSala l4_humo = { l4_humo_z, l4_humo_b, 5, 26, 78 };
+
+static const SalaLarga salas_largas[4] = {
     { 8, l1_kit, 600, (const u16 *)l1_blq, l1_mapa, l1_col, 160, 28, l1_hitos, 2, &l1_fondo, NULL },
     { 8, l2_kit, 523, (const u16 *)l2_blq, l2_mapa, l2_col, 60, 14, l2_hitos, 1, &l2_fondo, NULL },
     { 8, l3_kit, 573, (const u16 *)l3_blq, l3_mapa, l3_col, 100, 14, l3_hitos, 2, &l3_fondo, &l3_humo },
+    { 8, l4_kit, 634, (const u16 *)l4_blq, l4_mapa, l4_col, 100, 14, l4_hitos, 2, &l4_fondo, &l4_humo },
 };
 
 #define LARGO_LUGARES \
     [SALA_L1] = { { "INICIO", 56, 400 }, { "VAGON", 640, 400 }, { "TURBINA", 1840, 400 }, { "PUERTA", 2480, 400 } }, \
     [SALA_L2] = { { "INICIO", 60, 192 }, { "CALDERA", 480, 192 }, { "CENTRO", 640, 192 }, { "FINAL", 900, 192 } }, \
-    [SALA_L3] = { { "INICIO", 84, 200 }, { "TRASTIENDA", 430, 200 }, { "VITRINA", 1010, 200 }, { "SALIDA", 1500, 200 } },
-static const char *const largo_nombres[] = { "ESTACION", "BOMBAS", "BODEGA" };
+    [SALA_L3] = { { "INICIO", 84, 200 }, { "TRASTIENDA", 430, 200 }, { "VITRINA", 1010, 200 }, { "SALIDA", 1500, 200 } }, \
+    [SALA_L4] = { { "INICIO", 100, 200 }, { "PROBADORES", 500, 200 }, { "TECHO ROTO", 900, 200 }, { "SALIDA", 1500, 200 } },
+static const char *const largo_nombres[] = { "ESTACION", "BOMBAS", "BODEGA", "VENTAS" };

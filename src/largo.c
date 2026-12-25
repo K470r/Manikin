@@ -50,6 +50,13 @@ const u8 *largo_abrir(const SalaLarga *s)
     return col;
 }
 
+u16 largo_lugar_hito(void)
+{
+    u16 n = 0;
+    for (u16 i = 0; i < sl->n_hitos; i++) if (sl->hitos[i].n > n) n = sl->hitos[i].n;
+    return n;
+}
+
 u16 largo_cargar_kit(u16 idx)
 {
     base_kit = idx;
@@ -62,7 +69,7 @@ u16 largo_cargar_kit(u16 idx)
     }
     base_hito = idx + sl->n_kit;
     hito = -1; hito_listo = FALSE; hito_subido = 0;
-    return sl->n_kit + LARGO_HITO_TILES;
+    return sl->n_kit + largo_lugar_hito();
 }
 
 /* los 4 atributos de una casilla del mapa, con su volteo */

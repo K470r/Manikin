@@ -669,6 +669,43 @@ int main(void)
             CHECK(w.sala_id == SALA_INICIO && w.j.x / SUB > 1500, "al volver llegó a la sala %d, x %d", w.sala_id, (int)(w.j.x / SUB));
         }
     }
+    /* el piso de ventas en largo: las cinco puertas de la sala 3, el altillo, el cable y la tubería */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        mundo_init(&w, SALA_VENTAS_L); w.sala.bloques = col_larga(SALA_VENTAS_L);
+        const Sala *v = &salas[SALA_N1_VENTAS];
+        CHECK(w.sala.n_puertas == v->n_puertas, "ventas en largo tiene %d puertas", w.sala.n_puertas);
+        for (int i = 0; i < v->n_puertas; i++) {
+            const Puerta *p = &w.sala.puertas[i], *q = &v->puertas[i];
+            CHECK(p->lado == q->lado && p->cerrojo == q->cerrojo && p->destino == q->destino && p->pareja == q->pareja &&
+                  p->entra == q->entra && p->bit == q->bit, "la puerta %d de ventas en largo no es la de la sala 3", i);
+        }
+        int n = 0, quemo = 0;
+        while (!w.pasar && n < 3000) { mundo_paso(&w, BTN_DER | (n % 60 < 26 ? BTN_SALTO : 0)); n++; }
+        CHECK(w.pasar == 4, "no se llega al atrio (puerta %d, x=%d)", w.pasar, (int)(w.j.x / SUB));
+        mundo_init(&w, SALA_VENTAS_L); w.sala.bloques = col_larga(SALA_VENTAS_L);
+        for (n = 0; n < 900 && w.j.x / SUB < 1230; n++) {        /* caminando: el cable quema; el piso no se abre sin la esfera */
+            int e = w.j.energia;
+            int x = w.j.x / SUB, salta = (x > 300 && x < 340) || (x > 880 && x < 1010) || (x > 1160 && x < 1200);
+            mundo_paso(&w, BTN_DER | (salta ? BTN_SALTO : 0));
+            if (w.j.energia < e) { quemo = 1; CHECK(x > 780 && x < 890, "SERA se quemó lejos del cable (x=%d)", x); }
+            CHECK(w.j.y / SUB <= 201, "SERA se hundió en el piso (x=%d)", x);
+        }
+        CHECK(quemo, "el cable pelado no quema");
+        w.j.x = 510 * SUB; w.j.y = 112 * SUB; w.j.vx = w.j.vy = 0; w.pasar = 0;         /* en el altillo, bajo la escotilla */
+        for (n = 0; n < 60; n++) mundo_paso(&w, n < 20 ? 0 : BTN_SALTO);
+        CHECK(!w.pasar, "la escotilla se abrió sin la Chispa");
+        partida.puertas |= 1u << w.sala.puertas[1].bit; mundo_bloqueos(&w);
+        for (n = 0; n < 120 && !w.pasar; n++) mundo_paso(&w, n < 50 ? 0 : BTN_SALTO);
+        CHECK(w.pasar == 2, "por la escotilla abierta no se sale (puerta %d, y=%d)", w.pasar, (int)(w.j.y / SUB));
+        aj.mejoras |= M_ESFERA; w.pasar = 0; mundo_bloqueos(&w);
+        w.j.x = 1152 * SUB; w.j.y = 190 * SUB; w.j.vx = w.j.vy = 0;
+        for (n = 0; n < 90 && !w.pasar; n++) mundo_paso(&w, 0);
+        CHECK(w.pasar == 5, "por la tubería no se cae (puerta %d, y=%d)", w.pasar, (int)(w.j.y / SUB));
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */
     {
         static Mundo w;

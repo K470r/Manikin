@@ -560,8 +560,9 @@ static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
 static void n1_sprites(void)
 {
     n1_soltar();
-    PAL_setPalette(PAL3, sala_es_n1(m.sala_id) ? pal_n1_obj : pal_objetos, DMA);
-    if (!sala_es_n1(m.sala_id)) return;
+    bool con = sala_es_n1(m.sala_id) || m.sala_id == SALA_VENTAS_L;      /* en la bodega larga no hay nada que dibujar */
+    PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
+    if (!con) return;
     bool vaina = FALSE, soldado = FALSE;
     for (u8 i = 0; i < m.n_obj; i++) {
         const SpriteDefinition *d = def_de(m.obj[i].tipo);
@@ -811,7 +812,7 @@ static void cargar_graficos(void)
         if (prendida) VDP_setEnable(TRUE);
     } else MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
     n1_sprites();
-    medir_sala(l ? l->n_kit : g->ts->numTile, nb, l ? LARGO_HITO_TILES : 0);
+    medir_sala(l ? l->n_kit : g->ts->numTile, nb, l ? largo_lugar_hito() : 0);
 }
 
 static void entrar_sala(u8 sala)

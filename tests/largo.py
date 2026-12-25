@@ -17,7 +17,7 @@ import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HUMO = 2                     # la sala que tiene humo (la bodega)
+HUMO = (2, 3)                # las salas que tienen humo (la bodega y el piso de ventas)
 SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
 CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
           ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
@@ -65,10 +65,12 @@ class Comparador:
     fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
     def __init__(self):
         self.salas = []
-        for n in ("estacion", "bombas", "bodega"):
+        for n in ("estacion", "bombas", "bodega", "ventas"):
             v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
             a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
-            self.salas.append((self.niveles(v), a))
+            f = os.path.join(RAIZ, "tests", "datos", f"largo_{n}_s.png")
+            s = np.asarray(Image.open(f).convert("L")) > 0 if os.path.exists(f) else np.zeros_like(a)
+            self.salas.append((self.niveles(v), a, s))
         self.cx, self.cy = simbolo("cam_x"), simbolo("cam_y")
 
     @staticmethod
@@ -79,16 +81,16 @@ class Comparador:
         d = bytearray(open(ram, "rb").read()); d[0::2], d[1::2] = d[1::2], d[0::2]
         s32 = lambda a: struct.unpack(">i", d[a:a + 4])[0]
         x, y = s32(self.cx), max(s32(self.cy), 0)
-        v, a = self.salas[sala]
+        v, a, s = self.salas[sala]
         q = np.s_[y:y + 224, x:x + 320]
         f = np.asarray(foto)
         mal = ((f >> 5) != v[q]).any(-1) & a[q]
         self.humo = (0, 0)
-        if sala == HUMO:        # Shadow/Highlight: el techo en sombra; en la franja del humo vale normal, sombra o luz
+        if sala in HUMO:        # Shadow/Highlight: el techo en sombra; en la franja del humo vale normal, sombra o luz
             som = np.abs(f.astype(int) - v[q] * 16).max(-1) <= 18
             luz = np.abs(f.astype(int) - v[q] * 16 - 128).max(-1) <= 18
-            techo = np.zeros_like(mal); techo[:24] = True
-            franja = np.zeros_like(mal); franja[24:120] = True
+            techo = s[q].copy(); techo[24:] = False
+            franja = ~techo; franja[120:] = False
             self.humo = int((som & mal & franja).sum()), int((luz & mal & franja).sum())
             mal = np.where(techo, ~(som | luz) & a[q], np.where(franja, mal & ~som & ~luz, mal))
         mal[:16] = False
@@ -162,6 +164,14 @@ def main():
     for k in range(13): corre_saltando(r, "left", 60, 60); punto(r, f"BODEGA VUELTA {k + 1}", 2)
     rs.append(r)
 
+    # 6. El piso de ventas: de la persiana al atrio, se sube al altillo y vuelve
+    r = Recorrido("ventas", SALA_L1 + 3 - pasos); r.nada(120); punto(r, "VENTAS: ENTRA", 3)
+    for k in range(9): corre_saltando(r, "right", 40, 45); punto(r, f"VENTAS {k + 1}", 3)
+    r.menu(ir=2).nada(120); punto(r, "BAJO EL TECHO ROTO", 3)
+    r.menu(ir=1).nada(30)
+    for k in range(8): corre_saltando(r, "left", 45, 60); punto(r, f"VENTAS VUELTA {k + 1}", 3)
+    rs.append(r)
+
     comp, hoja, tabla, fallos = Comparador(), [], [], []
     alturas, humos = set(), []
     with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
@@ -174,7 +184,7 @@ def main():
             n, x, y = comp.malos(im, os.path.join(E.OUT, f"{r.nombre}_{t - 1}.ram"), real)
             if os.environ.get("VER") and n > 60: comp.ver(os.path.join(E.OUT, f"mal_{r.nombre}_{t}.png"))
             if real == 0: alturas.add(y)
-            if real == HUMO: humos.append(comp.humo)
+            if real in HUMO: humos.append(comp.humo)
             tabla.append((r.nombre, rot, x, y, n, f)); hoja.append((im, rot))
             if n > 60: fallos.append(f"{r.nombre}/{rot}: {n} px distintos de la sala (cámara {x},{y})")
             if f["perdidos"]: fallos.append(f"{r.nombre}/{rot}: {f['perdidos']} cuadros perdidos")
@@ -191,7 +201,7 @@ def main():
             g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
                     f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
         for n, rot, x, y, mal, f in tabla:
-            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA"):
+            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA"):
                 g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
                         f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
                         f"RAM libre {f['ram_libre']} bytes\n")

@@ -61,8 +61,10 @@ static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1
 /* salas largas (docs/TECNICA_MUNDOS.md): su colisión va por bloques y se descomprime al entrar */
 /* La bodega larga ocupa el lugar de la sala 1 (SALA_N1_BODEGA, que queda solo en el menú de prueba): ahí empieza el juego */
 #define SALA_INICIO SALA_L3
-static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO; }     /* las demás son de prueba */
-static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : s - SALA_N1_PRIMERA; }  /* su lugar en el mapa */
+#define SALA_VENTAS_L SALA_L4       /* el piso de ventas en largo: por ahora solo se entra desde el menú de prueba */
+static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L; }     /* las demás son de prueba */
+/* su lugar en el mapa */
+static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_VENTAS_L ? SALA_N1_VENTAS : s) - SALA_N1_PRIMERA; }
 static inline int sala_es_larga(int s) { return s >= SALA_L1 && s < SALAS_N; }
 extern const Sala salas[SALAS_N];
 

@@ -7,7 +7,6 @@
 #include "humo.h"
 
 #define LARGO_BLOQUES_MAX (20 * 14 * 16)    /* 16 pantallas */
-#define LARGO_HITO_TILES  240               /* el lugar de hito en la VRAM */
 #define LARGO_HITOS_MAX   8                 /* por sala */
 
 typedef struct { u16 bx, by, bw, bh, n; const u32 *tiles; const u16 *celdas; } HitoLargo;    /* en bloques */
@@ -29,6 +28,8 @@ const u8 *largo_abrir(const SalaLarga *s);
 void largo_cerrar(void);
 /* Sube el kit a la VRAM desde el tile idx y reserva detrás el lugar de hito. Devuelve los tiles ocupados. */
 u16 largo_cargar_kit(u16 idx);
+/* El lugar de hito mide lo que el hito más grande de la sala. */
+u16 largo_lugar_hito(void);
 /* Con la pantalla apagada: sube el hito que esté cerca y dibuja toda la ventana. */
 void largo_dibujar_todo(s32 cam_x, s32 cam_y);
 /* Cada cuadro: encola las columnas y filas que entran. */

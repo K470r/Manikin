@@ -175,6 +175,7 @@ def reducir(idx, pals, presupuesto, quietos=None, iters=8, seed=3):
         mejor = m[d[m, j].argmin()]        # el tile real más cercano al centro del grupo
         destino[libres[m]] = libres[mejor]
     nuevo = rep[destino[inv]]
+    if quietos is not None: nuevo[quietos.reshape(-1)] = T[quietos.reshape(-1)]     # rep pudo guardar su espejo
     if hueco.any():     # donde el original era transparente, sigue siéndolo (el fondo se ve, no un tile ajeno)
         nuevo = np.where(T == 0, 0, nuevo)
         return _de_tiles(nuevo, h, w), len({_canon(t) for t in nuevo})

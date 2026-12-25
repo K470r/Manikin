@@ -252,10 +252,10 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 2.680 bytes | 7.200 |
-| Trabajo de la CPU, máximo (con humo) | 254 líneas (media hasta 154) | 262 |
-| Tiles | HUD 69, kit 573, hito 240, fondo 204, humo 64; libres 50 | 1.200 |
+| Trabajo de la CPU, máximo (con humo) | 248 líneas (media hasta 153) | 262 |
+| Tiles | HUD 69, kit 573, hito 91, fondo 204, humo 64; libres 199 | 1.200 |
 
-El máximo de CPU queda a 8 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
+El máximo de CPU queda a 14 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
 ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
 
 ## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
@@ -320,3 +320,36 @@ por donde entra y franja donde se junta. En la bodega: rincón 1, trastienda 3, 
   Hay que cambiarles esos colores antes de ponerlos en una sala así. En la bodega no aparece ninguno.
 - Las 25 salas del nivel 1 aún no tienen humo: sus mapas no llevan la prioridad que hace falta.
 - Medido en el emulador. Falta en consola.
+
+## 18. El piso de ventas en largo (25 dic 2026, por aprobar)
+
+VENTAS, 100x14 bloques (5x1 pantallas), en `tools/largo/ventas.py`. Sigue donde termina la bodega: SERA sale por debajo de
+la misma persiana. Se prueba desde el menú; cuando se apruebe, la bodega, la trasera, electrónica, el atrio y las calderas
+tienen que apuntar a ella.
+
+| Tramo (px) | Qué hay |
+|---|---|
+| 0 a 300 | Persiana, maniquíes en tarima con su neón, perchero y maniquí caído |
+| 300 a 760 | Góndola de 1 m para subir al altillo; probadores; panel de fusibles y escotilla de la bodega trasera (Chispa) |
+| 760 a 1104 | Techo roto: arriba se ve electrónica y la vitrina de la Chispa; abajo, escombro y cable pelado |
+| 1104 a 1480 | Boca de tubería con rejilla (esfera), cajas y escaparate de vidrio hacia el atrio |
+| 1480 a 1600 | Frente de neón y salida al atrio |
+
+- **Mismas puertas.** Son las cinco de la sala 3, en el mismo orden y con sus cerrojos: el exportador las lee de
+  `src/core/nivel1_col.c` y aquí solo se da el hueco de cada una (`s.como`).
+- **Fondo.** Es el del atrio, con la misma paleta fría que la bodega, para que se vea igual desde las dos salas.
+- **Humo.** Baja por el techo roto (nivel 3) y se aclara hacia los extremos (1).
+- **Lo que hay que leer bien.** `s.nitido` lista rectángulos que el conversor no junta con otros tiles: carteles, ropa,
+  fusibles. De 5.049 tiles quedan 634. Ayudó poner plafones y ventanas en la misma cuadrícula de 64 px y quitar reflejos.
+- **Lugar de hito.** Ya no son 240 tiles fijos: mide lo que el hito más grande de la sala. Lo que sobra es para el arte.
+
+| Medida (emulador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| DMA por cuadro, máximo | 3.920 bytes | 7.200 |
+| Trabajo de la CPU, máximo | 247 líneas (media hasta 158) | 262 |
+| Tiles libres | 41 | |
+
+**Choques más baratos.** Las puertas cerradas de la sala costaban 22 cuadros perdidos: cada choque probaba hasta 24 puntos
+contra cada una. Ahora se compara caja con caja. Al aterrizar o dar con una pared se prueba solo al cruzar una línea de la
+cuadrícula de 8 px, no píxel por píxel. Falta medir con los 2 maniquíes poseídos que se levantan al volver con la Chispa.

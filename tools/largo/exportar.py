@@ -18,6 +18,7 @@ Formato (propio, explicado en docs/TECNICA_MUNDOS.md):
 Uso: python3 tools/largo/exportar.py"""
 import multiprocessing as mp
 import os
+import re
 import sys
 import numpy as np
 from PIL import Image
@@ -29,6 +30,7 @@ sys.path.append(os.path.join(AQUI, "..", "realista"))
 import conv          # noqa: E402
 import salas as S    # noqa: E402
 import bodega        # noqa: E402
+import ventas        # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
 HITO_MAX = 240       # el lugar de hito en la VRAM
@@ -137,12 +139,12 @@ def celdas(img, al, banco):
                      for y in range(0, h, 8)], dtype=np.int64)
 
 
-def trazado(img, al, pals, tope):
+def trazado(img, al, pals, tope, quietos=None):
     """El arte trazado se convierte como el de las demás salas del juego (conv.plano_multi): cada grupo de tiles
-    parecidos se dibuja de nuevo con su trama. -> (celdas, banco, tiles que salían)."""
+    parecidos se dibuja de nuevo con su trama; los de quietos (máscara de tiles) quedan tal cual. -> (celdas, banco, tiles que salían)."""
     mejor = None
     for k in (0.8, 0.87, 0.94, 1.0, 1.08, 1.18, 1.3, 1.45, 1.65):           # al redibujar, varios grupos quedan iguales: se piden más
-        idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al)
+        idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al, quietos=quietos)
         b = Banco(pals); h, w = idx.shape
         cel = np.array([[b.mete_idx(idx[y:y + 8, x:x + 8]) for x in range(0, w, 8)] for y in range(0, h, 8)], dtype=np.int64)
         if len(b.tiles) <= tope and (mejor is None or len(b.tiles) > len(mejor[1].tiles)): mejor = cel, b
@@ -218,6 +220,15 @@ def vdp(c):
     return b << 9 | g << 5 | r << 1
 
 
+def como(nombre, puertas):
+    """Una sala larga que hace el papel de una del nivel 1 lleva sus mismas puertas, en el mismo orden, con otro hueco."""
+    t = open(os.path.join(ROOT, "src", "core", "nivel1_col.c")).read()
+    lista = re.search(rf"n1_{nombre}_puertas\[\d+\] = \{{(.*)\}};", t)[1]
+    filas = [[q.strip() for q in f.split(",")] for f in re.findall(r"\{([^{}]*)\}", lista)]
+    assert [f[0] for f in filas] == [f"LADO_{p['lado'].upper()}" for p in puertas], nombre
+    return ", ".join("{ " + ", ".join(f[:6] + [str(p[k]) for k in ("r0", "r1", "c0", "c1")]) + " }" for f, p in zip(filas, puertas))
+
+
 def una(par):
     """Convierte una sala (cada una en su proceso). Devuelve lo que aporta a cada archivo generado."""
     i, s, ntot = par
@@ -229,7 +240,9 @@ def una(par):
                                   **s.t.paleta)
     # kit
     traz = getattr(s, "trazada", False)
-    if traz: cel, kit, antes = trazado(s.img, s.al, pals, KIT_MAX)
+    quietos = np.zeros((s.bh * 2, s.bw * 2), bool)
+    for x0, x1, y0, y1 in getattr(s, "nitido", []): quietos[y0 // 8:-(-y1 // 8), x0 // 8:-(-x1 // 8)] = True
+    if traz: cel, kit, antes = trazado(s.img, s.al, pals, getattr(s, "kit_max", KIT_MAX), quietos)
     else:
         kit = Banco(pals)
         cel = celdas(s.img, s.al, kit)
@@ -307,6 +320,9 @@ def una(par):
     os.makedirs(os.path.join(ROOT, "tests", "datos"), exist_ok=True)
     Image.fromarray((va > 0).astype(np.uint8) * 255).convert("1").save(
         os.path.join(ROOT, "tests", "datos", f"largo_{s.nombre.lower()}_a.png"))
+    if sombra is not None:
+        Image.fromarray(np.kron(sombra, np.ones((8, 8), np.uint8)).astype(np.uint8) * 255).convert("1").save(
+            os.path.join(ROOT, "tests", "datos", f"largo_{s.nombre.lower()}_s.png"))
     # fichas
     for pi, nom in ((0, "pal0"), (1, "pal1")):
         v = [0] + [vdp(x) for x in pals[pi]]; v += [0] * (16 - len(v))
@@ -331,6 +347,7 @@ def una(par):
     # lógica
     pu = ", ".join("{ LADO_%s, CERR_%s, %s, 0, 1, 255, %d, %d, %d, %d }"
                    % (p["lado"].upper(), p.get("cerrojo", "libre").upper(), p.get("destino", f"SALA_L{2 - i}"), p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
+    if hasattr(s, "como"): pu = como(s.como, s.puertas)
     cosas = getattr(s, "cosas", [])
     cab = [f"static const Puerta {n}_puertas[] = {{ {pu} }};"]
     if cosas: cab.append(f"static const Cosa {n}_cosas[] = {{ {', '.join('{ %s, %d, %d, %d }' % c for c in cosas)} }};")
@@ -347,7 +364,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

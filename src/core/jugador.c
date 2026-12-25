@@ -37,15 +37,25 @@ static int choca(const Sala *s, int32_t x, int32_t y, int32_t h)
     int32_t x0 = x - J_ANCHO / 2, x1 = x + J_ANCHO / 2 - 1;
     int32_t y0 = y - h, y1 = y - 1;
     if (sala_caja(s, x0, y0, x1, y1)) return 1;
-    if (!s->n_bloq) return 0;
     /* puertas cerradas */
-    for (int32_t yy = y0; ; yy += 8) {
-        if (yy > y1) yy = y1;
-        if (sala_solida(s, x0, yy) || sala_solida(s, x1, yy) || sala_solida(s, x, yy)) return 1;
-        if (yy == y1) break;
+    for (int i = 0; i < s->n_bloq; i++) {
+        const Bloqueo *b = &s->bloq[i];
+        if (x1 >= b->x0 && x0 < b->x1 && y1 >= b->y0 && y0 < b->y1) return 1;
     }
     return 0;
 }
+
+/* Hasta dónde llega un borde de la caja yendo de a hacia b (el paso entero choca). Todo lo sólido está en la cuadrícula
+ * de 8 px: después del primer píxel (por si ya estaba encajada) solo puede chocar al cruzar una línea, y ahí se prueba. */
+#define ACERCAR(a, b, borde, prueba) do { \
+    if ((b) > (a)) while ((a) != (b) && !prueba((a) + 1)) { \
+        (a)++; (a) += -((a) + (borde)) & 7; \
+        if ((a) > (b)) (a) = (b); \
+    } else while ((a) != (b) && !prueba((a) - 1)) { \
+        (a)--; (a) -= ((a) + (borde)) & 7; \
+        if ((a) < (b)) (a) = (b); \
+    } \
+} while (0)
 
 int32_t jugador_alto(const Jugador *j)
 {
@@ -65,8 +75,9 @@ static void mover_x(Jugador *j, const Sala *s)
     int32_t px = a_px(nx), py = a_px(j->y);
     j->choco = 0;
     if (!choca(s, px, py, h)) { j->x = nx; return; }
-    int32_t paso = j->vx > 0 ? 1 : -1, cx = a_px(j->x);
-    while (cx != px && !choca(s, cx + paso, py, h)) cx += paso;
+    int32_t cx = a_px(j->x);
+#define EN_X(v) choca(s, v, py, h)
+    ACERCAR(cx, px, j->vx > 0 ? J_ANCHO / 2 : -(J_ANCHO / 2), EN_X);
     j->x = (cx << 8) | (j->vx > 0 ? 0xFF : 0);
     j->choco = j->vx > 0 ? 1 : 2;
     j->vx = 0;
@@ -82,8 +93,9 @@ static void mover_y(Jugador *j, const Sala *s)
         if (j->vy >= 0 && choca(s, px, a_px(j->y) + 1, h)) j->en_suelo = 1;
         return;
     }
-    int32_t paso = j->vy > 0 ? 1 : -1, cy = a_px(j->y);
-    while (cy != py && !choca(s, px, cy + paso, h)) cy += paso;
+    int32_t cy = a_px(j->y);
+#define EN_Y(v) choca(s, px, v, h)
+    ACERCAR(cy, py, j->vy > 0 ? 0 : -h, EN_Y);
     if (j->vy > 0) { j->en_suelo = 1; j->y = (cy << 8) | 0xFF; }
     else j->y = cy << 8;
     j->vy = 0;
