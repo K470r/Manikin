@@ -217,7 +217,7 @@ principal. Sobre él van caminos alternativos y secretos, y **cada paso bloquead
 con una mejora** [propuesta de cuáles]:
 
 - **Caminos alternativos** (otra ruta entre zonas): ducto del cine, centro comercial → ciudad
-  (Barrida); metro inundado, ciudad → cuevas inundadas (Lastre); silo de misiles, base → cuevas
+  (Barrida); bajada a las cuevas inundadas, desde la ciudad (Lastre); silo de misiles, base → cuevas
   (Salto sierra corta la reja); río bajo las raíces, selva → cuevas (Lanza); grieta profunda,
   cuevas → núcleo (Ancla); río de lava, magma → núcleo (Refrigerante).
 - **Secretos** (salas escondidas con Celdas, guardia o atajos): bodega tras una pared falsa
@@ -261,7 +261,7 @@ Luego abre vueltas a zonas anteriores, donde hay secretos, Celdas y fragmentos d
 | Esfera | 4 Selva | Sumidero de raíces | Gruta sin aire (5), rendijas de toda la superficie (1, 2, 3) |
 | Lanza | 5 Cuevas | Exploradores blindados de la grieta | Río bajo las raíces de la selva (4→5) |
 | Guardia II | 5 Cuevas | Subestación de las cuevas | Desagüe y armería con Celda (2, 6) |
-| Lastre | 6 Cuevas inundadas | Corriente del fondo | Metro inundado (2→6), desagüe a la ciudad (6→2) |
+| Lastre | 6 Cuevas inundadas | Corriente del fondo | Bajada de la ciudad a las cuevas inundadas (2→6), desagüe a la ciudad (6→2) |
 | Refrigerante | 7 Cavernas de magma | Lago de magma | Río de lava al núcleo (7→8) |
 | Ancla | 7 Cavernas de magma | Nodos de las unidades mineras | Grieta profunda (5→8), pozo del ascensor militar (8→3) |
 | Gravedad | 8 Núcleo abisal | Salas de gravedad alterada del núcleo | Fondo de las cuevas inundadas (6) y zonas de gravedad de la nave (9) |

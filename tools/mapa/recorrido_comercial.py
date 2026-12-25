@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Propuesta de recorrido del centro comercial en salas largas: mismas 25 salas y mismos cerrojos, a otro tamaño.
+"""Recorrido aprobado (25 dic) del centro comercial en salas largas: mismas 25 salas y mismos cerrojos, a otro tamaño.
 
 Comprueba que las salas no se pisen, que las que se conectan se toquen, y que el orden de mejoras siempre deje seguir y
 volver. Dibuja docs/img/recorrido_comercial.png. Uso: python3 tools/mapa/recorrido_comercial.py"""
@@ -65,6 +65,24 @@ def comprobar():
         if not nuevas: break
         tiene |= nuevas
     assert 23 in v, "no se llega a la salida"
+    # al volver con lo de otras zonas (docs/DISENO.md): antes de cada etapa lo suyo sigue cerrado, y después se abre
+    zona1 = {"libre", "una_via", "jefe", "chispa", "barrida", "luz", "terminal"}
+    assert tiene == zona1, "en la zona 1 se gana algo que no es de aquí"
+    otras = [({"overclock", "doble", "desacople"}, {2, 7}, {16: 17}), ({"guardia"}, {14}, {}), ({"esfera", "cable"}, {24, 25}, {})]
+    antes = set(v)
+    for gana, abre, desde_fuera in otras:
+        assert not abre & antes, f"{abre & antes} ya estaba abierta sin {sorted(gana)}"
+        tiene |= gana
+        cola = list(antes) + list(desde_fuera.values()); ahora = set(cola)
+        while cola:
+            s = cola.pop()
+            for a, b, c, _ in todas:
+                if c in tiene:
+                    for p, q in ((a, b),) if c == "una_via" else ((a, b), (b, a)):
+                        if p == s and q not in ahora: ahora.add(q); cola.append(q)
+        assert abre <= ahora, f"con {sorted(gana)} no se abre {abre - ahora}"
+        antes = ahora
+    assert antes == set(P), f"nunca se llega a {set(P) - antes}"
     vistos = [CAMINO[0]]
     for a, b in zip(CAMINO, CAMINO[1:]):
         assert any({a, b} == {q[0], q[1]} for q in todas), f"el camino salta de {a} a {b}"
@@ -76,7 +94,7 @@ def dibujar():
     U, V, X0, Y0 = 62, 72, 30, 92
     im = Image.new("RGB", (27 * U + 60, 1100), (16, 17, 24)); d = ImageDraw.Draw(im)
     fu = lambda s, b=False: ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if b else ''}.ttf", s)
-    d.text((X0, 16), "Centro comercial en salas largas [propuesta]", font=fu(26, True), fill="white")
+    d.text((X0, 16), "Centro comercial en salas largas", font=fu(26, True), fill="white")
     total = sum(w * h for _, _, w, h in P.values())
     d.text((X0, 54), f"Las mismas 25 salas, a escala: 1 cuadro = 1 pantalla. De {sum(s[4] * s[5] for s in SALAS.values())} a {total} pantallas.", font=fu(16), fill=(185, 190, 205))
     px = lambda x, y: (X0 + x * U, Y0 + (y - 1) * V)

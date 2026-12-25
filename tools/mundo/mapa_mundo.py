@@ -47,7 +47,7 @@ PASOS = [
     (7, 2, (36, 27), (36, 10), "atajo", "Pozo del ascensor militar: se abre con Ancla"),
     # caminos alternativos: otra ruta entre zonas, bloqueada hasta tener la mejora
     (0, 1, (10, 4), (11, 4), "alterno", "Ducto del cine: Barrida"),
-    (1, 5, (24, 9), (24, 13), "alterno", "Metro inundado: Lastre"),
+    (1, 5, (24, 9), (24, 13), "alterno", "Cuevas inundadas: Lastre"),
     (2, 4, (42, 10), (43, 12), "alterno", "Silo de misiles: Salto sierra corta la reja"),
     (3, 4, (57, 11), (57, 12), "alterno", "Río bajo las raíces: Lanza"),
     (4, 7, (46, 20), (46, 27), "alterno", "Grieta profunda: Ancla"),

@@ -193,4 +193,6 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: Edwin aprobó el piso de ventas en largo. La bodega, la trasera, electrónica, el atrio y las calderas ya llevan
   a él.
 - 25 dic 2026: propuesta de recorrido del centro comercial en salas largas, de 50 a 122 pantallas, con dos atajos nuevos
-  (zonas/centro_comercial_recorrido.md). Por aprobar.
+  (zonas/centro_comercial_recorrido.md).
+- 25 dic 2026: Edwin aprobó el recorrido y recordó que SERA no tiene aún todas las habilidades: la nota del recorrido dice
+  qué se abre con cada una y el script lo comprueba. El paso de la ciudad a la zona 6 se llama cuevas inundadas, no metro.
