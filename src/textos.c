@@ -89,7 +89,7 @@ const char *tx_estado(const char *clave)
 {
     if (idioma == IDIOMA_ES) return clave;
     for (u16 i = 0; i < sizeof(ESTADOS) / sizeof(ESTADOS[0]); i++)
-        if (!strcmp(ESTADOS[i][0], clave)) return ESTADOS[i][1];
+        if (ESTADOS[i][0][0] == clave[0] && !strcmp(ESTADOS[i][0], clave)) return ESTADOS[i][1];
     return clave;
 }
 
@@ -151,15 +151,18 @@ u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio)
 
 u16 texto_fila(u16 *fila, const char *s, u16 pal, bool prio)
 {
-    u16 n = 0;
-    while (*s) fila[n++] = atributo(glifo(&s), pal, prio);
-    return n;
+    u16 *f = fila, a = TILE_ATTR_FULL(pal, prio, FALSE, FALSE, TILE_FONT_INDEX);
+    u8 c;
+    while ((c = *(const u8 *)s))
+        if (c < 127 && !menu_base) { *f++ = a + (c > 32 ? c - 32 : 0); s++; }      /* casi todo: sin pasar por glifo() */
+        else *f++ = atributo(glifo(&s), pal, prio);
+    return f - fila;
 }
 
 u16 texto_largo(const char *s)
 {
     u16 n = 0;
-    while (*s) { glifo(&s); n++; }
+    while (*s) { if (*(const u8 *)s < 127) s++; else glifo(&s); n++; }
     return n;
 }
 

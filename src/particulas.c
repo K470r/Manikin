@@ -28,28 +28,25 @@ static u16 azar(u16 n)
 
 static void ver(Sprite *s, bool si) { SPR_setVisibility(s, si ? AUTO_FAST : HIDDEN); }
 
-void particulas_init(void)
+/* los sprites solo existen en las salas que los usan: el motor los recorre todos en cada cuadro, aunque no se vean */
+static void soltar(void)
 {
-    for (u16 i = 0; i < LLUVIA_N; i++)
-        spr_ll[i] = SPR_addSprite(&spr_lluvia, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    for (u16 i = 0; i < BRASA_N; i++)
-        spr_br[i] = SPR_addSprite(&spr_brasa, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    particulas_ocultar();
+    for (u16 i = 0; i < LLUVIA_N; i++) if (spr_ll[i]) { SPR_releaseSprite(spr_ll[i]); spr_ll[i] = NULL; }
+    for (u16 i = 0; i < BRASA_N; i++) if (spr_br[i]) { SPR_releaseSprite(spr_br[i]); spr_br[i] = NULL; }
 }
 
-/* las salas con humo necesitan estos sprites (el motor tiene 80 para todo): se sueltan y se vuelven a crear al salir */
-void particulas_soltar(void)
+static void pedir(Sprite **s, u16 n, const SpriteDefinition *d)
 {
-    if (!spr_ll[0]) return;
-    for (u16 i = 0; i < LLUVIA_N; i++) { SPR_releaseSprite(spr_ll[i]); spr_ll[i] = NULL; }
-    for (u16 i = 0; i < BRASA_N; i++) { SPR_releaseSprite(spr_br[i]); spr_br[i] = NULL; }
+    for (u16 i = 0; i < n; i++) {
+        s[i] = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
+        if (!s[i]) SYS_die("PARTICULAS: SIN SPRITES");
+    }
 }
 
 void particulas_ocultar(void)
 {
-    if (!spr_ll[0]) return;             /* todavía no se crearon (la primera sala se elige antes) */
-    for (u16 i = 0; i < LLUVIA_N; i++) ver(spr_ll[i], FALSE);
-    for (u16 i = 0; i < BRASA_N; i++) ver(spr_br[i], FALSE);
+    if (spr_ll[0]) for (u16 i = 0; i < LLUVIA_N; i++) ver(spr_ll[i], FALSE);
+    if (spr_br[0]) for (u16 i = 0; i < BRASA_N; i++) ver(spr_br[i], FALSE);
 }
 
 static void brasa_nueva(u16 i, bool abajo)
@@ -62,11 +59,14 @@ static void brasa_nueva(u16 i, bool abajo)
 
 void particulas_sala(u8 sala)
 {
-    particulas_ocultar();
+    soltar();
     modo = sala == SALA_Z3 ? P_LLUVIA : sala == SALA_Z2 ? P_BRASAS : sala == SALA_Z7 ? P_MAGMA :
            sala == SALA_RECARGA ? P_PULSOS : P_NADA;
     for (u16 i = 0; i < LLUVIA_N; i++) { lx[i] = azar(PANT_W + 64) - 32; ly[i] = HUD_Y + azar(PANT_H); }
     for (u16 i = 0; i < BRASA_N; i++) brasa_nueva(i, FALSE);
+    if (modo == P_LLUVIA) pedir(spr_ll, LLUVIA_N, &spr_lluvia);
+    else if (modo != P_NADA) pedir(spr_br, BRASA_N, &spr_brasa);
+    particulas_ocultar();
     cam_ant = -1;
 }
 

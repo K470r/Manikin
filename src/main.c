@@ -123,7 +123,7 @@ static void hud_marco(void)
 /* la línea de estado se arma en RAM y sube en una DMA de 80 bytes: letra por letra costaba unas 40 líneas de CPU.
  * Lleva prioridad: sin ella, las salas con humo la ponen en sombra. */
 static u16 hud_fila[40];
-static void fila_vacia(void) { texto_fila(hud_fila, linea, PAL3, TRUE); }
+static void fila_vacia(void) { memsetU16(hud_fila, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_FONT_INDEX), 40); }
 static u16 fila_texto(const char *s, u16 x) { return texto_fila(&hud_fila[x], s, PAL3, TRUE); }
 static void fila_subir(void) { DMA_queueDma(DMA_VRAM, hud_fila, VDP_WINDOW + 128, 40, 2); }
 
@@ -468,11 +468,16 @@ static void ocultar_sprites(void)
 {
     humo_ocultar();
     SPR_setVisibility(spr_j, HIDDEN); SPR_setVisibility(spr_d, HIDDEN);
-    SPR_setVisibility(spr_ras, HIDDEN); SPR_setVisibility(spr_tom, HIDDEN);
     for (int i = 0; i < CHISPA_MAX; i++) SPR_setVisibility(spr_c[i], HIDDEN);
-    for (int i = 0; i < CABLE_MAX; i++) SPR_setVisibility(spr_cab[i], HIDDEN);
-    for (int i = 0; i < BLANCOS; i++) SPR_setVisibility(spr_bl[i], HIDDEN);
-    for (int i = 0; i < ELEC_N; i++) SPR_setVisibility(spr_el[i], HIDDEN);
+    if (spr_tom) {
+        SPR_setVisibility(spr_tom, HIDDEN);
+        for (int i = 0; i < CABLE_MAX; i++) SPR_setVisibility(spr_cab[i], HIDDEN);
+    }
+    if (spr_ras) {
+        SPR_setVisibility(spr_ras, HIDDEN);
+        for (int i = 0; i < BLANCOS; i++) SPR_setVisibility(spr_bl[i], HIDDEN);
+        for (int i = 0; i < ELEC_N; i++) SPR_setVisibility(spr_el[i], HIDDEN);
+    }
     particulas_ocultar();
     n1_ocultar();
 }
@@ -510,6 +515,35 @@ static const SpriteDefinition *def_de(u8 tipo)
     case COSA_CABLE_PELADO: return &spr_ob_chispazo;
     default:              return NULL;          /* pedestal, directorio, terminal y salida son del escenario */
     }
+}
+
+/* SPR_update recorre todos los sprites que existen, también los escondidos: los del cable de datos solo se piden en
+ * salas con toma, y los blancos, el rastreador y los cables eléctricos, en la sala de prueba */
+static Sprite *pedir(const SpriteDefinition *d, bool prio)
+{
+    Sprite *s = SPR_addSprite(d, 0, 0, TILE_ATTR(PAL3, prio, FALSE, FALSE));
+    if (!s) SYS_die("SALA: SIN SPRITES");
+    SPR_setVisibility(s, HIDDEN);
+    return s;
+}
+
+static void soltar(Sprite **s, u16 n) { for (; n; n--, s++) if (*s) { SPR_releaseSprite(*s); *s = NULL; } }
+
+static void prueba_soltar(void)
+{
+    soltar(spr_cab, CABLE_MAX); soltar(&spr_tom, 1); soltar(&spr_ras, 1); soltar(spr_bl, BLANCOS); soltar(spr_el, ELEC_N);
+}
+
+static void prueba_sprites(void)
+{
+    bool prueba = m.sala_id == SALA_PRUEBA;
+    if (m.sala.toma_y >= 0) for (int i = 0; i < CABLE_MAX; i++) spr_cab[i] = pedir(&spr_cable, TRUE);
+    if (prueba) {
+        spr_ras = pedir(&spr_rastreador, TRUE);
+        for (int i = 0; i < BLANCOS; i++) spr_bl[i] = pedir(&spr_blanco, FALSE);
+    }
+    if (m.sala.toma_y >= 0) spr_tom = pedir(&spr_toma, TRUE);
+    if (prueba) for (int i = 0; i < ELEC_N; i++) spr_el[i] = pedir(&spr_electrico, TRUE);
 }
 
 static void n1_soltar(void)
@@ -647,6 +681,25 @@ static void n1_dibujar(void)
     for (int i = orbes; i < ORBES_MAX; i++) if (spr_orb[i]) SPR_setVisibility(spr_orb[i], HIDDEN);
 }
 
+/* lo que solo hay en la sala de prueba */
+static void prueba_dibujar(void)
+{
+    for (int i = 0; i < BLANCOS; i++) {
+        const Blanco *b = &m.blanco[i];
+        objeto(spr_bl[i], (b->vida || b->reaparece > 90), b->x - 8, b->y - 8);
+        SPR_setFrame(spr_bl[i], !b->vida ? 2 : b->golpe ? 1 : 0);
+    }
+    const Rastreador *r = &m.ras;
+    objeto(spr_ras, r->activo && (r->vida || r->reaparece > 220) && !(r->golpe & 2), a_px(r->x) - 8,
+           r->y + ((m.t >> 3) & 1) - 8);
+    SPR_setFrame(spr_ras, (m.t >> 1) & 1);
+    SPR_setHFlip(spr_ras, r->dir < 0);
+    for (int i = 0; i < ELEC_N; i++) {
+        objeto(spr_el[i], TRUE, ELECTRICO_X0 + i * 16, PISO_Y - 8);
+        SPR_setFrame(spr_el[i], ((m.t >> 2) + i) & 1);
+    }
+}
+
 static void dibujar(void)
 {
     const Jugador *j = &m.j;
@@ -671,7 +724,7 @@ static void dibujar(void)
 
     /* cable de datos: de la toma al cuello (enganchada) o a las manos (subiendo) */
     u16 nc = 0;
-    if ((d->activo && d->conectado) || j->estado == E_ASCENSO) {
+    if (spr_tom && ((d->activo && d->conectado) || j->estado == E_ASCENSO)) {
         s32 x0 = m.sala.toma_x, y0 = m.sala.toma_y + 12;
         s32 x1 = a_px(j->x), y1 = a_px(j->y) - (j->estado == E_ASCENSO ? J_COLGADO - 2 : J_CUELLO);
         s32 dx = x1 - x0; if (dx < 0) dx = -dx;
@@ -686,30 +739,18 @@ static void dibujar(void)
             ver(spr_cab[i], TRUE);
         }
     }
-    for (u16 i = nc; i < CABLE_MAX; i++) ver(spr_cab[i], FALSE);
+    if (spr_tom) {
+        for (u16 i = nc; i < CABLE_MAX; i++) ver(spr_cab[i], FALSE);
+        objeto(spr_tom, TRUE, m.sala.toma_x - 8, m.sala.toma_y);
+        SPR_setFrame(spr_tom, d->activo && d->conectado ? 1 : (m.t >> 5) & 1);
+    }
 
     for (int i = 0; i < CHISPA_MAX; i++) {
         const Chispa *c = &j->chispa[i];
         ver(spr_c[i], c->vida);
         if (c->vida) poner(spr_c[i], a_px(c->x) - 4, a_px(c->y) - 4);
     }
-    bool prueba = m.sala_id == SALA_PRUEBA;
-    for (int i = 0; i < BLANCOS; i++) {
-        const Blanco *b = &m.blanco[i];
-        objeto(spr_bl[i], prueba && (b->vida || b->reaparece > 90), b->x - 8, b->y - 8);
-        SPR_setFrame(spr_bl[i], !b->vida ? 2 : b->golpe ? 1 : 0);
-    }
-    const Rastreador *r = &m.ras;
-    objeto(spr_ras, prueba && r->activo && (r->vida || r->reaparece > 220) && !(r->golpe & 2), a_px(r->x) - 8,
-           r->y + ((m.t >> 3) & 1) - 8);
-    SPR_setFrame(spr_ras, (m.t >> 1) & 1);
-    SPR_setHFlip(spr_ras, r->dir < 0);
-    objeto(spr_tom, m.sala.toma_y >= 0, m.sala.toma_x - 8, m.sala.toma_y);
-    SPR_setFrame(spr_tom, d->activo && d->conectado ? 1 : (m.t >> 5) & 1);
-    for (int i = 0; i < ELEC_N; i++) {
-        objeto(spr_el[i], prueba, ELECTRICO_X0 + i * 16, PISO_Y - 8);
-        SPR_setFrame(spr_el[i], ((m.t >> 2) + i) & 1);
-    }
+    if (spr_ras) prueba_dibujar();
 
     if (sala_es_n1(m.sala_id)) n1_dibujar();
 
@@ -742,9 +783,30 @@ static u16 linea_v(void)
     return v < 224 ? v + 38 : v <= 234 ? v - 224 : v - 218;
 }
 
+/* Perfil: make EXTRA_FLAGS=-DPERFIL (después de make clean) y python3 tests/perfil.py. Dice en qué línea terminó cada
+ * etapa: la suma de todos los cuadros, y la fila del peor. Sin PERFIL no queda nada en la ROM. */
+#ifdef PERFIL
+#define ETAPAS 10
+typedef struct { u16 n, peor; u16 fila[ETAPAS], fila_peor[ETAPAS]; u32 suma[ETAPAS]; } Perfil;
+Perfil perfil;
+#define MARCA(i) (perfil.fila[i] = linea_v() + (vtimer != med_vt ? 262 : 0))
+static void perfil_cuadro(void)
+{
+    if (!med_vt) return;
+    if (!medida.cuadros) memset(&perfil.n, 0, sizeof(perfil));
+    else for (u16 i = 0; i < ETAPAS; i++) perfil.suma[i] += perfil.fila[i];
+    if (medida.cuadros) perfil.n++;
+    if (medida.cuadros && perfil.fila[ETAPAS - 1] > perfil.peor) { perfil.peor = perfil.fila[ETAPAS - 1]; memcpy(perfil.fila_peor, perfil.fila, sizeof(perfil.fila)); }
+}
+#else
+#define MARCA(i)
+#define perfil_cuadro()
+#endif
+
 /* fin del cuadro: lo que hay en la cola de DMA y el tiempo que se usó; espera el borrado vertical */
 static void cerrar_cuadro(void)
 {
+    MARCA(9); perfil_cuadro();
     u32 vt = vtimer;
     u16 dma = DMA_getQueueTransferSize(), tr = linea_v();
     if (med_vt) {
@@ -799,7 +861,7 @@ static void cargar_graficos(void)
         SYS_die(t);
     }
     n1_vram = idx + nb;
-    n1_soltar();
+    n1_soltar(); prueba_soltar();
     n1_vram += humo_sala(l ? l->humo : NULL, n1_vram);
     if (n1_vram > TILE_USER_MAX_INDEX) SYS_die("HUMO: SIN VRAM");
     s16 agua = -1;
@@ -811,7 +873,7 @@ static void cargar_graficos(void)
         largo_dibujar_todo(cam_x, cam_y0());
         if (prendida) VDP_setEnable(TRUE);
     } else MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
-    n1_sprites();
+    n1_sprites(); prueba_sprites();
     medir_sala(l ? l->n_kit : g->ts->numTile, nb, l ? largo_lugar_hito() : 0);
 }
 
@@ -928,12 +990,6 @@ int main(bool hardReset)
     for (int i = 0; i < CHISPA_MAX; i++) spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
     spr_d = SPR_addSprite(&spr_dron, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
     spr_j = SPR_addSprite(&spr_sera, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
-    for (int i = 0; i < CABLE_MAX; i++) spr_cab[i] = SPR_addSprite(&spr_cable, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    spr_ras = SPR_addSprite(&spr_rastreador, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    for (int i = 0; i < BLANCOS; i++) spr_bl[i] = SPR_addSprite(&spr_blanco, 0, 0, TILE_ATTR(PAL3, FALSE, FALSE, FALSE));
-    spr_tom = SPR_addSprite(&spr_toma, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    for (int i = 0; i < ELEC_N; i++) spr_el[i] = SPR_addSprite(&spr_electrico, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    particulas_init();
 
     entrar_sala(SALA_INICIO);        /* el juego empieza donde la IA entra al cuerpo: el pedestal de la bodega */
     cargar_graficos();
@@ -945,6 +1001,7 @@ int main(bool hardReset)
 
     u16 prev = 0xFFFF;     /* el START del título no abre el menú */
     while (TRUE) {
+        MARCA(0);
         u16 p = JOY_readJoypad(JOY_1);
         if ((p & ~prev) & BUTTON_START) { abrir_pausa(); prev = 0xFFFF; continue; }
         prev = p;
@@ -952,16 +1009,22 @@ int main(bool hardReset)
         else mundo_paso(&m, leer_botones(p));
         if (m.pasar) { pasar_sala(); continue; }
         if (m.fin && !m.aviso_t) fin_nivel();
+        MARCA(1);
         camara();
 
         if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());
         else { largo_scroll(cam_x, cam_y0()); VDP_setVerticalScrollVSync(BG_A, cam_y0()); }
+        MARCA(2);
         fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
+        MARCA(3);
         ciclos_sala();
         particulas_paso(cam_x, cam_y0(), m.t, intro != 0);
+        MARCA(4);
         humo_paso(cam_x, cam_y0());
+        MARCA(5);
 
         dibujar();
+        MARCA(6);
         /* salas largas: escribir la línea del HUD cuesta unas 40 líneas y puede coincidir con un cuadro nuevo de SERA; si
            ya es tarde, espera a un cuadro más libre (8 como mucho) */
         static u8 hud_espera = 0;
@@ -970,7 +1033,9 @@ int main(bool hardReset)
         SYS_disableInts();              /* el HUD escribe en la VRAM por la CPU: que no lo corte la línea del agua */
         if (ahora) hud();
         SYS_enableInts();
+        MARCA(7);
         SPR_update();
+        MARCA(8);
         if (larga()) largo_hitos(cam_x, cam_y0());      /* con la DMA que sobró */
         cerrar_cuadro();
     }

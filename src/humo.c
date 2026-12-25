@@ -2,7 +2,6 @@
  * la cámara deja atrás aparecen por el otro lado, así la cantidad no depende de la velocidad de SERA. */
 #include "humo.h"
 #include "resources.h"
-#include "particulas.h"
 
 #define HUD_Y   16
 #define ANCHO   (320 + 64)                  /* la pantalla y una bocanada a cada lado */
@@ -30,12 +29,10 @@ void humo_ocultar(void)
 
 u16 humo_sala(const HumoSala *h, u16 idx)
 {
-    bool habia = hs != NULL;
     hs = h;
     soltar();
     VDP_setHilightShadow(h != NULL);
-    if (!h) { if (habia) particulas_init(); return 0; }
-    particulas_soltar();
+    if (!h) return 0;
     base = idx;
     for (u16 f = 0; f < 4; f++) VDP_loadTileSet(spr_humo.animations[0]->frames[f]->tileset, idx + f * 16, DMA);
     for (u16 i = 0; i < HUMO_N; i++) {
@@ -84,35 +81,42 @@ void humo_paso(s32 cam_x, s32 cam_y)
 {
     if (!hs) return;
     s16 cx = cam_x, cy = cam_y;
-    u16 n = cuantas[nivel_en(hs->alta ? cy + 112 : cx + 160)];
-    s16 y0 = hs->alta ? cy : 0;             /* ahí el humo llena la franja de arriba de la pantalla, esté donde esté */
-    for (u16 i = 0; i < HUMO_N; i++) {
-        Bocanada *b = &boc[i];
+    bool alta = hs->alta;
+    u16 n = cuantas[nivel_en(alta ? cy + 112 : cx + 160)];
+    s16 y0 = alta ? cy : 0;                 /* ahí el humo llena la franja de arriba de la pantalla, esté donde esté */
+    s16 piso = (y0 + hs->y1) << 3;
+    Bocanada *b = boc;
+    for (u16 i = 0; i < HUMO_N; i++, b++) {
         Sprite *s = spr[i];
-        if (++b->t >= VIDA) {
+        u16 t = ++b->t;
+        if (t >= VIDA) {
             if (i >= n) { b->t = VIDA - 1; if (b->viva) { b->viva = FALSE; SPR_setVisibility(s, HIDDEN); } continue; }
             nacer(b, i, cx, y0);
+            t = 0;
         }
         if (!b->viva) continue;
-        if (!(b->t & 1)) b->x += b->vx;
-        if (!(b->t & 3) && b->y < (y0 + hs->y1) << 3) b->y += b->vy;
-        s16 x = (b->x >> 3) - cx;
+        if (!(t & 1)) {
+            b->x += b->vx;
+            if (!(t & 3) && b->y < piso) b->y += b->vy;
+        }
+        s16 x = (b->x >> 3) - cx, y = (b->y >> 3) - cy;
         if (x < -32) { b->x += ANCHO << 3; x += ANCHO; }
         else if (x >= 352) { b->x -= ANCHO << 3; x -= ANCHO; }
-        if (hs->alta) {
-            if ((b->y >> 3) < cy - 32) b->y += 160 << 3;
-            else if ((b->y >> 3) > cy + 128) b->y -= 160 << 3;
+        if (alta) {
+            if (y < -32) { b->y += 160 << 3; y += 160; }
+            else if (y > 128) { b->y -= 160 << 3; y -= 160; }
         }
-        u8 f = (b->t > 40 && b->t < VIDA - 50 ? 1 : 0) + (b->oscura ? 2 : 0);
+        u8 f = (b->oscura ? 2 : 0) + (t > 40 && t < VIDA - 50);
         if (f != b->f) {
             b->f = f;
             SPR_setVRAMTileIndex(s, base + (f << 4));
             SPR_setHFlip(s, b->vx < 0);
             SPR_setVFlip(s, (i & 2) != 0);
         }
-        s16 y = (b->y >> 3) - cy;
-        bool ve = x > -32 && x < 320 && y >= HUD_Y && y < 224;
-        if (ve) SPR_setPosition(s, x, y);
-        SPR_setVisibility(s, ve ? VISIBLE : HIDDEN);
+        /* la visibilidad no es automática, así que se puede escribir la posición directo; y solo se toca al cambiar */
+        if (x > -32 && x < 320 && y >= HUD_Y && y < 224) {
+            s->x = x + 0x80; s->y = y + 0x80;
+            if (!s->visibility) SPR_setVisibility(s, VISIBLE);
+        } else if (s->visibility) SPR_setVisibility(s, HIDDEN);
     }
 }

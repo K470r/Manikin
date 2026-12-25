@@ -202,3 +202,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: Edwin aprobó el atrio en largo. Sus siete salas vecinas ya llevan a él. Todavía sin sus cuatro enemigos.
 - 25 dic 2026: arreglado el paso por las puertas del piso: al subir, soltar el salto cortaba el impulso y SERA volvía a caer a la
   sala de abajo. Pasaba en todas; se vio en la rampa que sube al atrio.
+- 25 dic 2026: cada sala pide solo sus sprites; humo y HUD más baratos. Medidor de CPU por etapas: tests/perfil.py.
