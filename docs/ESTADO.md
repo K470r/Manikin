@@ -192,3 +192,5 @@ Más detalle: `tools/editor/LEEME.md`.
   con el mismo resultado: 1.368.000 cuadros de juego al azar dan las mismas posiciones que antes.
 - 25 dic 2026: Edwin aprobó el piso de ventas en largo. La bodega, la trasera, electrónica, el atrio y las calderas ya llevan
   a él.
+- 25 dic 2026: propuesta de recorrido del centro comercial en salas largas, de 50 a 122 pantallas, con dos atajos nuevos
+  (zonas/centro_comercial_recorrido.md). Por aprobar.
