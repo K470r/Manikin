@@ -149,7 +149,7 @@ Más detalle: `tools/editor/LEEME.md`.
 |---|---|
 | Diseño, mecánicas, mejoras, jefes, plan técnico | [DISENO.md](DISENO.md), [DISENO_SALAS.md](DISENO_SALAS.md), [jefes/](jefes/) |
 | Historia y lore | [HISTORIA.md](HISTORIA.md), [LORE.md](LORE.md) |
-| Mundos largos: técnica y presupuesto | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md) |
+| Mundos largos: técnica, presupuesto y medidas | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), `src/largo.c`, `tools/largo/`, `tests/largo.py` |
 | Intro y prólogo | [INTRO.md](INTRO.md), [PROLOGO.md](PROLOGO.md), `src/intro.c`, `tools/intro/` |
 | Nivel 1 | [zonas/centro_comercial.md](zonas/centro_comercial.md), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md), `data/mundo/zona1.json`, `tools/nivel1/` |
 | Diario técnico de cada cambio | [NOTAS.md](NOTAS.md) |
@@ -165,3 +165,7 @@ Más detalle: `tools/editor/LEEME.md`.
   (`claude/project-thread-spojz8`). La ROM unida compila desde las salas del editor y pasa todas las pruebas.
 - 25 dic 2026: estudio de la técnica de mundos largos, [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), antes del prototipo de la
   fase 1.
+- 25 dic 2026: prototipo de salas largas (fase 1), por aprobar: sala ESTACION de 8x2 pantallas y sala BOMBAS de 3x1,
+  unidas por una puerta. Se entra por el menú de prueba (sala ESTACION, detrás de las del nivel 1). El centro comercial
+  y el editor no cambian. La revisión de la colisión de SERA cuesta menos con el mismo resultado: todas las salas ganan
+  tiempo de CPU. La ROM ya declara 2 MB, el tope: quedan unos 121 KB libres dentro.

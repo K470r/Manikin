@@ -3,6 +3,7 @@
 #pragma once
 #include "core/tipos.h"
 #include "core/nivel1_ids.h"
+#include "core/largo_ids.h"
 
 #define SALA_PRUEBA_W 160
 #define SALA_PRUEBA_H 64
@@ -23,7 +24,7 @@ typedef struct {
     uint8_t lado, cerrojo, destino, pareja;  /* destino: SALA_*; pareja: su puerta en la sala de destino */
     uint8_t entra;              /* 0: puerta de una vía que no se abre desde este lado */
     uint8_t bit;                /* bit de Partida.puertas que la deja abierta (255 = ninguno) */
-    uint8_t r0, r1, c0, c1;     /* el hueco, en tiles */
+    uint16_t r0, r1, c0, c1;    /* el hueco, en tiles (una sala larga pasa de 255) */
 } Puerta;
 
 enum { COSA_RASTREADOR = 0, COSA_TERRESTRE, COSA_ROEDOR, COSA_MANIQUI, COSA_VAINA, COSA_SOLDADO, COSA_CHISPA,
@@ -48,13 +49,17 @@ typedef struct {
     uint8_t oscura;
     uint8_t n_bloq;             /* puertas cerradas de la sala (las pone mundo_init según la partida) */
     Bloqueo bloq[BLOQ_MAX];
+    const uint8_t *bloques;     /* salas largas, en vez de col: (w/2)*(h/2) bytes, uno por bloque de 16x16. Bits 0 a 3:
+                                   sus cuartos de 8x8 sólidos, en orden de lectura; bits 4 a 7: clase (sin uso aún) */
 } Sala;
 
 /* Z1..Z9: vitrinas de las zonas realistas (la sala de muestra de cada zona, para recorrerla con SERA) */
 enum { SALA_RECARGA = 0, SALA_PRUEBA, SALA_LIQUIDOS, SALA_Z1, SALA_Z2, SALA_Z3, SALA_Z4, SALA_Z5, SALA_Z6,
-       SALA_Z7, SALA_Z8, SALA_Z9, SALA_ATRIO, N1_IDS, SALAS_N };
+       SALA_Z7, SALA_Z8, SALA_Z9, SALA_ATRIO, N1_IDS, LARGO_IDS, SALAS_N };
 #define SALA_N1_PRIMERA SALA_N1_BODEGA
-static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALAS_N; }
+static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1_PRIMERA + N1_SALAS; }
+/* salas largas (docs/TECNICA_MUNDOS.md): su colisión va por bloques y se descomprime al entrar */
+static inline int sala_es_larga(int s) { return s >= SALA_L1 && s < SALAS_N; }
 extern const Sala salas[SALAS_N];
 
 static inline int sala_solida(const Sala *s, int32_t px, int32_t py)
@@ -62,11 +67,44 @@ static inline int sala_solida(const Sala *s, int32_t px, int32_t py)
     if (px < 0 || py < 0) return 1;
     int32_t tx = px >> 3, ty = py >> 3;
     if (tx >= s->w || ty >= s->h) return 1;
-    if (s->col[ty * s->w + tx]) return 1;
+    if (s->bloques) {
+        uint8_t b = s->bloques[(uint16_t)((uint16_t)(ty >> 1) * (uint16_t)(s->w >> 1)) + (tx >> 1)];
+        if (b >> (((ty & 1) << 1) | (tx & 1)) & 1) return 1;
+    } else if (s->col[ty * s->w + tx]) return 1;
     for (int i = 0; i < s->n_bloq; i++) {
         const Bloqueo *b = &s->bloq[i];
         if (px >= b->x0 && px < b->x1 && py >= b->y0 && py < b->y1) return 1;
     }
+    return 0;
+}
+
+/* ¿hay algún tile sólido (o borde de la sala) en la caja de píxeles x0..x1, y0..y1? Sin contar los bloqueos. Mira cada
+ * tile una sola vez, con cuentas de 16 bits: preguntar punto por punto le costaba a la 68000 medio cuadro. */
+static inline int sala_caja(const Sala *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    if (x0 < 0 || y0 < 0) return 1;
+    int16_t c0 = (int16_t)(x0 >> 3), c1 = (int16_t)(x1 >> 3), r0 = (int16_t)(y0 >> 3), r1 = (int16_t)(y1 >> 3);
+    if (c1 >= s->w || r1 >= s->h) return 1;
+    if (s->bloques) {
+        int16_t b0 = c0 >> 1, b1 = c1 >> 1, paso = s->w >> 1;
+        const uint8_t *f = s->bloques + (uint16_t)((uint16_t)(r0 >> 1) * (uint16_t)paso);
+        for (int16_t r = r0 >> 1; r <= r1 >> 1; r++, f += paso) {
+            uint8_t fila = 15;
+            if (r << 1 < r0) fila = 12;                     /* solo la mitad de abajo del bloque */
+            if ((r << 1) + 1 > r1) fila &= 3;               /* solo la de arriba */
+            for (int16_t b = b0; b <= b1; b++) {
+                uint8_t v = f[b] & fila;
+                if (!v) continue;
+                if (b << 1 < c0) v &= 10;                   /* solo la mitad derecha */
+                if ((b << 1) + 1 > c1) v &= 5;
+                if (v) return 1;
+            }
+        }
+        return 0;
+    }
+    const uint8_t *f = s->col + (uint32_t)((uint16_t)r0 * (uint16_t)s->w);
+    for (int16_t r = r0; r <= r1; r++, f += s->w)
+        for (int16_t c = c0; c <= c1; c++) if (f[c]) return 1;
     return 0;
 }
 

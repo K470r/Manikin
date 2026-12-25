@@ -16,6 +16,7 @@
 #include "opciones.h"
 #include "core/partida.h"
 #include "nivel1_gen.h"
+#include "largo_gen.h"
 #include "pal_n1.h"
 
 #define PANTALLA_W 320
@@ -56,7 +57,15 @@ static const SalaGfx sala_gfx[SALAS_N] = {
 };
 static const char *const salas_nombre[SALA_N1_PRIMERA] = { "RECARGA", "PRUEBA", "LIQUIDOS", "Z1 COMERCIAL", "Z2 CIUDAD",
     "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE", "ATRIO" };
-static const char *nombre_sala(u8 id) { return sala_es_n1(id) ? n1_nombres[id - SALA_N1_PRIMERA] : salas_nombre[id]; }
+static const char *nombre_sala(u8 id)
+{
+    return sala_es_larga(id) ? largo_nombres[id - SALA_L1] : sala_es_n1(id) ? n1_nombres[id - SALA_N1_PRIMERA] : salas_nombre[id];
+}
+
+/* las salas largas (inc/largo.h) no usan sala_gfx ni MAP_*: tienen su propia ficha y su propio scroll */
+static const SalaLarga *larga(void) { return sala_es_larga(m.sala_id) ? &salas_largas[m.sala_id - SALA_L1] : NULL; }
+/* después de cambiar de sala: la colisión de una sala larga hay que descomprimirla antes de mover nada */
+static void abrir_sala(void) { if (larga()) m.sala.bloques = largo_abrir(larga()); }
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -197,6 +206,7 @@ static const Lugar lugares[SALAS_N][4] = {
     [SALA_Z7] = VITRINA_LUGARES(7), [SALA_Z8] = VITRINA_LUGARES(8), [SALA_Z9] = VITRINA_LUGARES(9),
     [SALA_ATRIO] = { { "SOTANO", ATRIO_INICIO_X, ATRIO_INICIO_Y }, { "PLANTA BAJA", 48, 448 },
                      { "PRIMER PISO", 296, 256 }, { "ARRIBA", 48, 96 } },
+    LARGO_LUGARES
 };
 static u8 lugar;
 static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,
@@ -696,17 +706,71 @@ static void dibujar(void)
     if (pal != paleta_actual) { paleta_actual = pal; PAL_setPalette(PAL2, pal ? pal_sera_danada : pal_sera, DMA_QUEUE); }
 }
 
+/* --- medidas del cuadro (inc/largo.h): en todas las salas, para comparar las largas con las de siempre ------------ */
+static u32 med_vt;
+static u16 linea_v(void);
+
+static void medir_sala(u16 kit, u16 fondo, u16 lugar_hito)
+{
+    u16 carga = medida.carga, subidas = medida.hito_subidas;
+    s16 h = medida.hito_estado;
+    memset(&medida, 0, sizeof(medida));
+    medida.carga = carga;
+    if (lugar_hito) { medida.hito_estado = h; medida.hito_subidas = subidas ? 1 : 0; } else medida.hito_estado = -1;
+    medida.vram_kit = kit; medida.vram_fondo = fondo; medida.vram_hito = lugar_hito;
+    medida.vram_fin = n1_vram; medida.vram_tope = TILE_USER_MAX_INDEX;
+    medida.ram_libre = MEM_getFree();
+    med_vt = 0;
+}
+
+/* líneas desde que empezó el borrado vertical (la 224). El contador V repite 229 a 234: el error es de 6 como mucho */
+static u16 linea_v(void)
+{
+    u16 v = GET_VCOUNTER;
+    return v < 224 ? v + 38 : v <= 234 ? v - 224 : v - 218;
+}
+
+/* fin del cuadro: lo que hay en la cola de DMA y el tiempo que se usó; espera el borrado vertical */
+static void cerrar_cuadro(void)
+{
+    u32 vt = vtimer;
+    u16 dma = DMA_getQueueTransferSize(), tr = linea_v();
+    if (med_vt) {
+        if (vt > med_vt) tr += (u16)(vt - med_vt) * 262;    /* el trabajo pasó de un cuadro */
+        medida.trabajo_suma += tr;
+        if (tr > medida.trabajo_max) medida.trabajo_max = tr;
+        medida.dma_suma += dma;
+        if (dma > medida.dma_max) medida.dma_max = dma;
+        medida.cuadros++;
+    }
+    SYS_doVBlankProcess();
+    u16 fin = linea_v() + 224;
+    vt = vtimer;
+    if (med_vt) {
+        if (fin > medida.fin_dma_max) medida.fin_dma_max = fin;
+        medida.perdidos += (u16)(vt - med_vt) - 1;
+    }
+    med_vt = vt;
+}
+
 /* VRAM: HUD (fijo, al principio), luego los tiles de la sala (plano A) y los del fondo (plano B) */
 static void cargar_graficos(void)
 {
     const SalaGfx *g = &sala_gfx[m.sala_id];
+    const SalaLarga *l = larga();
     u16 idx = idx_hud + ts_hud.numTile + ts_acentos.numTile;
-    if (mapa) MAP_release(mapa);
-    VDP_loadTileSet(g->ts, idx, DMA);
-    mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
-    idx += g->ts->numTile;
-    const Fondo *f = g->fondo ? g->fondo : g->real ? fondo_real(g->real) : fondo_zona(g->zona);
-    memcpy(pal0, (g->real || g->fondo) ? f->pal_a : g->pal, sizeof(pal0));
+    if (mapa) { MAP_release(mapa); mapa = NULL; }
+    bool prendida = VDP_getEnable();
+    if (l) {
+        VDP_setEnable(FALSE);               /* con la pantalla apagada la DMA rinde mucho más */
+        idx += largo_cargar_kit(idx);
+    } else {
+        VDP_loadTileSet(g->ts, idx, DMA);
+        mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
+        idx += g->ts->numTile;
+    }
+    const Fondo *f = l ? l->fondo : g->fondo ? g->fondo : g->real ? fondo_real(g->real) : fondo_zona(g->zona);
+    memcpy(pal0, (l || g->real || g->fondo) ? f->pal_a : g->pal, sizeof(pal0));
     PAL_setColors(0, pal0, 16, DMA);
     VDP_clearPlane(BG_B, TRUE);
     u16 nb;
@@ -727,8 +791,13 @@ static void cargar_graficos(void)
     for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
     const u16 *pa = g->fondo ? NULL : g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
     fondo_agua(pa ? agua : -1, pa, fa, pal0, f ? f->pal_b : pal_ciudad);
-    MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
+    if (l) {
+        VDP_setVerticalScroll(BG_A, cam_y0());
+        largo_dibujar_todo(cam_x, cam_y0());
+        if (prendida) VDP_setEnable(TRUE);
+    } else MAP_scrollToEx(mapa, cam_x, cam_y0(), TRUE);
     n1_sprites();
+    medir_sala(l ? l->n_kit : g->ts->numTile, nb, l ? LARGO_HITO_TILES : 0);
 }
 
 static void entrar_sala(u8 sala)
@@ -736,6 +805,7 @@ static void entrar_sala(u8 sala)
     /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
     if (!sala_es_n1(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
     mundo_init(&m, sala);
+    abrir_sala();
     m.con_rastreador = sala == SALA_PRUEBA;
     cam_x = a_px(m.j.x) - PANTALLA_W / 2;
     cam_y = m.sala.h * 8 - PANTALLA_H;
@@ -764,7 +834,9 @@ static void pasar_sala(void)
     PAL_getColors(0, pal, 64);
     PAL_fadeOutAll(6, FALSE);
     VDP_setEnable(FALSE);
+    u32 t0 = vtimer;
     mundo_pasar(&m);
+    abrir_sala();
     m.con_rastreador = 0;
     intro = 0;
     camara_a_sera();
@@ -776,6 +848,8 @@ static void pasar_sala(void)
     PAL_getColors(0, pal, 32);              /* las dos paletas de la sala nueva; SERA y objetos siguen igual */
     PAL_setColors(0, palette_black, 64, CPU);
     VDP_setEnable(TRUE);
+    medida.carga = vtimer - t0;
+    med_vt = 0;
     PAL_fadeIn(0, 63, pal, 6, FALSE);
 }
 
@@ -864,17 +938,24 @@ int main(bool hardReset)
         if (m.fin && !m.aviso_t) fin_nivel();
         camara();
 
-        MAP_scrollTo(mapa, cam_x, cam_y0());
+        if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());
+        else { largo_scroll(cam_x, cam_y0()); VDP_setVerticalScrollVSync(BG_A, cam_y0()); }
         fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
         ciclos_sala();
         particulas_paso(cam_x, cam_y0(), m.t, intro != 0);
 
         dibujar();
+        /* salas largas: escribir la línea del HUD cuesta unas 40 líneas y puede coincidir con un cuadro nuevo de SERA; si
+           ya es tarde, espera a un cuadro más libre (8 como mucho) */
+        static u8 hud_espera = 0;
+        bool ahora = !larga() || linea_v() < 160 || ++hud_espera > 8;
+        if (ahora) hud_espera = 0;
         SYS_disableInts();              /* el HUD escribe en la VRAM por la CPU: que no lo corte la línea del agua */
-        hud();
+        if (ahora) hud();
         SYS_enableInts();
         SPR_update();
-        SYS_doVBlankProcess();
+        if (larga()) largo_hitos(cam_x, cam_y0());      /* con la DMA que sobró */
+        cerrar_cuadro();
     }
     return 0;
 }

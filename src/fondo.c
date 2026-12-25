@@ -43,6 +43,7 @@ const Fondo *fondo_real(u16 zona)
 }
 
 static u16 mapa_buf[64 * 32];
+u16 *fondo_buf(void) { return mapa_buf; }
 
 u16 fondo_cargar(const Fondo *f, u16 idx)
 {
@@ -122,7 +123,7 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
             s16 l0 = (s16)b->y0 - vs_b, l1 = (s16)b->y1 - vs_b;
             if (l0 < 0) l0 = 0;
             if (l1 > LINEAS) l1 = LINEAS;
-            for (s16 l = l0; l < l1; l++) hs_b[l] = v;
+            if (l1 > l0) memsetU16((u16 *)&hs_b[l0], v, l1 - l0);
         }
         /* las filas del final del plano B (si vs_b > 0) repiten la última banda: ya están escritas */
         for (u16 k = 0; k < fz->n_ondas; k++) {
@@ -150,11 +151,11 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
         }
     } else {
         s16 v = -(s16)(((s32)cam_x * factor_simple) >> 8);
-        for (u16 l = 0; l < LINEAS; l++) hs_b[l] = v;
+        memsetU16((u16 *)hs_b, v, LINEAS);
     }
 
     /* plano A: la cámara; bajo el agua, una onda suave en los dos planos */
-    for (u16 l = 0; l < LINEAS; l++) hs_a[l] = -(s16)cam_x;
+    memsetU16((u16 *)hs_a, -(s16)cam_x, LINEAS);
     if (sup < LINEAS) {
         for (u16 l = sup + 2; l < LINEAS; l++) {
             u16 ang = (u16)((l + cam_y) * 24 + t * 6) & 1023;

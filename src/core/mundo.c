@@ -13,6 +13,7 @@ void mundo_init(Mundo *m, uint8_t sala)
     m->sala = salas[sala];
     jugador_init(&m->j, m->sala.inicio_x, m->sala.inicio_y);
     if (sala_es_n1(sala)) { mundo_bloqueos(m); objetos_init(m); return; }
+    if (sala_es_larga(sala)) { mundo_bloqueos(m); return; }
     if (sala != SALA_PRUEBA) return;        /* los blancos, el rastreador y el piso eléctrico son de la sala de prueba */
     for (int i = 0; i < BLANCOS; i++) {
         m->blanco[i].x = blancos_pos[i][0]; m->blanco[i].y = blancos_pos[i][1]; m->blanco[i].vida = 3;
@@ -102,7 +103,7 @@ void mundo_pasar(Mundo *m)
     uint8_t t = m->t;
     mundo_init(m, destino);
     m->t = t;
-    partida.visitadas |= (uint32_t)1 << (destino - SALA_N1_PRIMERA);
+    if (sala_es_n1(destino)) partida.visitadas |= (uint32_t)1 << (destino - SALA_N1_PRIMERA);
     const Puerta *q = &m->sala.puertas[llega];
     int32_t x, y;
     switch (q->lado) {
@@ -125,6 +126,7 @@ void mundo_paso(Mundo *m, uint8_t b)
     m->t++;
     jugador_paso(j, &m->sala, b);
     if (sala_es_n1(m->sala_id)) { revisar_puertas(m); objetos_paso(m); return; }
+    if (sala_es_larga(m->sala_id)) { revisar_puertas(m); return; }
     if (m->sala_id != SALA_PRUEBA) return;
 
     /* blancos */

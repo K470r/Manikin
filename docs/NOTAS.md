@@ -640,3 +640,11 @@ editan con el editor de tools/editor/ (ver tools/editor/LEEME.md): en claude.ai 
 camino a la ROM. mapa.py y salas.py leen el JSON (con MANIKIN_SALAS_PY=1 vuelven a las definiciones viejas en
 Python, que quedan como historia). El C y el arte que salen del JSON son idénticos a los de antes. La caché del arte
 va por forma de sala (tema, cuadrícula, puertas, cosas del escenario) en /mnt/project-files/manikin/cache_arte.
+
+## Salas largas, prototipo de la fase 1 (25 dic)
+
+Las piezas y las salas ESTACION y BOMBAS se arman en `tools/largo/`; `python3 tools/largo/exportar.py` regenera
+`res/largo/`, `res/largo_res.res`, las tablas de C y las vistas de `docs/img/largo_*.png` (~20 s). El motor es
+`src/largo.c`; técnica y medidas en TECNICA_MUNDOS.md. Las salas largas van al final del enum de salas para no mover
+los números de las demás. `tests/largo.py` recorre y compara; con `VER=1` guarda las diferencias en magenta.
+No se hizo el `git bundle`: la carpeta `/mnt/project-files/` no existía en esta sesión.

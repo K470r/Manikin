@@ -3,6 +3,7 @@
 #include "core/salas_col.h"
 #include "core/vitrinas_col.h"
 #include "nivel1_salas.inc"
+#include "largo_salas.inc"
 
 #define VITRINA(n, nl, ...) { &vitrina##n##_col[0][0], VITRINA_W, VITRINA_H, 0, -1, 0, 0, \
     VITRINA##n##_INICIO_X, VITRINA##n##_INICIO_Y, nl, { __VA_ARGS__ } }
@@ -25,4 +26,6 @@ const Sala salas[SALAS_N] = {
     [SALA_ATRIO] = { &atrio_col[0][0], ATRIO_W, ATRIO_H, 0, -1, 0, 0, ATRIO_INICIO_X, ATRIO_INICIO_Y, 0, { { 0 } } },
     /* nivel 1: las 25 salas del centro comercial (tools/nivel1/exportar.py) */
     N1_SALAS_TABLA
+    /* salas largas: prototipo de la fase 1 (tools/largo/exportar.py) */
+    LARGO_SALAS_TABLA
 };

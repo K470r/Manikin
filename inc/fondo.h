@@ -30,6 +30,8 @@ const Fondo *fondo_real(u16 zona);
 
 /* Carga el plano B de un fondo en VRAM a partir del tile idx y su paleta en PAL1. Devuelve los tiles usados. */
 u16 fondo_cargar(const Fondo *f, u16 idx);
+/* Búfer de 4 KB que solo se usa al cargar un fondo: sirve para descomprimir mientras se carga una sala. */
+u16 *fondo_buf(void);
 /* Fondo de una sola banda (la ciudad de la sala de prueba): el plano B ya está dibujado; factor en 1/256. */
 void fondo_simple(u16 factor);
 
