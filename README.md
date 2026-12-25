@@ -14,12 +14,32 @@ Tras una invasión alienígena, una IA de laboratorio escapa por un cable de red
 ![Mecánicas de SERA](docs/img/mecanicas.png)
 
 - Intro de 9 escenas, título con el fondo del planeta, opciones (idioma español/inglés y botones) y prólogo.
-- Nivel 1, el centro comercial: 25 salas (50 pantallas) con arte realista, puertas con cerrojo, enemigos, objetos y
-  peligros. Las salas se arman con el editor de mundos (`data/mundo/zona1.json`).
+- Nivel 1, el centro comercial: 25 salas con arte prerenderizado, puertas con cerrojo, objetos y peligros.
+- Seis enemigos animados (98 cuadros): rastreador, rastreador terrestre, roedor de cables, maniquí poseído, vaina
+  centinela y soldado de asalto.
 - SERA con todas sus mecánicas; menú de pausa con mapa, pantalla de SERA y opciones.
 - Núcleo portable (`src/core/`, máquina de estados) probado en el PC; la capa de la Genesis está en `src/main.c`.
 
-Lo que falta está en [docs/ESTADO.md](docs/ESTADO.md).
+### Salas largas
+
+El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y fondo en movimiento
+([recorrido](docs/zonas/centro_comercial_recorrido.md)). Las demás se juegan en su versión corta.
+
+| Sala | Tamaño (pantallas) | Estado |
+|---|---|---|
+| 1 Bodega de recarga | 5 x 1 | Aprobada |
+| 3 Piso de ventas | 5 x 1 | Aprobada |
+| 6 Atrio colapsado | 2 x 5 | Aprobada |
+| 5 Electrónica | 3 x 1 | Por aprobar |
+
+![Bodega](docs/img/largo_bodega.png)
+![Piso de ventas](docs/img/largo_ventas.png)
+![Electrónica](docs/img/largo_electronica.png)
+
+**Camino para probar:** bodega, piso de ventas, atrio, y en el piso 1 a la izquierda, electrónica. Ahí está la Chispa, el
+primer disparo; al volver a ventas despiertan los maniquíes poseídos.
+
+Lo que falta está en [docs/ESTADO.md](docs/ESTADO.md). Todo se ha probado en emulador, todavía no en una consola real.
 
 ## Controles (aprobados por Edwin el 17 dic; se cambian en Opciones)
 
@@ -45,3 +65,4 @@ En las ROM de prueba, pausa + abajo + START abre el menú de prueba (mejoras, Gu
     # o a mano:
     make                                          # -> out/rom.bin
     bash tests/run_all.sh                         # pruebas en el PC y en el emulador sin pantalla
+    python3 tools/largo/exportar.py               # solo al cambiar una sala larga (tools/largo/)
