@@ -67,28 +67,28 @@ static void marco(Texto titulo, Texto rotulo, Texto ayuda)
 
 static bool sala_conocida(u16 n, u8 actual)
 {
-    return ((partida.visitadas >> n) & 1) || partida.mapa || n + SALA_N1_PRIMERA == actual;
+    return ((partida.visitadas >> n) & 1) || partida.mapa || n == sala_en_mapa(actual);
 }
 
 static void pantalla_mapa(const Mundo *m)
 {
     marco(TX_MAPA, TX_ZONA1, TX_AYUDA_PAUSA_MAPA);
     panel(1, 4, 38, 20);
-    if (!sala_es_n1(m->sala_id)) {       /* salas de prueba: no son parte del mapa */
+    if (!sala_es_juego(m->sala_id)) {       /* salas de prueba: no son parte del mapa */
         texto_centro(BG_B, tx(TX_SIN_MAPA), 13, PAL1, TRUE);
         return;
     }
     for (u16 n = 0; n < N1_SALAS; n++) {
         if (!sala_conocida(n, m->sala_id)) continue;
         const SalaMapa *s = &n1_mapa[n];
-        bool vista = ((partida.visitadas >> n) & 1) || n + SALA_N1_PRIMERA == m->sala_id;
+        bool vista = ((partida.visitadas >> n) & 1) || n == sala_en_mapa(m->sala_id);
         u16 b = vista ? PZ_SALA_E : PZ_DESC_E;  /* E, T, L, F, TP, LP en ese orden */
         recuadro(b, b + 1, b + 2, b + 3, MAPA_X + s->x * CELDA, MAPA_Y + s->y * CELDA, s->w * CELDA, s->h * CELDA);
     }
     for (u16 i = 0; i < N1_PUERTAS; i++) {
         const PuertaMapa *p = &n1_puertas_mapa[i];
         if (!sala_conocida(p->sala, m->sala_id)) continue;
-        bool vista = ((partida.visitadas >> p->sala) & 1) || p->sala + SALA_N1_PRIMERA == m->sala_id;
+        bool vista = ((partida.visitadas >> p->sala) & 1) || p->sala == sala_en_mapa(m->sala_id);
         u16 tp = vista ? PZ_SALA_TP : PZ_DESC_TP, lp = vista ? PZ_SALA_LP : PZ_DESC_LP;
         u16 x = MAPA_X + p->x * CELDA, y = MAPA_Y + p->y * CELDA;
         switch (p->lado) {
@@ -102,8 +102,9 @@ static void pantalla_mapa(const Mundo *m)
         if (n1_mapa[n].pedestal && sala_conocida(n, m->sala_id))
             icono(PZ_PEDESTAL, MAPA_X + n1_mapa[n].x * CELDA + 1, MAPA_Y + n1_mapa[n].y * CELDA + 1);
     /* SERA: la pantalla de la sala en la que está */
-    const SalaMapa *s = &n1_mapa[m->sala_id - SALA_N1_PRIMERA];
+    const SalaMapa *s = &n1_mapa[sala_en_mapa(m->sala_id)];
     s16 cx = a_px(m->j.x) / 320, cy = (a_px(m->j.y) - 1) / 224;
+    if (sala_es_larga(m->sala_id)) cx = cx * s->w / (m->sala.w / 40);     /* mide más pantallas que su lugar en el mapa */
     if (cx < 0) cx = 0;
     if (cx >= s->w) cx = s->w - 1;
     if (cy < 0) cy = 0;

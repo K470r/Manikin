@@ -110,7 +110,7 @@ class Comparador:
 def main():
     os.makedirs(E.OUT, exist_ok=True)
     med = simbolo("medida")
-    pasos = E.SALA_N1_BODEGA
+    pasos = E.SALA_INICIO
     rs = []
 
     def punto(r, rotulo, sala, t=None):

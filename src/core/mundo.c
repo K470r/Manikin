@@ -12,7 +12,7 @@ void mundo_init(Mundo *m, uint8_t sala)
     m->sala_id = sala;
     m->sala = salas[sala];
     jugador_init(&m->j, m->sala.inicio_x, m->sala.inicio_y);
-    if (sala_es_n1(sala)) { mundo_bloqueos(m); objetos_init(m); return; }
+    if (sala_es_juego(sala)) { mundo_bloqueos(m); objetos_init(m); return; }
     if (sala_es_larga(sala)) { mundo_bloqueos(m); return; }
     if (sala != SALA_PRUEBA) return;        /* los blancos, el rastreador y el piso eléctrico son de la sala de prueba */
     for (int i = 0; i < BLANCOS; i++) {
@@ -60,6 +60,7 @@ void mundo_bloqueos(Mundo *m)
         const Puerta *p = &s->puertas[i];
         int barrida = p->cerrojo == CERR_BARRIDA;
         if (!barrida && !mundo_puerta_cerrada(m, i)) continue;
+        if (sala_es_larga(m->sala_id) && p->lado == LADO_ARR) continue;    /* salas largas: el techo ya es sólido ahí; un bloqueo solo gasta CPU */
         Bloqueo *b = &s->bloq[s->n_bloq++];
         b->x0 = p->c0 * 8; b->x1 = (p->c1 + 1) * 8; b->y0 = p->r0 * 8; b->y1 = (p->r1 + 1) * 8;
         if (barrida) b->y1 -= 32;               /* persiana a media altura: abajo quedan 32 px (barrida: 26) */
@@ -101,9 +102,10 @@ void mundo_pasar(Mundo *m)
     uint8_t destino = p->destino, llega = p->pareja;
     Jugador j = m->j;
     uint8_t t = m->t;
+    if (sala_es_juego(m->sala_id)) partida.visitadas |= (uint32_t)1 << sala_en_mapa(m->sala_id);   /* la primera sala */
     mundo_init(m, destino);
     m->t = t;
-    if (sala_es_n1(destino)) partida.visitadas |= (uint32_t)1 << (destino - SALA_N1_PRIMERA);
+    if (sala_es_juego(destino)) partida.visitadas |= (uint32_t)1 << sala_en_mapa(destino);
     const Puerta *q = &m->sala.puertas[llega];
     int32_t x, y;
     switch (q->lado) {
@@ -125,7 +127,7 @@ void mundo_paso(Mundo *m, uint8_t b)
     Rastreador *r = &m->ras;
     m->t++;
     jugador_paso(j, &m->sala, b);
-    if (sala_es_n1(m->sala_id)) { revisar_puertas(m); objetos_paso(m); return; }
+    if (sala_es_juego(m->sala_id)) { revisar_puertas(m); objetos_paso(m); return; }
     if (sala_es_larga(m->sala_id)) { revisar_puertas(m); return; }
     if (m->sala_id != SALA_PRUEBA) return;
 

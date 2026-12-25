@@ -16,6 +16,7 @@ import largo as L            # noqa: E402
 import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
+PRIMERA = 13                 # SALA_N1_PRIMERA (inc/core/sala.h)
 TOPE = 0.12                  # parte distinta permitida: enemigos, SERA, objetos y colores animados
 
 
@@ -27,8 +28,8 @@ def main():
 
     def una(k):
         # se pasa antes por una sala larga: al salir de ella tiene que devolver su RAM
-        r = L.Recorrido(f"n1_{k}", L.SALA_L1 - E.SALA_N1_BODEGA)
-        r.menu(sala=k - (L.SALA_L1 - E.SALA_N1_BODEGA)).nada(30)
+        r = L.Recorrido(f"n1_{k}", L.SALA_L1 - E.SALA_INICIO)
+        r.menu(sala=PRIMERA + k - L.SALA_L1).nada(30)
         r.ord.append(f"ram@{r.t - 1}")
         t = r.t
         r.foto(nombres[k]).nada(1)

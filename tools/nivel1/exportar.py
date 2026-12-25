@@ -45,6 +45,11 @@ def ident(n):
     return "SALA_N1_" + SALAS[n][1]
 
 
+def destino(n):
+    """A dónde lleva una puerta. La sala 1 se juega en su versión larga (tools/largo/bodega.py)."""
+    return "SALA_INICIO" if SALAS[n][1] == "BODEGA" else ident(n)
+
+
 def bit_de_conexion():
     """Cada conexión con cerrojo que se abre una vez (una vía, chispa) tiene un bit de la partida."""
     bits, k = {}, 0
@@ -78,7 +83,7 @@ def codigo(salas):
             r0, r1, c0, c1 = s.hueco(i, p)
             ci = con_de[n][i]
             bit = bits.get(ci, 255)
-            pu.append(f"{{{LADOS[p['lado']]}, CERR_{p['cerrojo'].upper()}, {ident(p['destino'])}, {p['pareja']}, "
+            pu.append(f"{{{LADOS[p['lado']]}, CERR_{p['cerrojo'].upper()}, {destino(p['destino'])}, {p['pareja']}, "
                       f"{int(p['entra'])}, {bit}, {r0}, {r1}, {c0}, {c1}}}")
         c.append(f"const Puerta n1_{low}_puertas[{max(1, len(pu))}] = {{ " + (", ".join(pu) or "{0}") + " };")
         co = [f"{{COSA_{t.upper()}, {e}, {x}, {y}}}" for (t, x, y, e) in s.cosas]

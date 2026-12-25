@@ -17,7 +17,7 @@ ATRIO = 12                   # SALA_ATRIO
 class Vitrina(E.Escena):
     def __init__(self, n):
         self.nombre, self.t, self.ord, self.fotos = f"z{n}", E.G, [], []
-        self.menu(sala=PRIMERA_Z + n - 1 - E.SALA_N1_BODEGA).nada(40)   # el juego arranca en la bodega del nivel 1
+        self.menu(sala=PRIMERA_Z + n - 1 - E.SALA_INICIO).nada(40)   # el juego arranca en la bodega
 
 
 def main():
@@ -38,7 +38,7 @@ def main():
     # atrio colapsado: entra por el sótano y visita cada piso con IR A
     e = E.Escena.__new__(E.Escena)
     e.nombre, e.t, e.ord, e.fotos = "atrio", E.G, [], []
-    e.menu(sala=ATRIO - E.SALA_N1_BODEGA).nada(40).foto("SOTANO").junto(["right"], 60).foto("SOTANO DERECHA").nada(2)
+    e.menu(sala=ATRIO - E.SALA_INICIO).nada(40).foto("SOTANO").junto(["right"], 60).foto("SOTANO DERECHA").nada(2)
     for k, nom in ((1, "PLANTA BAJA"), (1, "PRIMER PISO"), (1, "ARRIBA")):
         e.menu(ir=k).nada(40).foto(nom).nada(2)
     E.hoja(e.correr(0), os.path.join(E.OUT, "atrio.png"), cols=3)

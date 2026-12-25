@@ -59,6 +59,10 @@ enum { SALA_RECARGA = 0, SALA_PRUEBA, SALA_LIQUIDOS, SALA_Z1, SALA_Z2, SALA_Z3, 
 #define SALA_N1_PRIMERA SALA_N1_BODEGA
 static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1_PRIMERA + N1_SALAS; }
 /* salas largas (docs/TECNICA_MUNDOS.md): su colisión va por bloques y se descomprime al entrar */
+/* La bodega larga ocupa el lugar de la sala 1 (SALA_N1_BODEGA, que queda solo en el menú de prueba): ahí empieza el juego */
+#define SALA_INICIO SALA_L3
+static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO; }     /* las demás son de prueba */
+static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : s - SALA_N1_PRIMERA; }  /* su lugar en el mapa */
 static inline int sala_es_larga(int s) { return s >= SALA_L1 && s < SALAS_N; }
 extern const Sala salas[SALAS_N];
 

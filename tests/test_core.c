@@ -646,8 +646,12 @@ int main(void)
        puerta da al piso de ventas de siempre */
     {
         static Mundo w;
+        partida_nueva(&partida);
+        CHECK(partida.sala_guardado == SALA_INICIO && SALA_INICIO == SALA_L3, "el juego no empieza en la bodega larga");
+        partida.sala_guardado = 0;
         mundo_init(&w, SALA_L3);
         w.sala.bloques = col_larga(SALA_L3);
+        CHECK(!w.guardar, "guardó antes de tiempo");
         CHECK(w.sala.w == 200 && w.sala.h == 28, "la bodega larga no es de 5x1 pantallas: %dx%d tiles", w.sala.w, w.sala.h);
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
         CHECK(w.j.en_suelo && w.j.y / SUB == 200, "SERA no despierta sobre el pedestal (y=%d)", (int)(w.j.y / SUB));
@@ -657,6 +661,12 @@ int main(void)
         if (w.pasar) {
             mundo_pasar(&w);
             CHECK(w.sala_id == SALA_N1_VENTAS, "la bodega larga llevó a la sala %d", w.sala_id);
+            /* es la sala 1 del juego: queda vista en el mapa, guarda en su pedestal y del piso de ventas se vuelve a ella */
+            CHECK((partida.visitadas & 1) && partida.sala_guardado == SALA_INICIO, "la primera sala no quedó vista o guardada");
+            for (n = 0; n < 200 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ);
+            CHECK(w.pasar, "del piso de ventas no se vuelve");
+            mundo_pasar(&w);
+            CHECK(w.sala_id == SALA_INICIO && w.j.x / SUB > 1500, "al volver llegó a la sala %d, x %d", w.sala_id, (int)(w.j.x / SUB));
         }
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */

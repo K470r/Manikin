@@ -31,6 +31,8 @@ void texto_acentos(u16 idx);
 void texto_fuente_menu(u16 idx);
 /* dibuja s (UTF-8) en el plano; devuelve cuántas casillas ocupó */
 u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio);
+/* lo mismo, pero en una fila en RAM (para subirla por DMA) */
+u16 texto_fila(u16 *fila, const char *s, u16 pal, bool prio);
 u16 texto_largo(const char *s);
 void texto_centro(VDPPlane plano, const char *s, u16 y, u16 pal, bool prio);
 /* borra n casillas con el fondo de la fuente (espacio) */

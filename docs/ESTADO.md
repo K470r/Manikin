@@ -48,6 +48,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Prólogo | SERA despierta en el pedestal, ve a los invasores por las cámaras, piensa "Este cuerpo es frágil…" y empieza el juego | [PROLOGO.md](PROLOGO.md) |
 | Pausa | Mapa (B cambia de zona), pantalla de SERA (C), opciones (A), START vuelve | [DISENO.md](DISENO.md), "Menú de pausa" |
 | Nivel 1, centro comercial | 25 salas, 50 pantallas, arte realista de todas, puertas con cerrojo, 6 enemigos, objetos (Chispa, Barrida, celdas, fragmentos 1 y 2, pedestales, directorio, terminal, salida) y peligros (cable pelado, vapor, ventilador). Partida nueva sin mejoras | [img/nivel1_salas_con_enemigos.png](img/nivel1_salas_con_enemigos.png), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md) |
+| Primera sala en largo | Bodega de 5 pantallas, continúa donde termina el prólogo; humo por zonas. Ahí empieza el juego | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), secciones 15 y 17 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija; en el juego se mueven pero **todavía no están animados** | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -183,3 +184,6 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: anotado lo aprendido de Megametroid (conversores y rutinas del 68000) en TECNICA_MUNDOS.md, sección 16.
 - 25 dic 2026: la bodega larga continúa donde termina el prólogo (listones, poste y pedestal de la intro), todo a la escala
   de SERA (32 px por metro), y con humo que entra por las ventanas con Shadow/Highlight y nivel por zona. Por aprobar.
+- 25 dic 2026: Edwin aprobó la primera sala. El juego ya empieza en la bodega larga: sus puertas, el pedestal, el mapa y el
+  guardado la tratan como la sala 1. La bodega anterior queda solo en el menú de prueba y en el editor. La línea del HUD
+  se sube por DMA y ya no se ve gris en la sala con humo.

@@ -149,6 +149,13 @@ u16 texto(VDPPlane plano, const char *s, u16 x, u16 y, u16 pal, bool prio)
     return n;
 }
 
+u16 texto_fila(u16 *fila, const char *s, u16 pal, bool prio)
+{
+    u16 n = 0;
+    while (*s) fila[n++] = atributo(glifo(&s), pal, prio);
+    return n;
+}
+
 u16 texto_largo(const char *s)
 {
     u16 n = 0;

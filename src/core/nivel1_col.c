@@ -64,7 +64,7 @@ const unsigned char n1_ducto_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_ducto_puertas[2] = { {LADO_ABA, CERR_DESACOPLE, SALA_N1_BODEGA, 1, 1, 255, 25, 27, 54, 61}, {LADO_DER, CERR_DESACOPLE, SALA_N1_TRASERA, 0, 1, 255, 9, 18, 78, 79} };
+const Puerta n1_ducto_puertas[2] = { {LADO_ABA, CERR_DESACOPLE, SALA_INICIO, 1, 1, 255, 25, 27, 54, 61}, {LADO_DER, CERR_DESACOPLE, SALA_N1_TRASERA, 0, 1, 255, 9, 18, 78, 79} };
 const Cosa n1_ducto_cosas[5] = { {COSA_FRAGMENTO, 1, 40, 144}, {COSA_VENTILADOR, 0, 280, 152}, {COSA_ROEDOR, 0, 100, 152}, {COSA_ROEDOR, 0, 270, 152}, {COSA_ROEDOR, 0, 560, 152} };
 
 const unsigned char n1_ventas_col[2240] = {
@@ -97,7 +97,7 @@ const unsigned char n1_ventas_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_ventas_puertas[5] = { {LADO_IZQ, CERR_LIBRE, SALA_N1_BODEGA, 0, 1, 255, 15, 24, 0, 1}, {LADO_ARR, CERR_CHISPA, SALA_N1_TRASERA, 1, 1, 0, 0, 2, 18, 25}, {LADO_ARR, CERR_UNA_VIA, SALA_N1_ELECTRONICA, 0, 0, 1, 0, 2, 56, 63}, {LADO_DER, CERR_LIBRE, SALA_N1_ATRIO, 0, 1, 255, 15, 24, 78, 79}, {LADO_ABA, CERR_ESFERA, SALA_N1_CALDERAS, 0, 1, 255, 25, 27, 28, 31} };
+const Puerta n1_ventas_puertas[5] = { {LADO_IZQ, CERR_LIBRE, SALA_INICIO, 0, 1, 255, 15, 24, 0, 1}, {LADO_ARR, CERR_CHISPA, SALA_N1_TRASERA, 1, 1, 0, 0, 2, 18, 25}, {LADO_ARR, CERR_UNA_VIA, SALA_N1_ELECTRONICA, 0, 0, 1, 0, 2, 56, 63}, {LADO_DER, CERR_LIBRE, SALA_N1_ATRIO, 0, 1, 255, 15, 24, 78, 79}, {LADO_ABA, CERR_ESFERA, SALA_N1_CALDERAS, 0, 1, 255, 25, 27, 28, 31} };
 const Cosa n1_ventas_cosas[1] = { {COSA_CABLE_PELADO, 424, 384, 200} };
 
 const unsigned char n1_trasera_col[1120] = {

@@ -103,20 +103,29 @@ static void barra(u16 x, u16 y, u16 base, s16 px)   /* 8 tiles = 64 px */
 
 static s16 hud_energia = -1, hud_barra = -1, hud_base = -1;
 static const char *hud_estado;
+static u8 hud_obj;                          /* lo que SERA tomó y se está anunciando */
 static u8 hud_apunta = 0xFF, hud_aviso = 0xFF, hud_hab = 0xFF, aviso, aviso_t;
 
 static const char linea[] = "                                        ";   /* 40 espacios opacos */
 
-static void hud_forzar(void) { hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = hud_hab = 0xFF; }
+static void hud_forzar(void) { hud_obj = 0; hud_energia = hud_barra = hud_base = -1; hud_estado = 0; hud_apunta = hud_aviso = hud_hab = 0xFF; }
 
 static void hud_marco(void)
 {
     VDP_setTextPlane(WINDOW);
     VDP_setTextPalette(PAL3);
+    VDP_setTextPriority(TRUE);
     VDP_drawText(linea, 0, 0); VDP_drawText(linea, 0, 1);
     VDP_drawText("SERA", 1, 0);
     hud_forzar();
 }
+
+/* la línea de estado se arma en RAM y sube en una DMA de 80 bytes: letra por letra costaba unas 40 líneas de CPU.
+ * Lleva prioridad: sin ella, las salas con humo la ponen en sombra. */
+static u16 hud_fila[40];
+static void fila_vacia(void) { texto_fila(hud_fila, linea, PAL3, TRUE); }
+static u16 fila_texto(const char *s, u16 x) { return texto_fila(&hud_fila[x], s, PAL3, TRUE); }
+static void fila_subir(void) { DMA_queueDma(DMA_VRAM, hud_fila, VDP_WINDOW + 128, 40, 2); }
 
 static void hud(void)
 {
@@ -148,7 +157,6 @@ static void hud(void)
     else if (aviso_t && !--aviso_t) aviso = AVISO_NADA;
     const char *e = jugador_nombre_estado(j);
     /* lo que SERA tomó o hizo en el nivel 1 (fragmento, celda, pedestal...): ocupa la línea mientras dura */
-    static u8 hud_obj = 0;
     u8 ob = m.aviso_t ? m.aviso_obj : 0;
     if (ob != hud_obj) {
         hud_obj = ob;
@@ -157,26 +165,28 @@ static void hud(void)
             static const Texto ta[] = { TX_N, TX_OB_CHISPA, TX_OB_BARRIDA, TX_OB_CELDA, TX_OB_FRAGMENTO, TX_OB_MAPA,
                                         TX_OB_GUARDADO, TX_OB_TERMINAL, TX_OB_SALIDA };
             char f[40];
-            VDP_drawText(linea, 0, 1);
+            fila_vacia();
             if (ob == OAV_FRAGMENTO) sprintf(f, "%s %u/12", tx(TX_OB_FRAGMENTO), m.aviso_n);
             else strcpy(f, tx(ta[ob]));
-            texto(WINDOW, f, (40 - texto_largo(f)) / 2, 1, PAL3, FALSE);
+            fila_texto(f, (40 - texto_largo(f)) / 2);
+            fila_subir();
         }
     }
     if (ob) return;
     if (e != hud_estado || j->apunta != hud_apunta || aviso != hud_aviso || j->habilidad != hud_hab) {
         static const Texto dirs[] = { TX_FRENTE, TX_DIAG_ARR, TX_ARRIBA, TX_DIAG_ABA, TX_ABAJO };
         static const Texto avisos[] = { TX_N, TX_AV_EXPUESTO, TX_AV_LIMITE, TX_AV_TOMA, TX_AV_LEJOS };
-        VDP_drawText(linea, 0, 1);
-        texto(WINDOW, tx_estado(e), 1, 1, PAL3, FALSE);
-        if (aviso) texto(WINDOW, tx(avisos[aviso]), 15, 1, PAL3, FALSE);
+        fila_vacia();
+        fila_texto(tx_estado(e), 1);
+        if (aviso) fila_texto(tx(avisos[aviso]), 15);
         else if (j->estado == E_NORMAL) {
-            u16 nn = texto(WINDOW, tx(TX_APUNTA), 15, 1, PAL3, FALSE);
-            texto(WINDOW, tx(dirs[j->apunta]), 16 + nn, 1, PAL3, FALSE);
+            u16 nn = fila_texto(tx(TX_APUNTA), 15);
+            fila_texto(tx(dirs[j->apunta]), 16 + nn);
         }
         /* habilidad elegida con C, a la derecha */
         const char *h = tx_estado(jugador_nombre_habilidad(j));
-        texto(WINDOW, h, 39 - texto_largo(h), 1, PAL3, FALSE);
+        fila_texto(h, 39 - texto_largo(h));
+        fila_subir();
         hud_estado = e; hud_apunta = j->apunta; hud_aviso = aviso; hud_hab = j->habilidad;
     }
 }
@@ -807,7 +817,7 @@ static void cargar_graficos(void)
 static void entrar_sala(u8 sala)
 {
     /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
-    if (!sala_es_n1(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
+    if (!sala_es_juego(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
     mundo_init(&m, sala);
     abrir_sala();
     m.con_rastreador = sala == SALA_PRUEBA;
@@ -815,7 +825,7 @@ static void entrar_sala(u8 sala)
     cam_y = m.sala.h * 8 - PANTALLA_H;
     if (cam_x < 0) cam_x = 0;
     if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
-    intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA || sala == SALA_L3) ? INTRO_T : 0;
+    intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA || sala == SALA_INICIO) ? INTRO_T : 0;
     particulas_sala(sala);
 }
 
@@ -913,13 +923,7 @@ int main(bool hardReset)
     ajustes_defecto(&aj);
     partida_nueva(&partida);
     aj.mejoras = partida.mejoras;     /* partida nueva: SERA empieza sin mejoras; el menú de prueba las prende */
-    entrar_sala(SALA_N1_BODEGA);     /* el juego empieza donde la IA entra al cuerpo: el pedestal de la bodega */
-    cargar_graficos();
-
-    VDP_setWindowVPos(FALSE, HUD_FILAS);
-    hud_marco();
-
-    /* orden = prioridad entre sprites: el primero se dibuja encima */
+    /* orden = prioridad entre sprites: el primero se dibuja encima. Van antes de cargar la sala: el humo se pone detrás */
     for (int i = 0; i < CHISPA_MAX; i++) spr_c[i] = SPR_addSprite(&spr_chispa, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
     spr_d = SPR_addSprite(&spr_dron, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
     spr_j = SPR_addSprite(&spr_sera, 0, 0, TILE_ATTR(PAL2, TRUE, FALSE, FALSE));
@@ -929,7 +933,13 @@ int main(bool hardReset)
     spr_tom = SPR_addSprite(&spr_toma, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
     for (int i = 0; i < ELEC_N; i++) spr_el[i] = SPR_addSprite(&spr_electrico, 0, 0, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
     particulas_init();
-    particulas_sala(m.sala_id);
+
+    entrar_sala(SALA_INICIO);        /* el juego empieza donde la IA entra al cuerpo: el pedestal de la bodega */
+    cargar_graficos();
+
+    VDP_setWindowVPos(FALSE, HUD_FILAS);
+    hud_marco();
+
     ocultar_sprites();
 
     u16 prev = 0xFFFF;     /* el START del título no abre el menú */

@@ -224,9 +224,11 @@ Lo que se aprendió:
 - **No probado todavía:** enemigos y objetos en salas largas, una consola de verdad, ni música y efectos sonando mientras
   se carga una sala.
 
-## 15. La primera sala en largo: arte trazado y fondo por capas (25 dic 2026, por aprobar)
+## 15. La primera sala en largo: arte trazado y fondo por capas (25 dic 2026, aprobada)
 
-BODEGA, 100x14 bloques (5x1 pantallas), tercera sala larga del menú de prueba. La bodega de hoy sigue en su sitio.
+BODEGA, 100x14 bloques (5x1 pantallas). Es la sala 1 y ahí empieza el juego (`SALA_INICIO`). La bodega anterior queda en
+el menú de prueba y en el editor: cambiarla allí no cambia esta, que se hace en `tools/largo/bodega.py`. En el mapa de la
+pausa ocupa las 2 casillas de siempre.
 
 **De dónde sale el arte.** `tools/largo/bodega.py` arma una sola escena 3D de 1.600 px con el estilo ya aprobado. La sala
 empieza donde termina el prólogo, así que el primer rincón es el de la intro (`tools/intro/esc6_maniqui.py`): pared de
@@ -249,11 +251,11 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 | Medida (emulador) | Resultado | Límite |
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
-| DMA por cuadro, máximo | 2.672 bytes | 7.200 |
-| Trabajo de la CPU, máximo (con humo) | 249 líneas (media hasta 152) | 262 |
+| DMA por cuadro, máximo | 2.680 bytes | 7.200 |
+| Trabajo de la CPU, máximo (con humo) | 254 líneas (media hasta 154) | 262 |
 | Tiles | HUD 69, kit 573, hito 240, fondo 204, humo 64; libres 50 | 1.200 |
 
-El máximo de CPU queda a 13 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
+El máximo de CPU queda a 8 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
 ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
 
 ## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
@@ -294,7 +296,7 @@ palabras propias: ni código, ni tablas, ni datos.
 cuadros. El scroll no es el límite; lo son los enemigos, los proyectiles y su dibujo. En Manikin hay que medir cada enemigo
 antes de llenar una sala.
 
-## 17. Humo con Shadow/Highlight (25 dic 2026, por aprobar)
+## 17. Humo con Shadow/Highlight (25 dic 2026, aprobado)
 
 El humo de afuera entra por las ventanas altas y se junta bajo el techo (`src/humo.c`, `inc/humo.h`).
 
@@ -311,6 +313,7 @@ por donde entra y franja donde se junta. En la bodega: rincón 1, trastienda 3, 
 **Límites.**
 
 - El motor tiene 80 sprites para todo. El humo los pide al entrar a la sala y suelta los de lluvia y brasas.
+- El HUD lleva prioridad en todos sus tiles; sin ella se ve en sombra.
 - En una línea caben 320 px de sprites. Con demasiado humo, se corta el humo antes que SERA.
 - En una sala con humo, los sprites de la cuarta paleta no pueden usar los colores 14 y 15: se volverían luz o sombra. Hoy
   los usan el cable, el piso eléctrico, el vapor, la celda de barrida, el fragmento, el rastreador, la toma y las brasas.

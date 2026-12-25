@@ -329,8 +329,8 @@ def una(par):
     dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
           f"fondo {len(fb.tiles)} (salían {antes_b})")
     # lógica
-    pu = ", ".join("{ LADO_%s, CERR_LIBRE, %s, 0, 1, 255, %d, %d, %d, %d }"
-                   % (p["lado"].upper(), p.get("destino", f"SALA_L{2 - i}"), p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
+    pu = ", ".join("{ LADO_%s, CERR_%s, %s, 0, 1, 255, %d, %d, %d, %d }"
+                   % (p["lado"].upper(), p.get("cerrojo", "libre").upper(), p.get("destino", f"SALA_L{2 - i}"), p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
     cosas = getattr(s, "cosas", [])
     cab = [f"static const Puerta {n}_puertas[] = {{ {pu} }};"]
     if cosas: cab.append(f"static const Cosa {n}_cosas[] = {{ {', '.join('{ %s, %d, %d, %d }' % c for c in cosas)} }};")

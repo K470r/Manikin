@@ -10,5 +10,5 @@ void partida_nueva(Partida *p)
     uint8_t *b = (uint8_t *)p;
     for (unsigned i = 0; i < sizeof(*p); i++) b[i] = 0;
     p->energia_max = ENERGIA_MAX;
-    p->sala_guardado = SALA_N1_BODEGA;
+    p->sala_guardado = SALA_INICIO;
 }

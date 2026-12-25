@@ -42,7 +42,7 @@ def de_16_megas(ruta):
 
 
 def recorrido(nombre):
-    r = L.Recorrido(nombre, L.SALA_L1 - E.SALA_N1_BODEGA)
+    r = L.Recorrido(nombre, L.SALA_L1 - E.SALA_INICIO)
     r.foto("ANDEN").nada(1); L.corre_saltando(r, "right", 140); r.foto("CORRE").nada(1)
     r.menu(ir=3).nada(30).junto(["right"], 70).nada(30).foto("BOMBAS").nada(1)
     return [np.asarray(im) for im, _ in r.correr(0)]
