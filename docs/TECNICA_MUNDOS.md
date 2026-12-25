@@ -412,7 +412,7 @@ Quedan unas 95 líneas libres en el peor caso. En qué se iba el tiempo:
 **Medir otra vez.** `make clean`, `make EXTRA_FLAGS=-DPERFIL` y `python3 tests/perfil.py ROM CORE HARNESS SALIDA` dicen cuántas
 líneas gasta cada etapa, de media y en el peor cuadro. Después hay que volver a compilar sin PERFIL.
 
-## 21. Enemigos en las salas largas (25 dic 2026, por aprobar)
+## 21. Enemigos en las salas largas (25 dic 2026)
 
 Son los de siempre; sus animaciones están en `docs/enemigos/nivel1.md`. Se ponen en `s.cosas` del trazado de cada sala.
 

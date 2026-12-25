@@ -2,7 +2,7 @@
 
 Estado: Edwin aprobó la segunda versión el 17 dic a las 15:24: "El maniquí poseído está perfecto, pero su IA debe ser
 más torpe. Apruebo todo lo demás". Pidió además un rastreador terrestre como el de su dibujo (abajo), que aprobó a las 15:28. Los 6
-enemigos del nivel 1 quedan aprobados como imagen fija. Las animaciones (abajo) son del 25 dic y están por aprobar.
+enemigos del nivel 1 quedan aprobados como imagen fija. Las animaciones (abajo) son del 25 dic, aprobadas por Edwin ese día.
 
 La primera versión (modelos de esferas y cajas) la rechazó Edwin el 17 dic a las 14:48: "Hay que rehacerlas con más
 detalle, los maniquí poseídos me gustaría que fueran igual a SERA pero de color oscuro, los bichos alienígenas deben
@@ -58,7 +58,7 @@ ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
 SERA con retraso (se queda un momento mirando antes de ir hacia ella); de vez en cuando se tropieza y se queda quieto
 un instante; no salta, no esquiva y se cae por los bordes. Sigue aguantando mucho y empujando.
 
-## Animaciones (25 dic 2026, por aprobar)
+## Animaciones (25 dic 2026, aprobadas)
 
 Edwin las pidió el 25 dic: el maniquí "igual que manekin en su rutina de caminar y disparar", los voladores moviendo alas y
 patas, y poses para todos "sin relentizar el juego". Hoja: `docs/img/enemigos_animaciones.png`. Se rehacen con:
