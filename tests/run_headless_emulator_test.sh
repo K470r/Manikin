@@ -85,4 +85,7 @@ python3 "$ROOT/tests/largo.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/
 # 10. Cartucho: ROM de 16 MB con los datos en la última página, y la SRAM después de un RESET (tests/cartucho.py).
 python3 "$ROOT/tests/cartucho.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/cartucho"
 
+# 11. Las 25 salas del nivel 1 comparadas con su arte, entrando desde una sala larga (tests/salas_n1.py).
+python3 "$ROOT/tests/salas_n1.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/salas_n1"
+
 echo "PASS: headless emulator boot + playthrough"

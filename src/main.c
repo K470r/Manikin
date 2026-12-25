@@ -65,7 +65,7 @@ static const char *nombre_sala(u8 id)
 /* las salas largas (inc/largo.h) no usan sala_gfx ni MAP_*: tienen su propia ficha y su propio scroll */
 static const SalaLarga *larga(void) { return sala_es_larga(m.sala_id) ? &salas_largas[m.sala_id - SALA_L1] : NULL; }
 /* después de cambiar de sala: la colisión de una sala larga hay que descomprimirla antes de mover nada */
-static void abrir_sala(void) { if (larga()) m.sala.bloques = largo_abrir(larga()); }
+static void abrir_sala(void) { if (larga()) m.sala.bloques = largo_abrir(larga()); else largo_cerrar(); }
 static u8 paleta_modo;          /* 0 automática, 1 siempre A, 2 siempre B */
 static u8 paleta_actual = 0xFF;
 
@@ -765,7 +765,7 @@ static void cargar_graficos(void)
         VDP_setEnable(FALSE);               /* con la pantalla apagada la DMA rinde mucho más */
         idx += largo_cargar_kit(idx);
     } else {
-        VDP_loadTileSet(g->ts, idx, DMA);
+        if (!VDP_loadTileSet(g->ts, idx, DMA)) SYS_die("SALA: SIN RAM PARA SUS TILES");
         mapa = MAP_create(g->map, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, idx));
         idx += g->ts->numTile;
     }

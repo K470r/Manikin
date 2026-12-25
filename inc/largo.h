@@ -23,6 +23,8 @@ typedef struct {
 
 /* Descomprime el mapa y la colisión en RAM. Devuelve la colisión, para Sala.bloques. */
 const u8 *largo_abrir(const SalaLarga *s);
+/* Devuelve esa RAM: hay que llamarla antes de cargar una sala que no es larga. */
+void largo_cerrar(void);
 /* Sube el kit a la VRAM desde el tile idx y reserva detrás el lugar de hito. Devuelve los tiles ocupados. */
 u16 largo_cargar_kit(u16 idx);
 /* Con la pantalla apagada: sube el hito que esté cerca y dibuja toda la ventana. */

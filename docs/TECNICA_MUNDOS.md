@@ -217,5 +217,9 @@ Lo que se aprendió:
 - **Las salas de hoy también ganan, pero no todas llegan.** Corriendo y saltando 420 cuadros, el estacionamiento (entonces perdía
   189) pierde 111 y el atrio (perdía 151) pierde 83. Son salas con enemigos: hay que medir enemigos en las salas largas antes
   de prometer 60 cuadros con ellos.
+- **La RAM de las salas largas no puede ser fija.** La primera versión reservaba 13 KB para el mapa y la colisión, y a 17
+  de las 25 salas del nivel 1 no les quedaba dónde descomprimir sus tiles: salían rotas y ninguna prueba lo veía. Ahora
+  esa RAM se pide del tamaño justo al entrar y se devuelve al salir, una carga sin RAM para el juego con un mensaje, y
+  `tests/salas_n1.py` compara las 25 salas con su arte.
 - **No probado todavía:** enemigos y objetos en salas largas, una consola de verdad, ni música y efectos sonando mientras
   se carga una sala.

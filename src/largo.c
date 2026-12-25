@@ -17,8 +17,8 @@
 Medida medida;
 
 static const SalaLarga *sl;
-static u16 mapa[LARGO_BLOQUES_MAX];
-static u8 col[LARGO_BLOQUES_MAX];
+static u16 *mapa;               /* en el montón y del tamaño justo, solo mientras se está en una sala larga: las demás */
+static u8 *col;                 /* salas necesitan esa RAM para descomprimir sus tiles */
 static u16 base_kit, base_hito;
 static s16 vx, vy;              /* primer bloque de la ventana dibujada */
 
@@ -29,9 +29,19 @@ static s16 hito;                /* el que ocupa el lugar, o -1 */
 static u16 hito_subido;         /* tiles que ya están en la VRAM */
 static bool hito_listo;
 
+void largo_cerrar(void)
+{
+    if (mapa) { MEM_free(mapa); mapa = NULL; col = NULL; }
+}
+
 const u8 *largo_abrir(const SalaLarga *s)
 {
     if ((u32)s->bw * s->bh > LARGO_BLOQUES_MAX || s->n_hitos > LARGO_HITOS_MAX) SYS_die("SALA LARGA: NO CABE EN RAM");
+    largo_cerrar();
+    u16 n = s->bw * s->bh;
+    mapa = MEM_alloc((u32)n * 3);
+    if (!mapa) SYS_die("SALA LARGA: SIN RAM");
+    col = (u8 *)&mapa[n];
     sl = s;
     cartucho_pagina(s->pagina);
     lz4w_unpack(s->mapa, (u8 *)mapa);

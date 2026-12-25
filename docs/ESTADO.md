@@ -175,3 +175,5 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: la ROM ya puede llegar a 16 MB. La SRAM funciona con una ROM grande y las salas largas van en páginas de
   512 KB a partir de los 4 MB (el archivo mide ahora 4,1 MB, con hueco entre 1,9 y 4). Probado en el emulador con una
   ROM de 16 MB; falta en una consola.
+- 25 dic 2026: corregido un error del prototipo de salas largas (ROM de los commits 1e7e037 a dd4dd44): 17 de las 25
+  salas del nivel 1 se veían con los tiles rotos por falta de RAM. Prueba nueva: `tests/salas_n1.py`.
