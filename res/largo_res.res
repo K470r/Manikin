@@ -1,0 +1,27 @@
+# Salas largas. Generado por tools/largo/exportar.py: no editar a mano.
+BIN l1_kit0 "largo/l1_kit0.bin" 2 2 0 LZ4W
+BIN l1_kit1 "largo/l1_kit1.bin" 2 2 0 LZ4W
+BIN l1_kit2 "largo/l1_kit2.bin" 2 2 0 LZ4W
+BIN l1_kit3 "largo/l1_kit3.bin" 2 2 0 LZ4W
+BIN l1_kit4 "largo/l1_kit4.bin" 2 2 0 LZ4W
+BIN l1_blq "largo/l1_blq.bin" 2 2 0 NONE
+BIN l1_mapa "largo/l1_mapa.bin" 2 2 0 LZ4W
+BIN l1_col "largo/l1_col.bin" 2 2 0 LZ4W
+BIN l1_fondo_t "largo/l1_fondo_t.bin" 2 2 0 NONE
+BIN l1_fondo_m "largo/l1_fondo_m.bin" 2 2 0 NONE
+BIN l1_h0_t "largo/l1_h0_t.bin" 2 2 0 NONE
+BIN l1_h0_c "largo/l1_h0_c.bin" 2 2 0 NONE
+BIN l1_h1_t "largo/l1_h1_t.bin" 2 2 0 NONE
+BIN l1_h1_c "largo/l1_h1_c.bin" 2 2 0 NONE
+BIN l2_kit0 "largo/l2_kit0.bin" 2 2 0 LZ4W
+BIN l2_kit1 "largo/l2_kit1.bin" 2 2 0 LZ4W
+BIN l2_kit2 "largo/l2_kit2.bin" 2 2 0 LZ4W
+BIN l2_kit3 "largo/l2_kit3.bin" 2 2 0 LZ4W
+BIN l2_kit4 "largo/l2_kit4.bin" 2 2 0 LZ4W
+BIN l2_blq "largo/l2_blq.bin" 2 2 0 NONE
+BIN l2_mapa "largo/l2_mapa.bin" 2 2 0 LZ4W
+BIN l2_col "largo/l2_col.bin" 2 2 0 LZ4W
+BIN l2_fondo_t "largo/l2_fondo_t.bin" 2 2 0 NONE
+BIN l2_fondo_m "largo/l2_fondo_m.bin" 2 2 0 NONE
+BIN l2_h0_t "largo/l2_h0_t.bin" 2 2 0 NONE
+BIN l2_h0_c "largo/l2_h0_c.bin" 2 2 0 NONE

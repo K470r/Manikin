@@ -1,0 +1,3 @@
+/* Generado por tools/largo/exportar.py: no editar a mano. */
+#pragma once
+#define LARGO_IDS SALA_L1, SALA_L2
