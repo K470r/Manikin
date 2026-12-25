@@ -37,6 +37,14 @@ void particulas_init(void)
     particulas_ocultar();
 }
 
+/* las salas con humo necesitan estos sprites (el motor tiene 80 para todo): se sueltan y se vuelven a crear al salir */
+void particulas_soltar(void)
+{
+    if (!spr_ll[0]) return;
+    for (u16 i = 0; i < LLUVIA_N; i++) { SPR_releaseSprite(spr_ll[i]); spr_ll[i] = NULL; }
+    for (u16 i = 0; i < BRASA_N; i++) { SPR_releaseSprite(spr_br[i]); spr_br[i] = NULL; }
+}
+
 void particulas_ocultar(void)
 {
     if (!spr_ll[0]) return;             /* todavía no se crearon (la primera sala se elige antes) */

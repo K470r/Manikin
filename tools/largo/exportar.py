@@ -141,11 +141,12 @@ def trazado(img, al, pals, tope):
     """El arte trazado se convierte como el de las demás salas del juego (conv.plano_multi): cada grupo de tiles
     parecidos se dibuja de nuevo con su trama. -> (celdas, banco, tiles que salían)."""
     mejor = None
-    for k in (1.0, 1.08, 1.18, 1.3, 1.45, 1.65):           # al redibujar, varios grupos quedan iguales: se piden más
+    for k in (0.8, 0.87, 0.94, 1.0, 1.08, 1.18, 1.3, 1.45, 1.65):           # al redibujar, varios grupos quedan iguales: se piden más
         idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al)
         b = Banco(pals); h, w = idx.shape
         cel = np.array([[b.mete_idx(idx[y:y + 8, x:x + 8]) for x in range(0, w, 8)] for y in range(0, h, 8)], dtype=np.int64)
         if len(b.tiles) <= tope and (mejor is None or len(b.tiles) > len(mejor[1].tiles)): mejor = cel, b
+    if mejor is None: raise RuntimeError(f"no se pudo bajar a {tope} tiles")
     cel, b = mejor
     return cel, b, int((al.reshape(h // 8, 8, w // 8, 8).max((1, 3)) > 0.5).sum())
 
@@ -186,7 +187,7 @@ def bloques(cel):
         a = np.array(b).reshape(2, 2)
         if fh: a = a[:, ::-1] ^ 0x800
         if fv: a = a[::-1] ^ 0x1000
-        a = np.where((a & 0x7FF) == 0, 0, a)               # el tile vacío no tiene volteo ni paleta
+        a = np.where((a & 0x7FF) == 0, a & 0x8000, a)               # el tile vacío no tiene volteo ni paleta
         return tuple(int(v) for v in a.reshape(-1))
     for y in range(h // 2):
         for x in range(w // 2):
@@ -234,6 +235,8 @@ def una(par):
         cel = celdas(s.img, s.al, kit)
         dest, antes = kit.reduce(KIT_MAX)
         cel = aplica(cel, dest)
+    sombra = getattr(s, "sombra", None)                    # tiles en sombra; con humo, los demás llevan prioridad
+    if sombra is not None: cel = cel | np.where(sombra, 0, 0x8000)
     lista, mapa = bloques(cel)
     datos = kit.datos()
     for k in range(0, len(kit.tiles), TROZO):
@@ -282,6 +285,8 @@ def una(par):
         else:
             hb = Banco(pals); ch = celdas(comp, ca, hb); dh, antes_h = hb.reduce(HITO_MAX); ch = aplica(ch, dh)
         hv, ha = pinta(ch, hb)
+        if sombra is not None:
+            ch = ch | np.where((ch != 0) & ~sombra[by * 2:(by + bh) * 2, bx * 2:(bx + bw) * 2], 0x8000, 0)
         m = np.kron(ch & 0x7FF, np.ones((8, 8))) > 0
         vista[q] = np.where(m[..., None], hv, vista[q]); va[q] = np.where(m, ha, va[q])
         bin_(f"{n}_h{k}_t", hb.datos()); bin_(f"{n}_h{k}_c", palabras(ch))
@@ -314,8 +319,13 @@ def una(par):
                 + (f", .anims = {n}_anims, .n_anims = {len(fichas)}, .anim = {n}_fondo_a" if fichas else "") + " };",
             f"static const u8 *const {n}_kit[] = {{ {', '.join(f'{n}_kit{k}' for k in range(ntr))} }};",
             f"static const HitoLargo {n}_hitos[] = {{"] + hs + ["};", ""]
+    humo = getattr(s, "humo", None)
+    if humo:
+        gen[-1:] = [f"static const HumoZona {n}_humo_z[] = {{{', '.join('{%d, %d}' % z for z in humo['zonas'])}}};",
+                    f"static const s16 {n}_humo_b[][2] = {{{', '.join('{%d, %d}' % b for b in humo['bocas'])}}};",
+                    f"static const HumoSala {n}_humo = {{ {n}_humo_z, {n}_humo_b, {len(humo['bocas'])}, {humo['y0']}, {humo['y1']} }};", ""]
     tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
-                 f"{n}_hitos, {len(hs)}, &{n}_fondo }},")
+                 f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'} }},")
     dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
           f"fondo {len(fb.tiles)} (salían {antes_b})")
     # lógica

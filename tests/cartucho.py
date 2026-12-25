@@ -14,7 +14,7 @@ import largo as L
 E = L.E
 
 PAG = 0x80000
-FICHA = 34                  # bytes de una SalaLarga (inc/largo.h); la página es su primera palabra
+FICHA = 38                  # bytes de una SalaLarga (inc/largo.h); la página es su primera palabra
 ULTIMA = 31
 
 

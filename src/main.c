@@ -456,6 +456,7 @@ static void ver(Sprite *s, bool si) { SPR_setVisibility(s, si ? AUTO_FAST : HIDD
 
 static void ocultar_sprites(void)
 {
+    humo_ocultar();
     SPR_setVisibility(spr_j, HIDDEN); SPR_setVisibility(spr_d, HIDDEN);
     SPR_setVisibility(spr_ras, HIDDEN); SPR_setVisibility(spr_tom, HIDDEN);
     for (int i = 0; i < CHISPA_MAX; i++) SPR_setVisibility(spr_c[i], HIDDEN);
@@ -787,6 +788,9 @@ static void cargar_graficos(void)
         SYS_die(t);
     }
     n1_vram = idx + nb;
+    n1_soltar();
+    n1_vram += humo_sala(l ? l->humo : NULL, n1_vram);
+    if (n1_vram > TILE_USER_MAX_INDEX) SYS_die("HUMO: SIN VRAM");
     s16 agua = -1;
     for (u16 i = 0; i < m.sala.n_liq; i++) if (m.sala.liq[i].tipo == LIQ_AGUA) agua = m.sala.liq[i].y;
     const u16 *pa = g->fondo ? NULL : g->real ? f->agua_a : g->pal_agua, *fa = g->real ? f->agua_b : g->fondo_agua;
@@ -870,6 +874,7 @@ static void abrir_pausa(void)
     fondo_parar();
     ocultar_sprites();
     SPR_update();
+    humo_sala(NULL, 0);                   /* la pausa se ve con sus colores de siempre */
     u8 r = pausa(&m, idx_hud + ts_hud.numTile + ts_acentos.numTile);
     PAL_setPalette(PAL3, pal_objetos, DMA);
     paleta_actual = 0xFF;                 /* SERA vuelve a su paleta (normal o dañada) en el próximo cuadro */
@@ -943,6 +948,7 @@ int main(bool hardReset)
         fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
         ciclos_sala();
         particulas_paso(cam_x, cam_y0(), m.t, intro != 0);
+        humo_paso(cam_x, cam_y0());
 
         dibujar();
         /* salas largas: escribir la línea del HUD cuesta unas 40 líneas y puede coincidir con un cuadro nuevo de SERA; si

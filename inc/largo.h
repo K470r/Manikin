@@ -4,6 +4,7 @@
 #pragma once
 #include <genesis.h>
 #include "fondo.h"
+#include "humo.h"
 
 #define LARGO_BLOQUES_MAX (20 * 14 * 16)    /* 16 pantallas */
 #define LARGO_HITO_TILES  240               /* el lugar de hito en la VRAM */
@@ -19,6 +20,7 @@ typedef struct {
     u16 bw, bh;
     const HitoLargo *hitos; u16 n_hitos;
     const Fondo *fondo;
+    const HumoSala *humo;                   /* NULL: sin humo, y sin Shadow/Highlight */
 } SalaLarga;
 
 /* Descomprime el mapa y la colisión en RAM. Devuelve la colisión, para Sala.bloques. */

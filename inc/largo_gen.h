@@ -29,14 +29,17 @@ static const FondoBanda l3_bandas[] = {{0, 24, 10, 34}, {24, 40, 16, 20}, {40, 5
 static const Fondo l3_fondo = { .nombre = "BODEGA", .b_tiles = l3_fondo_t, .nb = 204, .b_mapa = l3_fondo_m, .pal_b = l3_pal1, .pal_a = l3_pal0, .bandas = l3_bandas, .n_bandas = 14, .anims = l3_anims, .n_anims = 2, .anim = l3_fondo_a };
 static const u8 *const l3_kit[] = { l3_kit0, l3_kit1, l3_kit2, l3_kit3, l3_kit4 };
 static const HitoLargo l3_hitos[] = {
-    { 2, 2, 6, 11, 169, (const u32 *)l3_h0_t, (const u16 *)l3_h0_c },
-    { 64, 1, 6, 12, 137, (const u32 *)l3_h1_t, (const u16 *)l3_h1_c },
+    { 3, 7, 9, 6, 91, (const u32 *)l3_h0_t, (const u16 *)l3_h0_c },
+    { 64, 4, 6, 6, 19, (const u32 *)l3_h1_t, (const u16 *)l3_h1_c },
 };
+static const HumoZona l3_humo_z[] = {{232, 1}, {820, 3}, {1090, 1}, {1601, 2}};
+static const s16 l3_humo_b[][2] = {{288, 56}, {400, 56}, {512, 56}, {624, 56}, {736, 56}};
+static const HumoSala l3_humo = { l3_humo_z, l3_humo_b, 5, 26, 78 };
 
 static const SalaLarga salas_largas[3] = {
-    { 8, l1_kit, 600, (const u16 *)l1_blq, l1_mapa, l1_col, 160, 28, l1_hitos, 2, &l1_fondo },
-    { 8, l2_kit, 523, (const u16 *)l2_blq, l2_mapa, l2_col, 60, 14, l2_hitos, 1, &l2_fondo },
-    { 8, l3_kit, 594, (const u16 *)l3_blq, l3_mapa, l3_col, 100, 14, l3_hitos, 2, &l3_fondo },
+    { 8, l1_kit, 600, (const u16 *)l1_blq, l1_mapa, l1_col, 160, 28, l1_hitos, 2, &l1_fondo, NULL },
+    { 8, l2_kit, 523, (const u16 *)l2_blq, l2_mapa, l2_col, 60, 14, l2_hitos, 1, &l2_fondo, NULL },
+    { 8, l3_kit, 573, (const u16 *)l3_blq, l3_mapa, l3_col, 100, 14, l3_hitos, 2, &l3_fondo, &l3_humo },
 };
 
 #define LARGO_LUGARES \

@@ -1,6 +1,7 @@
 """La primera sala del juego, en largo: 5 pantallas trazadas con las MISMAS escenas ya aprobadas, no con piezas nuevas.
 
-  0..230      la estación de recarga, el panel, la pared de madera y el perchero de tools/realista/sala_inicio.py
+  0..230      el rincón donde termina el prólogo (tools/intro/esc6_maniqui.py): listones, pedestal, poste de luz,
+              escombros y el maniquí en su cajón, con el panel y el perchero de tools/realista/sala_inicio.py
   232..824    la trastienda de tools/realista/zona_recarga.py: ladrillo, estantes naranjas, cajas y maniquíes
   832..1084   la vitrina, el mostrador y el frente de neón con la puerta rota (sala_inicio.py)
   1084..1600  el pasillo con columnas y jardinera, y la persiana medio levantada del piso de ventas (sala_inicio.py)
@@ -17,6 +18,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(AQUI, "..", "realista"), os.path.join(AQUI, "..", "nivel1")]
 import atrio                    # noqa: E402
 import materiales as M          # noqa: E402
+import ruido                    # noqa: E402
 import sala_inicio as SI        # noqa: E402
 import trazador as T            # noqa: E402
 from zona_recarga import CIAN, ROJO, _maniqui     # noqa: E402
@@ -52,88 +54,177 @@ def corre(o, dx):
 def lim(o): return T._limites(o)
 
 
+# Proporciones: SERA mide 56 px, 1,75 m. Todo lo que se pone aquí se piensa en metros.
+M1 = 32.0
+
+
+def encoge(objs, k, x0, z0=-30.0, y0=PISO):
+    """Objetos de otra escena, más chicos: se escalan alrededor de un punto del piso."""
+    out = []
+    e = lambda v: np.array([x0, y0, z0]) + (np.asarray(v, float) - (x0, y0, z0)) * k
+    for o in objs:
+        if isinstance(o, T.Caja): out.append(T.Caja(tuple(e(o.a)), tuple(e(o.b)), o.mat))
+        else:
+            a, b = e((o.cx, o.y0, o.cz)), e((o.cx, o.y1, o.cz))
+            out.append(T.Cilindro(a[0], a[2], max(o.r * k, 0.8), a[1], b[1], o.mat))
+    return out
+
+
+def maniqui(objs, x, z, y0, mat):
+    """El maniquí de zona_recarga, del alto de SERA."""
+    tmp = []
+    _maniqui(tmp, x, z, PISO, mat)
+    objs += [type(o)(o.a + (0, y0 - PISO, 0), o.b + (0, y0 - PISO, 0), o.mat) if isinstance(o, T.Caja) else
+             T.Cilindro(o.cx, o.cz, o.r, o.y0 + y0 - PISO, o.y1 + y0 - PISO, o.mat) for o in encoge(tmp, 0.64, x, z)]
+
+
 def estante(objs, a, b, z, seed):
-    """La estantería de bodega de zona_recarga, a la altura de esta sala."""
+    """La estantería de bodega de zona_recarga: 2,8 m de alto, cuatro repisas, cajas de 30 a 60 cm."""
     rng = np.random.default_rng(seed)
     poste = M.metal((0.75, 0.38, 0.1), panel=999, seed=81, brillo=0.6)
     viga = M.metal((0.3, 0.32, 0.36), panel=999, seed=82, brillo=0.5)
     carton = [(0.45, 0.32, 0.2), (0.5, 0.37, 0.24), (0.38, 0.27, 0.17)]
-    for x in (a, b - 4):
-        for zz in (z - 36, z - 4): objs.append(T.Caja((x, PISO, zz), (x + 4, 184, zz + 4), poste))
-    for y in (56, 100, 144):
-        objs.append(T.Caja((a, y - 3, z - 36), (b, y, z), viga))
-        x = a + 6
-        while x < b - 18:
-            w, hh, d = int(rng.integers(14, 30)), int(rng.integers(12, 36)), int(rng.integers(18, 32))
-            if x + w > b - 5: break
-            if rng.random() < 0.22 and x + 38 < b:
+    for x in (a, (a + b) / 2 - 1, b - 3):
+        for zz in (z - 24, z - 3): objs.append(T.Caja((x, PISO, zz), (x + 3, PISO + 92, zz + 3), poste))
+    for y in (PISO + 4, PISO + 28, PISO + 52, PISO + 76):
+        objs.append(T.Caja((a, y - 2, z - 24), (b, y, z), viga))
+        x = a + 5
+        while x < b - 14:
+            w, hh, d = int(rng.integers(10, 19)), int(rng.integers(8, 18)), int(rng.integers(12, 20))
+            if x + w > b - 4: break
+            if rng.random() < 0.2 and x + 24 < b:
                 for k in range(3):
-                    objs.append(T.Cilindro(x + 6 + k * 12, z - 18, 5, y, y + 13, M.liso((0.82, 0.78, 0.7), brillo=0.5)))
-                x += 40; continue
-            objs.append(T.Caja((x, y, z - 4 - d), (x + w, y + hh, z - 4), M.liso(carton[int(rng.integers(3))], brillo=0.05)))
+                    objs.append(T.Cilindro(x + 4 + k * 8, z - 12, 3.2, y, y + 9, M.liso((0.82, 0.78, 0.7), brillo=0.5)))
+                x += 26; continue
+            objs.append(T.Caja((x, y, z - 3 - d), (x + w, y + hh, z - 3), M.liso(carton[int(rng.integers(3))], brillo=0.05)))
             if rng.random() < 0.5:
-                objs.append(T.Caja((x + w / 2 - 2, y, z - 4), (x + w / 2 + 2, y + hh, z - 3.5), M.liso((0.6, 0.55, 0.4))))
+                objs.append(T.Caja((x + w / 2 - 1, y, z - 3), (x + w / 2 + 1, y + hh, z - 2.6), M.liso((0.6, 0.55, 0.4))))
             x += w + int(rng.integers(1, 5))
 
 
-CAJAS = ((448, 504, 0, 32), (456, 496, 32, 56), (512, 552, 0, 24))         # x0, x1, y0, y1 sobre el piso; se pisan
+def listones(u, v):
+    """La pared de listones de madera de la intro y el prólogo (tools/intro/esc6_maniqui.py): 4 px cada uno."""
+    k = v % 4
+    veta = ruido.fbm((u % 64) / 16, np.floor(v / 4) % 8 * 7.3, 2, 131)
+    c = np.array([0.40, 0.235, 0.115]) * (0.75 + 0.5 * veta)[:, None]
+    return np.where((k < 1.0)[:, None], c * 0.42, c)
+
+
+def despertar(objs, hitos, base):
+    """El rincón donde termina el prólogo: listones, luz ámbar entre las tablas, pedestal oscuro con aro cian, el poste con
+    barras de luz, el cable, escombros y el maniquí sobre un cajón. Con las proporciones de la intro: el poste llega a la
+    cabeza de SERA y el aro es apenas más ancho que ella."""
+    objs.append(T.Caja((-20, PISO, ZF - 6), (TR0, 136, ZF), T.Material(lambda p, n, u, v: listones(u, v), brillo=0.1)))
+    objs.append(T.Caja((-20, 136, ZF - 6), (TR0, 224, ZF), per(M.yeso((0.26, 0.21, 0.18), 0.25, seed=103), 64)))
+    objs.append(T.Caja((16, 134, ZF), (TR0, 138, ZF + 4), M.liso((0.30, 0.18, 0.09), brillo=0.2)))
+    objs.append(T.Caja((16, PISO, ZF), (34, 134, ZF + 1), M.emisor((1.5, 0.62, 0.34), 0.6)))
+    for a in (16, 21, 26, 31): objs.append(T.Caja((a, PISO, ZF + 1), (a + 4, 134, ZF + 3), M.liso((0.40, 0.24, 0.13), brillo=0.1)))
+    cx = 84
+    oscuro = M.metal((0.10, 0.10, 0.115), panel=20, seed=108, brillo=1.0)
+    hitos.append(T.Cilindro(cx, -14, 20, PISO, PISO + 2.4, M.liso((0.05, 0.05, 0.055), brillo=0.6)))
+    hitos.append(T.Cilindro(cx, -14, 19.4, PISO + 2.4, PISO + 3.2, M.emisor(CIAN, 1.4)))
+    hitos.append(T.Cilindro(cx, -14, 16.6, PISO + 3.2, PISO + 3.6, M.liso((0.07, 0.07, 0.08), brillo=0.8)))
+    hitos.append(T.Caja((cx - 8, PISO + 3, -42), (cx + 8, PISO + 60, -34), oscuro))
+    hitos.append(T.Caja((cx - 10, PISO + 58, -42), (cx + 10, PISO + 63, -32), oscuro))
+    for y in range(PISO + 18, PISO + 54, 7):
+        hitos.append(T.Caja((cx - 5, y, -34), (cx + 5, y + 3, -33.4), M.emisor((0.6, 1.3, 1.45), 0.9)))
+    negro = M.liso((0.04, 0.04, 0.045), brillo=0.4)
+    objs.append(T.Caja((100, PISO, -34), (196, PISO + 1.5, -32), negro))                 # el cable, por el piso
+    rng = np.random.default_rng(132)
+    for x0, x1, k in ((18, 50, 8), (112, 150, 6), (176, 196, 3)):                        # escombros
+        for _ in range(k):
+            x, w, h, z = rng.uniform(x0, x1), rng.integers(3, 9), rng.integers(2, 5), rng.uniform(-44, -8)
+            objs.append(T.Caja((x, PISO, z - 4), (x + w, PISO + h, z), M.liso((0.52, 0.44, 0.34), brillo=0.05)))
+    panel = [o for o in base if lim(o)[0][0] >= 128 and lim(o)[1][0] <= 156 and 80 < lim(o)[0][1] and lim(o)[1][1] < 150]
+    objs += encoge(panel, 0.6, 122, ZF, PISO + 10)
+    perchero = [o for o in base if 158 <= lim(o)[0][0] and lim(o)[1][0] <= 214 and lim(o)[1][1] < 132
+                and isinstance(o, T.Caja) and lim(o)[0][2] > ZF]
+    objs += encoge(perchero, 0.56, 150)
+    objs.append(T.Caja((200, PISO, -46), (222, PISO + 11, -24), M.liso((0.42, 0.25, 0.11), brillo=0.1)))
+    maniqui(objs, 211, -35, PISO + 11, M.liso((0.62, 0.52, 0.40), brillo=0.4))
+
+
+VENTANAS = [(x, x + 48) for x in range(264, 772, 112)]                    # altas: por ahí entra el humo
+CAJAS = ((448, 504, 0, 32), (456, 496, 32, 48), (512, 544, 0, 16))         # x0, x1, y0, y1 sobre el piso; se pisan
+MOSTRADOR = (232 + DX, 312 + DX, 32)                                       # 2,5 m de largo, 1 m de alto
 
 
 def escena(con_hitos=True):
     base = SI.escena().objs
-    objs = []
-    hitos = []
-    grande = lambda o: isinstance(o, T.Caja) and (o.b[0] - o.a[0] > 130 or o.b[1] - o.a[1] > 215)
-    for o in base:
-        a, b = lim(o); c = (a[0] + b[0]) / 2
-        if a[0] >= 740 or (a[0] == 736): continue                              # la persiana se rehace abajo
-        if grande(o) and not (a[0] == 192 or a[0] == -20): continue            # pisos, muros y techos: periódicos, abajo
-        if a[0] == 196: continue
-        if a[2] == ZF - 6 or (a[1] == 199 and b[1] == 200) or (a[1] == 203): continue       # muros y plafones
-        if a[0] == 16 and b[0] == 440: continue
-        if c < 196 or (c < 226 and a[0] < 226 and b[1] < 130):                 # estación, pared de madera, perchero, maniquí
-            es = 34 <= a[0] and b[0] <= 134 and b[1] <= 201
-            (hitos if es else objs).append(o)
-        else:
-            n = corre(o, DX)
-            (hitos if 396 <= a[0] and b[0] <= 446 and a[1] > PISO - 1 and b[1] - a[1] > 9 else objs).append(n)
+    objs, hitos = [], []
+    d = DX
+    for o in base:                                                         # del pasillo: columnas, jardinera y escombro
+        a, b = lim(o)
+        if 446 <= a[0] and b[0] < 736 and b[0] - a[0] < 130: objs.append(corre(o, d))
+    despertar(objs, hitos, base)
     # pisos: vinilo de la tienda y mármol del pasillo
-    objs.append(T.Caja((-40, 0, -120), (440 + DX, PISO, 40), per(M.marmol((0.36, 0.3, 0.25), (0.2, 0.16, 0.13), losa=32,
-                                                                         seed=101, reflejo=0.2), 64)))
-    objs.append(T.Caja((440 + DX, 0, -120), (W + 40, PISO, 40), per(M.marmol((0.34, 0.33, 0.33), (0.12, 0.11, 0.13), losa=64,
-                                                                             seed=102, reflejo=0.3), 64)))
-    # muros del fondo
-    yeso = per(M.yeso((0.42, 0.36, 0.31), 0.12, seed=103), 64)
-    lad = per(M.ladrillo((0.34, 0.34, 0.33), (0.22, 0.22, 0.22), seed=84, hollin=0.2), 112, 48)
-    objs.append(T.Caja((-20, PISO, ZF - 6), (TR0, 224, ZF), yeso))
-    objs.append(T.Caja((TR0, PISO, ZF - 6), (TR1, 224, ZF), lad))
-    ya, yb, d = 40, 167, DX
-    for (a, b, y0, y1) in ((TR1, 196 + d, PISO, 224), (384 + d, 440 + d, PISO, 224), (196 + d, 384 + d, PISO, ya),
-                           (196 + d, 384 + d, yb, 224)):
-        objs.append(T.Caja((a, y0, ZF - 6), (b, y1, ZF), yeso))
-    zoc = M.liso((0.12, 0.1, 0.09), brillo=0.4)
-    objs.append(T.Caja((16, PISO, ZF), (440 + d, PISO + 8, ZF + 2), zoc))
+    objs.append(T.Caja((-40, 0, -120), (440 + d, PISO, 40), per(M.marmol((0.36, 0.3, 0.25), (0.2, 0.16, 0.13), losa=16,
+                                                                       seed=101, reflejo=0.2), 64)))
+    objs.append(T.Caja((440 + d, 0, -120), (W + 40, PISO, 40), per(M.marmol((0.34, 0.33, 0.33), (0.12, 0.11, 0.13), losa=32,
+                                                                           seed=102, reflejo=0.3), 64)))
     marco = M.metal((0.22, 0.22, 0.24), panel=999, seed=104, brillo=1.0)
-    for x in (TR0 - 4, TR1 - 4): objs.append(T.Caja((x, PISO, ZF), (x + 12, 200, ZF + 22), marco))      # jambas de la trastienda
+    yeso = per(M.yeso((0.42, 0.36, 0.31), 0.12, seed=103), 64)
+    # trastienda: muro de bloque con ventanas altas por las que se ve pasar el humo
+    lad = per(M.ladrillo((0.34, 0.34, 0.33), (0.22, 0.22, 0.22), seed=84, hollin=0.2), 112, 48)
+    va, vb = 158, 182
+    vent = VENTANAS
+    objs.append(T.Caja((TR0, PISO, ZF - 6), (TR1, va, ZF), lad)); objs.append(T.Caja((TR0, vb, ZF - 6), (TR1, 224, ZF), lad))
+    borde = [TR0] + [v for q in vent for v in q] + [TR1]
+    for a, b in zip(borde[0::2], borde[1::2]): objs.append(T.Caja((a, va, ZF - 6), (b, vb, ZF), lad))
+    for a, b in vent:
+        for q in ((a - 2, va - 2, b + 2, va), (a - 2, vb, b + 2, vb + 2), (a - 2, va, a, vb), (b, va, b + 2, vb), (a + 23, va, a + 25, vb)):
+            objs.append(T.Caja((q[0], q[1], ZF), (q[2], q[3], ZF + 2), marco))
+    tubo = M.metal((0.30, 0.31, 0.33), panel=56, seed=133, brillo=0.8)                   # ducto y tubería bajo las ventanas
+    objs.append(T.Caja((TR0, 138, ZF), (TR1, 148, ZF + 12), tubo))
+    for x in range(TR0 + 24, TR1, 112): objs.append(T.Caja((x, 136, ZF), (x + 3, 150, ZF + 13), marco))
+    for x in (TR0 - 4, TR1 - 4): objs.append(T.Caja((x, PISO, ZF), (x + 12, 200, ZF + 22), marco))
+    for a, b, s in ((252, 340, 80), (348, 428, 81), (640, 728, 80), (736, 812, 82)): estante(objs, a, b, -24, s)
+    car = M.liso((0.78, 0.74, 0.66), brillo=0.5)
+    for x in (572, 594, 616): maniqui(objs, x, -34, PISO, car)
+    carton, cinta = [(0.46, 0.33, 0.2), (0.40, 0.285, 0.175), (0.5, 0.37, 0.24)], M.liso((0.62, 0.56, 0.4))
+    n = 0
+    for (x0, x1, y0, y1) in CAJAS:                                          # cajas de 60 a 90 cm, apiladas
+        for y in range(y0, y1, 16):
+            k = max(1, round((x1 - x0) / 24)); w = (x1 - x0) / k
+            for q in range(k):
+                a, b = x0 + q * w, x0 + (q + 1) * w - 0.7
+                objs.append(T.Caja((a, PISO + y, -26 + (n % 3)), (b, PISO + y + 15.6, 4 - (n % 2)), M.liso(carton[n % 3], brillo=0.05)))
+                objs.append(T.Caja(((a + b) / 2 - 1.5, PISO + y, 3), ((a + b) / 2 + 1.5, PISO + y + 15.7, 4.4), cinta)); n += 1
+    # la rejilla del ducto con su luz cian (cabeza dron: para volver después)
+    objs.append(T.Caja((468, 106, ZF), (508, 130, ZF + 1), M.emisor(CIAN, 0.34)))
+    for (a, b, y0, y1) in ((464, 512, 130, 134), (464, 512, 102, 106), (464, 468, 102, 134), (508, 512, 102, 134)):
+        objs.append(T.Caja((a, y0, ZF), (b, y1, ZF + 5), marco))
+    for y in range(109, 130, 4): objs.append(T.Caja((468, y, ZF + 1), (508, y + 2, ZF + 4), marco))
+    # la tienda: escaparate de 2,1 m de alto con montante, en paños de 1,5 m
+    g0, g1, ya, yb, yc, yd = TR1 + 12, 388 + d, PISO + 12, PISO + 80, PISO + 90, PISO + 114
+    for (a, b, y0, y1) in ((TR1, g0, PISO, 224), (g1, 400 + d, PISO, 224), (g0, g1, PISO, ya), (g0, g1, yb, yc), (g0, g1, yd, 224),
+                           (400 + d, 436 + d, PISO + 70, 224), (436 + d, 440 + d, PISO, 224)):
+        objs.append(T.Caja((a, y0, ZF - 6), (b, y1, ZF), yeso))
+    np_ = 4
+    for k in range(np_ + 1):
+        x = g0 + (g1 - g0) * k / np_
+        objs.append(T.Caja((x - 1.5, ya, ZF), (x + 1.5, yd, ZF + 3), marco))
+    for y in (ya - 2, yb, yc - 2, yd): objs.append(T.Caja((g0 - 2, y, ZF), (g1 + 2, y + 2, ZF + 3), marco))
+    objs.append(T.Caja((16, PISO, ZF), (400 + d, PISO + 4, ZF + 2), M.liso((0.12, 0.1, 0.09), brillo=0.4)))
+    maniqui(objs, 330 + d, -40, PISO + 6, car); maniqui(objs, 360 + d, -40, PISO + 6, car)
+    objs.append(T.Caja((316 + d, PISO, -54), (376 + d, PISO + 6, -26), M.liso((0.30, 0.2, 0.13), brillo=0.3)))
+    m0, m1, mh = MOSTRADOR
+    objs.append(T.Caja((m0, PISO, -30), (m1, PISO + mh - 3, 2), M.metal((0.34, 0.2, 0.11), panel=20, seed=105, brillo=0.25)))
+    objs.append(T.Caja((m0 - 2, PISO + mh - 3, -32), (m1 + 2, PISO + mh, 4), M.liso((0.55, 0.5, 0.46), brillo=0.6)))
+    objs.append(T.Caja((m0 + 48, PISO + mh, -22), (m0 + 62, PISO + mh + 8, -10), M.liso((0.12, 0.12, 0.13), brillo=0.4)))
+    objs.append(T.Caja((m0 + 50, PISO + mh + 2, -10), (m0 + 60, PISO + mh + 6, -9.5), M.emisor((0.3, 1.3, 0.6), 0.8)))
+    # la puerta del frente, de 2,2 m, y su letrero de neón
+    for q in ((400, 0, 403, 70), (433, 0, 436, 70), (400, 67, 436, 70)):
+        objs.append(T.Caja((q[0] + d, PISO + q[1], ZF), (q[2] + d, PISO + q[3], ZF + 5), marco))
+    hitos.append(T.Caja((398 + d, PISO + 78, ZF), (438 + d, PISO + 92, ZF + 2), M.liso((0.07, 0.03, 0.06))))
+    hitos.append(T.Caja((400 + d, PISO + 80, ZF + 2), (436 + d, PISO + 90, ZF + 3), M.emisor((1.5, 0.28, 0.85), 0.8,
+                 lambda u, v: 0.12 + 0.88 * ((np.floor((u - d) / 2) % 4) != 3) * (np.abs((v - PISO) % 10 - 5) < 4))))
     # techos y plafones
     objs.append(T.Caja((-40, 200, -120), (440 + d, 240, 4), per(M.yeso((0.3, 0.28, 0.27), 0.3, seed=106), 64)))
     objs.append(T.Caja((440 + d, 204, -10), (W + 40, 240, 4), per(M.yeso((0.36, 0.34, 0.34), 0.5, seed=116), 64)))
-    tubos = [(152, 200), (320, 200), (656, 200), (880, 200), (992, 200), (1120, 204), (1280, 204), (1440, 204)]
+    tubos = [(160, 200), (336, 200), (672, 200), (896, 200), (992, 200), (1120, 204), (1280, 204), (1440, 204)]
     for x, y in tubos:
-        objs.append(T.Caja((x, y - 1, -40 if y == 200 else -10), (x + 56, y, 20 if y == 200 else 4), M.emisor((1.0, 0.92, 0.8), 0.9)))
-    # trastienda: estantes, maniquíes, cajas y la rejilla del ducto con su luz cian (cabeza dron: para volver después)
-    estante(objs, 256, 416, -20, 80); estante(objs, 640, 800, -20, 80)
-    car = M.liso((0.78, 0.74, 0.66), brillo=0.5)
-    for x in (572, 604): _maniqui(objs, x, -34, PISO, car)
-    carton = M.liso((0.46, 0.33, 0.2), brillo=0.05); cinta = M.liso((0.62, 0.56, 0.4))
-    for (a, b, y0, y1) in CAJAS:
-        objs.append(T.Caja((a, PISO + y0, -26), (b, PISO + y1, 6), carton))
-        objs.append(T.Caja(((a + b) / 2 - 3, PISO + y0, 6), ((a + b) / 2 + 3, PISO + y1, 6.4), cinta))
-        objs.append(T.Caja(((a + b) / 2 - 3, PISO + y1, -26), ((a + b) / 2 + 3, PISO + y1 + 0.4, 6), cinta))
-    objs.append(T.Caja((456, 136, ZF), (520, 176, ZF + 1), M.emisor(CIAN, 0.34)))
-    for (a, b, y0, y1) in ((452, 524, 172, 178), (452, 524, 134, 140), (452, 458, 134, 178), (518, 524, 134, 178)):
-        objs.append(T.Caja((a, y0, ZF), (b, y1, ZF + 5), marco))
-    for y in range(144, 172, 6): objs.append(T.Caja((458, y, ZF + 1), (518, y + 3, ZF + 4), marco))
+        objs.append(T.Caja((x, y - 1, -40 if y == 200 else -10), (x + 40, y, 20 if y == 200 else 4), M.emisor((1.0, 0.92, 0.8), 0.9)))
     # otra columna del pasillo, igual a las dos que ya había
     met = M.metal((0.6, 0.61, 0.66), panel=36, seed=117, brillo=1.4)
     x = 692 + d + 160
@@ -142,24 +233,23 @@ def escena(con_hitos=True):
     # el local de la derecha, con la persiana medio levantada, como en tools/nivel1/adornos.py
     f = FIN
     objs.append(T.Caja((740 + f, 108, -40), (840 + f, 240, 10), per(M.yeso((0.32, 0.31, 0.32), 0.5, seed=122), 64)))
-    objs.append(T.Caja((748 + f, 128, 10), (800 + f, 150, 12), M.liso((0.06, 0.06, 0.07), brillo=0.5)))
-    objs.append(T.Caja((744 + f, 82, -40), (840 + f, 108, 6), M.metal((0.38, 0.39, 0.4), panel=999, seed=123, brillo=0.7)))
-    for y in range(86, 104, 6):
-        objs.append(T.Caja((744 + f, y, 6), (840 + f, y + 2, 7), M.metal((0.24, 0.25, 0.26), panel=999, seed=124)))
-    objs.append(T.Caja((744 + f, 80, -40), (840 + f, 84, 9), M.metal((0.2, 0.2, 0.22), 999, brillo=1.0)))
+    objs.append(T.Caja((752 + f, 122, 10), (800 + f, 136, 12), M.liso((0.06, 0.06, 0.07), brillo=0.5)))
+    objs.append(T.Caja((744 + f, 92, -40), (840 + f, 108, 6), M.metal((0.38, 0.39, 0.4), panel=999, seed=123, brillo=0.7)))
+    for y in range(94, 106, 4):
+        objs.append(T.Caja((744 + f, y, 6), (840 + f, y + 1.5, 7), M.metal((0.24, 0.25, 0.26), panel=999, seed=124)))
+    objs.append(T.Caja((744 + f, 90, -40), (840 + f, 93, 9), M.metal((0.2, 0.2, 0.22), 999, brillo=1.0)))
     objs.append(T.Caja((736 + f, 104, -40), (840 + f, 110, 8), M.metal((0.26, 0.26, 0.28), panel=40, seed=113, brillo=0.8)))
     objs.append(T.Caja((744 + f, PISO - 4, -120), (840 + f, 110, -116), M.yeso((0.2, 0.19, 0.19), 0.5, seed=125)))
     # luces: pareja la general; las demás, solo cerca
     luces = [T.Luz((0.44, 0.38, 0.33), dir=(0.22, -0.52, -0.82))]
     for x, y in tubos:
-        frio = y == 204
-        luces.append(T.Luz((0.8, 0.88, 1.05) if frio else (1.45, 1.08, 0.78), pos=(x + 28, 186, 26), radio=90, corte=150))
-    luces.append(T.Luz(np.array(CIAN) * 0.5, pos=(488, 150, -30), radio=40, sombra=False, corte=80))
+        luces.append(T.Luz((0.8, 0.88, 1.05) if y == 204 else (1.45, 1.08, 0.78), pos=(x + 20, 186, 26), radio=90, corte=150))
+    luces.append(T.Luz(np.array(CIAN) * 0.5, pos=(488, 116, -36), radio=30, sombra=False, corte=60))
+    luces.append(T.Luz((1.0, 0.52, 0.27), pos=(40, 110, 24), radio=90, corte=220))
     if con_hitos:
         objs += hitos
-        luces.append(T.Luz(np.array(CIAN) * 0.9, pos=(84, 60, 30), radio=70, corte=130))
-        luces.append(T.Luz((1.0, 0.45, 0.75), pos=(420 + d, 180, 30), radio=60, sombra=False, corte=110))
-        luces.append(T.Luz(np.array(ROJO) * 0.5, pos=(470 + d, 150, 20), radio=60, sombra=False, corte=100))
+        luces.append(T.Luz(np.array(CIAN) * 0.5, pos=(84, 40, 14), radio=30, corte=60))
+        luces.append(T.Luz((1.0, 0.35, 0.7), pos=(418 + d, 108, -10), radio=36, sombra=False, corte=70))
     return T.Escena(objs, luces, ambiente=(0.05, 0.05, 0.062), ao=(6, 24), ao_fija=True)
 
 
@@ -214,16 +304,23 @@ def sala():
     s.anim, s.anim_cada = atrio.animados(letreros), atrio.CADA
     s.fondo_max = 285                           # aquí no hay enemigos: su lugar en la VRAM es del atrio
     s.img, s.al = i0, a0
-    for bx, by, bw, bh in ((2, 2, 6, 11), (64, 1, 6, 12)):                 # la estación; el frente de neón
+    for bx, by, bw, bh in ((3, 7, 9, 6), (64, 4, 6, 6)):                 # la estación con el perchero; el frente de neón
         q = np.s_[by * 16:(by + bh) * 16, bx * 16:(bx + bw) * 16]
         dif = np.abs(i1[q] - i0[q]).max(-1) + np.abs(a1[q] - a0[q])
         toca = dif.reshape(bh * 2, 8, bw * 2, 8).max((1, 3)) > 0.10
+        if bx == 3: toca[4:, 13:18] = True                               # la ropa, para que no pierda sus colores
         s.hitos.append((i1[q], np.kron(toca, np.ones((8, 8))) * a1[q], bx, by, bw, bh))
+    # humo: entra por las ventanas, llena la trastienda y se aclara hacia el pasillo; el techo queda en sombra
+    s.humo = dict(zonas=((232, 1), (820, 3), (1090, 1), (W + 1, 2)), y0=26, y1=78,
+                  bocas=[(a + 24, H - 182 + 14) for a, b in VENTANAS])
+    s.sombra = np.zeros((H // 8, W // 8), bool); s.sombra[:3] = True
+    s.sombra[3:5, TR0 // 8 + 1:TR1 // 8] = True                            # la trastienda: el humo se junta arriba
+    for x in (336, 672): s.sombra[3, x // 8:x // 8 + 5] = False            # menos los plafones
     # colisión, en bloques: la misma de la sala de hoy, corrida, más las cajas de la trastienda
     y = lambda alto: (200 - alto) / 16
     s.solido(0, 0, 100, 1.5); s.solido(0, y(0), 100, 14); s.solido(0, 0, 1, 14)
     for x0, x1, y0, y1 in CAJAS: s.solido(x0 / 16, y(y1), x1 / 16, y(y0))
-    s.solido((232 + DX) / 16, y(24), (344 + DX) / 16, y(0))                # mostrador
+    s.solido(MOSTRADOR[0] / 16, y(MOSTRADOR[2]), MOSTRADOR[1] / 16, y(0))
     s.solido((576 + DX) / 16, y(32), (648 + DX) / 16, y(0))                # jardinera
     s.solido((744 + FIN) / 16, 0, 100, y(80))                              # el local de la persiana
     s.puertas.append(dict(lado="der", r0=15, r1=24, c0=198, c1=199, destino="SALA_N1_VENTAS"))

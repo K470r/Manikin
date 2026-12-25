@@ -33,6 +33,7 @@ extern const TileSet ts_hud;
 extern const TileSet ts_fuente;
 extern const SpriteDefinition spr_lluvia;
 extern const SpriteDefinition spr_brasa;
+extern const SpriteDefinition spr_humo;
 extern const TileSet ts_acentos;
 extern const Image img_menu;
 extern const TileSet ts_fuente_menu;

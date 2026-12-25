@@ -31,6 +31,7 @@ TILESET ts_hud         "gfx/hud.png" NONE NONE
 TILESET ts_fuente      "gfx/fuente.png" NONE NONE
 SPRITE  spr_lluvia     "sprite/lluvia.png" 1 4 NONE 0
 SPRITE  spr_brasa      "sprite/brasa.png" 1 1 NONE 0
+SPRITE  spr_humo       "sprite/humo.png" 4 4 NONE 0 NONE NONE
 TILESET ts_acentos     "gfx/acentos.png" NONE NONE
 # Pantalla de título y de opciones: fondo del planeta aprobado por Edwin (17 dic), sin cambios, y la fuente del menú.
 # Los hace tools/menu/menu_res.py desde docs/img/menu/fondo_menu.png.

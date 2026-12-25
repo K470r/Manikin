@@ -17,6 +17,7 @@ import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HUMO = 2                     # la sala que tiene humo (la bodega)
 SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
 CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
           ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
@@ -80,7 +81,16 @@ class Comparador:
         x, y = s32(self.cx), max(s32(self.cy), 0)
         v, a = self.salas[sala]
         q = np.s_[y:y + 224, x:x + 320]
-        mal = ((np.asarray(foto) >> 5) != v[q]).any(-1) & a[q]
+        f = np.asarray(foto)
+        mal = ((f >> 5) != v[q]).any(-1) & a[q]
+        self.humo = (0, 0)
+        if sala == HUMO:        # Shadow/Highlight: el techo en sombra; en la franja del humo vale normal, sombra o luz
+            som = np.abs(f.astype(int) - v[q] * 16).max(-1) <= 18
+            luz = np.abs(f.astype(int) - v[q] * 16 - 128).max(-1) <= 18
+            techo = np.zeros_like(mal); techo[:24] = True
+            franja = np.zeros_like(mal); franja[24:120] = True
+            self.humo = int((som & mal & franja).sum()), int((luz & mal & franja).sum())
+            mal = np.where(techo, ~(som | luz) & a[q], np.where(franja, mal & ~som & ~luz, mal))
         mal[:16] = False
         # SERA (y sus disparos): se quita la caja donde más se junta lo distinto, 72x80
         c = np.pad(mal.astype(int).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
@@ -153,7 +163,7 @@ def main():
     rs.append(r)
 
     comp, hoja, tabla, fallos = Comparador(), [], [], []
-    alturas = set()
+    alturas, humos = set(), []
     with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
     for r, fotos in zip(rs, corridas):
         for (im, rot), (t, _, sala) in zip(fotos, r.rams):
@@ -164,12 +174,14 @@ def main():
             n, x, y = comp.malos(im, os.path.join(E.OUT, f"{r.nombre}_{t - 1}.ram"), real)
             if os.environ.get("VER") and n > 60: comp.ver(os.path.join(E.OUT, f"mal_{r.nombre}_{t}.png"))
             if real == 0: alturas.add(y)
+            if real == HUMO: humos.append(comp.humo)
             tabla.append((r.nombre, rot, x, y, n, f)); hoja.append((im, rot))
             if n > 60: fallos.append(f"{r.nombre}/{rot}: {n} px distintos de la sala (cámara {x},{y})")
             if f["perdidos"]: fallos.append(f"{r.nombre}/{rot}: {f['perdidos']} cuadros perdidos")
             if f["fin_dma_max"] >= 262: fallos.append(f"{r.nombre}/{rot}: la DMA acaba en la línea {f['fin_dma_max']}")
             if f["vram_fin"] > f["vram_tope"]: fallos.append(f"{r.nombre}/{rot}: VRAM pasada")
             if f["hito_tarde"]: fallos.append(f"{r.nombre}/{rot}: un hito se vio antes de estar completo")
+    if sum(h[0] for h in humos) < 5000 or sum(h[1] for h in humos) < 5000: fallos.append(f"no se ve el humo: {humos}")
     if min(alturas) > 0 or max(alturas) < 224: fallos.append(f"la cámara no recorrió las dos pantallas de alto: {sorted(alturas)}")
     E.hoja(hoja, os.path.join(E.OUT, "largo.png"), cols=6)
     with open(os.path.join(E.OUT, "largo.txt"), "w") as g:

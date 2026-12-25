@@ -181,3 +181,5 @@ Más detalle: `tools/editor/LEEME.md`.
   fondo de 14 franjas de scroll con nubes y letreros en movimiento. Se entra por el menú de prueba, detrás de BOMBAS; su
   salida lleva al piso de ventas de siempre. La bodega actual no cambia. Regla de estilo anotada en DISENO.md.
 - 25 dic 2026: anotado lo aprendido de Megametroid (conversores y rutinas del 68000) en TECNICA_MUNDOS.md, sección 16.
+- 25 dic 2026: la bodega larga continúa donde termina el prólogo (listones, poste y pedestal de la intro), todo a la escala
+  de SERA (32 px por metro), y con humo que entra por las ventanas con Shadow/Highlight y nivel por zona. Por aprobar.

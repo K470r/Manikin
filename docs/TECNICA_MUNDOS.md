@@ -228,13 +228,17 @@ Lo que se aprendió:
 
 BODEGA, 100x14 bloques (5x1 pantallas), tercera sala larga del menú de prueba. La bodega de hoy sigue en su sitio.
 
-**De dónde sale el arte.** `tools/largo/bodega.py` arma una sola escena 3D con lo ya aprobado: la estación, el perchero,
-la vitrina, el mostrador, el frente de neón, las columnas y la jardinera de `tools/realista/sala_inicio.py`, y los
-estantes, cajas, ladrillo y maniquíes de `zona_recarga.py`. Se traza a lo largo de 1.600 px.
+**De dónde sale el arte.** `tools/largo/bodega.py` arma una sola escena 3D de 1.600 px con el estilo ya aprobado. La sala
+empieza donde termina el prólogo, así que el primer rincón es el de la intro (`tools/intro/esc6_maniqui.py`): pared de
+listones, poste con barras de luz, pedestal oscuro con aro cian, escombros y maniquí en su cajón. Lo demás sale de
+`sala_inicio.py` y `zona_recarga.py`, a otra escala.
+
+**Proporciones.** SERA mide 56 px y representa 1,75 m: 32 px son un metro. Poste 2 m, aro 1,2 m, maniquíes como SERA,
+mostrador 1 m, puerta 2,2 m, estantes 2,9 m, cajas de 30 a 90 cm.
 
 **Cómo cabe.** Pisos, muros y techos se repiten cada 64 o 112 px, la luz general es pareja y cada lámpara se apaga del
-todo a cierta distancia: lo repetido sale con los mismos tiles. Salían 4.426 tiles; quedan 594, más dos hitos (la
-estación, 169, y el frente de neón, 137). Las dos paletas se eligieron a mano, con los tonos de la bodega aprobada.
+todo a cierta distancia: lo repetido sale con los mismos tiles. Salían 4.517 tiles; quedan 573, más dos hitos (la
+estación con el perchero, 91, y el frente de neón, 19). Las dos paletas se eligieron a mano, con los tonos de la bodega aprobada.
 
 **Fondo por capas.** La Genesis tiene dos planos. El plano B se reparte en 14 franjas y cada una se mueve a su velocidad
 (`tools/largo/atrio.py`): nubes de humo que pasan solas (dos velocidades), borde del techo roto, locales de arriba,
@@ -245,11 +249,11 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 | Medida (emulador) | Resultado | Límite |
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
-| DMA por cuadro, máximo | 3.400 bytes | 7.200 |
-| Trabajo de la CPU, máximo | 248 líneas (media 140) | 262 |
-| Tiles | HUD 69, kit 594, hito 240, fondo 204; libres 93 | 1.200 |
+| DMA por cuadro, máximo | 2.672 bytes | 7.200 |
+| Trabajo de la CPU, máximo (con humo) | 249 líneas (media hasta 152) | 262 |
+| Tiles | HUD 69, kit 573, hito 240, fondo 204, humo 64; libres 50 | 1.200 |
 
-El máximo de CPU queda a 14 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
+El máximo de CPU queda a 13 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
 ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
 
 ## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
@@ -289,3 +293,27 @@ palabras propias: ni código, ni tablas, ni datos.
 **Lo que muestran sus medidas.** Con enemigos y jefes, su propio registro da entre 93 % y 161 % de un cuadro: ahí se pierden
 cuadros. El scroll no es el límite; lo son los enemigos, los proyectiles y su dibujo. En Manikin hay que medir cada enemigo
 antes de llenar una sala.
+
+## 17. Humo con Shadow/Highlight (25 dic 2026, por aprobar)
+
+El humo de afuera entra por las ventanas altas y se junta bajo el techo (`src/humo.c`, `inc/humo.h`).
+
+**Cómo se ve transparente.** En el modo Shadow/Highlight, dos colores de la cuarta paleta no pintan cuando los usa un
+sprite: el 14 aclara lo que hay detrás y el 15 lo oscurece. Las bocanadas (`tools/art/humo.py`) son sprites de 32x32 con
+esos colores y el borde en trama. Van detrás de SERA, que conserva sus colores.
+
+**Zonas en sombra.** Un tile sin prioridad en los dos planos se ve a la mitad de brillo. En las salas con humo el plano A
+lleva prioridad, menos donde se quiere sombra: el techo y lo alto de la trastienda. No cuesta tiles ni CPU.
+
+**Nivel por zona.** Cada sala larga lleva su ficha de humo: tramos con nivel de 0 a 3 (0, 4, 8 o 12 bocanadas), ventanas
+por donde entra y franja donde se junta. En la bodega: rincón 1, trastienda 3, tienda 1, pasillo 2.
+
+**Límites.**
+
+- El motor tiene 80 sprites para todo. El humo los pide al entrar a la sala y suelta los de lluvia y brasas.
+- En una línea caben 320 px de sprites. Con demasiado humo, se corta el humo antes que SERA.
+- En una sala con humo, los sprites de la cuarta paleta no pueden usar los colores 14 y 15: se volverían luz o sombra. Hoy
+  los usan el cable, el piso eléctrico, el vapor, la celda de barrida, el fragmento, el rastreador, la toma y las brasas.
+  Hay que cambiarles esos colores antes de ponerlos en una sala así. En la bodega no aparece ninguno.
+- Las 25 salas del nivel 1 aún no tienen humo: sus mapas no llevan la prioridad que hace falta.
+- Medido en el emulador. Falta en consola.
