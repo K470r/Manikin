@@ -251,3 +251,41 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 
 El máximo de CPU queda a 14 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
 ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
+
+## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
+
+Megametroid (proyecto de Edwin) se estudió para ver cómo resuelve cada cosa en la Genesis. Se compiló completo: la ROM
+mide 13,2 MB (SSF2) y arranca en el emulador; se vieron el logo y la introducción, no la partida. Aquí solo hay ideas, con
+palabras propias: ni código, ni tablas, ni datos.
+
+**Qué hacen los conversores (todo en el PC, antes de compilar)**
+
+| Conversor | Qué entrega a la Genesis | Qué sirve para Manikin |
+|---|---|---|
+| Salas | Tiles sin repetir (contando volteos), 2 o 3 paletas de 15 y una tabla de bloques de 16x16 con sus celdas ya armadas | Es lo que hace `tools/largo/exportar.py` |
+| Tiles comunes | Cada tile distinto se guarda una vez para todo el juego; cada sala lleva la lista de cuáles usa. Los de una sola sala van en trozos de 2 KB y los compartidos en trozos chicos | Conviene cuando haya muchas salas de la misma zona |
+| Compresión | LZ propio con el descompresor en ensamblador: queda al 53 %. Solo se comprime lo que se carga al entrar; lo que se lee jugando va sin comprimir y sin repeticiones | Hoy usamos LZ4W; el cambio puede esperar |
+| Sprites | De cada cuadro, la lista de piezas ya lista para copiar a la tabla de sprites, buscada por una clave | Sirve si dibujar enemigos resulta caro |
+| Cinemáticas y sonido | Van en páginas; una ventana del cartucho para los datos y otra solo para la música del momento | Reservar la ventana 6 para el sonido cuando la música pase de lo fijo |
+| Enemigos | Un traductor pasa la lógica del original a C para el 68000 | No aplica: los nuestros se escriben desde cero |
+
+**Cómo quedan las funciones para el 68000**
+
+- **Casi todo es C.** En ensamblador están solo las rutinas que más se repiten: dibujar listas de sprites, el recorrido de
+  proyectiles, el descompresor, las copias por DMA de muchas filas cortas y las interrupciones por línea. Lo que se gana
+  es tener todo en registros: dibujar un cuadro de sprites en C les costaba unos 1.800 ciclos.
+- **Multiplicar y dividir en 16 bits.** En C, dos números de 16 bits se multiplican en 32 bits por software. Fue lo mismo
+  que hizo perder un cuadro a la bodega larga.
+- **La DMA detiene al 68000.** Se sube solo lo que cambió, aunque el juego original lo suba siempre.
+- **Recordar en vez de buscar.** Las tablas que se consultan muchas veces por cuadro guardan la última respuesta.
+- **Cuadros en cadena.** La lógica escribe en un búfer y la interrupción vertical lo sube. Un cuadro pesado puede usar el
+  tiempo que le sobró al anterior. Es la idea más útil para tener salas largas con enemigos.
+- **Colores a media pantalla.** Cambiar la paleta con la imagen en curso deja puntos en una consola real, que el emulador
+  no muestra. Se escriben de a 4 colores en el borrado de cada línea. Nuestra línea del agua escribe 32 de una vez: hay
+  que revisarla en consola.
+- **Lecturas de dos bytes seguidos.** El compilador puede juntarlas en una palabra; si la dirección es impar, el 68000 se
+  detiene con un error.
+
+**Lo que muestran sus medidas.** Con enemigos y jefes, su propio registro da entre 93 % y 161 % de un cuadro: ahí se pierden
+cuadros. El scroll no es el límite; lo son los enemigos, los proyectiles y su dibujo. En Manikin hay que medir cada enemigo
+antes de llenar una sala.

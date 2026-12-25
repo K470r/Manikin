@@ -180,3 +180,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: primera sala en largo (BODEGA, 5x1 pantallas), por aprobar: arte trazado con las piezas ya aprobadas y
   fondo de 14 franjas de scroll con nubes y letreros en movimiento. Se entra por el menú de prueba, detrás de BOMBAS; su
   salida lleva al piso de ventas de siempre. La bodega actual no cambia. Regla de estilo anotada en DISENO.md.
+- 25 dic 2026: anotado lo aprendido de Megametroid (conversores y rutinas del 68000) en TECNICA_MUNDOS.md, sección 16.
