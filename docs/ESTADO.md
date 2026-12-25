@@ -51,7 +51,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Primera sala en largo | Bodega de 5 pantallas, continúa donde termina el prólogo; humo por zonas. Ahí empieza el juego | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), secciones 15 y 17 |
 | Piso de ventas en largo | 5 pantallas a escala. Es la sala 3 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 18 |
 | Atrio en largo | 2x5 pantallas. Es la sala 6 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 19 |
-| Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija; en el juego se mueven pero **todavía no están animados** | [enemigos/nivel1.md](enemigos/nivel1.md) |
+| Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses por aprobar, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
 
@@ -63,7 +63,6 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
   cerradas: jugando normal no se llega a la rampa, el estacionamiento ni la salida (solo con el menú de prueba).
 - **Continuar:** el pedestal marca la sala de guardado, pero la partida todavía no se escribe en la SRAM y el título
   no tiene "Continuar". Plan: 3 ranuras.
-- **Animar a los enemigos** (antes, imagen fija aprobada de los cuadros).
 - **Mejoras sobre el sprite de SERA** (hombreras, arma más grande, cuchillas en el giro, suciedad por nivel): cada una
   como imagen fija primero.
 - **Devorador de Esporas:** rehacerlo con las imágenes de Edwin (plano A y B), que todavía no llegan.
@@ -208,3 +207,5 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: SERA va sin comprimir (43 KB más de ROM). La CPU baja de 252 a 166 líneas de 262 en el peor cuadro de las salas largas.
 - 25 dic 2026: enemigos en las dos salas largas, por aprobar: 2 maniquíes poseídos en ventas (solo al volver con la Chispa;
   esperan quietos) y 2 rastreadores y 2 roedores en el atrio. Sin animar. Peor cuadro: 204 líneas de 262, ninguno perdido.
+- 25 dic 2026: los 6 enemigos del nivel 1 animados, por aprobar: 98 cuadros. El maniquí poseído camina y dispara con las poses
+  de SERA; los bichos usan sus modelos aprobados. Ningún cuadro perdido peleando. Detalle: [enemigos/nivel1.md](enemigos/nivel1.md).

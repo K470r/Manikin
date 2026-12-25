@@ -684,6 +684,18 @@ int main(void)
             uint8_t e0 = w.j.energia;
             for (int i = 0; i < 240; i++) mundo_paso(&w, 0);
             CHECK(w.obj[man].x != x0 && w.j.energia < e0, "el maniquí de ventas no despertó al acercarse SERA");
+            /* con SERA lejos pero a la vista, se planta y le tira */
+            mundo_init(&w, SALA_VENTAS_L); w.sala.bloques = col_larga(SALA_VENTAS_L);
+            w.obj[man].estado = OE_VA; w.obj[man].dir = -1; w.j.y = w.obj[man].y;
+            int tiros = 0, quieto = 1;
+            for (int i = 0; i < 400; i++) {
+                w.j.x = w.obj[man].x - 150 * SUB; w.j.energia = 90;
+                int32_t antes = w.obj[man].x; int estaba = w.obj[man].estado;
+                mundo_paso(&w, 0);
+                if (estaba == OE_DISPARA && w.obj[man].estado == OE_DISPARA) quieto &= w.obj[man].x == antes;
+                for (int k = 0; k < TIRO_MAX; k++) tiros += w.tiro[k].vida == 149;
+            }
+            CHECK(tiros >= 1 && tiros <= 4 && quieto, "el maniquí tiró %d veces en 400 cuadros%s", tiros, quieto ? "" : " y se movió al tirar");
         }
         /* el atrio: los roedores no se caen de su losa y los rastreadores no salen del pozo si no ven a SERA */
         mundo_init(&w, SALA_ATRIO_L); w.sala.bloques = col_larga(SALA_ATRIO_L);

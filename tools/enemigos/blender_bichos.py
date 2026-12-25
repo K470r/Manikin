@@ -377,33 +377,47 @@ def soldado():
 
 
 ENEMIGOS = [("rastreador", rastreador), ("roedor", roedor), ("vaina", vaina), ("soldado", soldado)]
-solo = os.environ.get("SOLO")
-if solo: ENEMIGOS = [e for e in ENEMIGOS if e[0] == solo]
-datos = {}
-for nom, f in ENEMIGOS:
-    col, cen, ancho = f()
-    datos[nom] = (cen, ancho)
-
-w = bpy.data.worlds.new("mundo"); esc.world = w
-w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.008, 0.008, 0.011, 1)
-bl.luz("clave", "AREA", (-2, -6, 5), (R(48), 0, R(-18)), 900, (1.0, 0.95, 0.9), 0.6)
-bl.luz("arriba", "SUN", (0, 0, 10), (R(-20), R(-25), 0), 1.2, (0.95, 0.95, 1.0), 0.05)
-bl.luz("contra", "AREA", (4, 3.5, 4.5), (R(-50), 0, R(130)), 3200, (0.6, 0.75, 1.0), 0.5)
-bl.luz("contra2", "AREA", (-4, 3.0, 3.0), (R(-55), 0, R(-130)), 1200, (0.75, 0.8, 1.0), 1.0)
-bl.luz("abajo", "AREA", (0.5, -3, -1.0), (R(110), 0, 0), 60, (1.0, 0.2, 0.12), 2.0)
-
-cam = bl.camara((0, -10, 1), (R(90), 0, 0), 50)
-cam.data.type = "ORTHO"
-bl.configurar_render(MUESTRAS, 64, 64, exposicion=0.0, look="AgX - Medium High Contrast")
-lc = esc.view_layers[0].layer_collection.children
 TILT = R(8)   # la cámara mira un poco desde arriba: se ve el lomo
-for nom, _ in ENEMIGOS:
-    for otro, _ in ENEMIGOS:
-        lc[otro].exclude = otro != nom
-    (cx, cz), ancho = datos[nom]
-    cam.data.ortho_scale = ancho
-    esc.render.resolution_x = esc.render.resolution_y = int(round(ancho * 160))
+
+
+def luces():
+    w = bpy.data.worlds.new("mundo"); esc.world = w
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.008, 0.008, 0.011, 1)
+    bl.luz("clave", "AREA", (-2, -6, 5), (R(48), 0, R(-18)), 900, (1.0, 0.95, 0.9), 0.6)
+    bl.luz("arriba", "SUN", (0, 0, 10), (R(-20), R(-25), 0), 1.2, (0.95, 0.95, 1.0), 0.05)
+    bl.luz("contra", "AREA", (4, 3.5, 4.5), (R(-50), 0, R(130)), 3200, (0.6, 0.75, 1.0), 0.5)
+    bl.luz("contra2", "AREA", (-4, 3.0, 3.0), (R(-55), 0, R(-130)), 1200, (0.75, 0.8, 1.0), 1.0)
+    bl.luz("abajo", "AREA", (0.5, -3, -1.0), (R(110), 0, 0), 60, (1.0, 0.2, 0.12), 2.0)
+    cam = bl.camara((0, -10, 1), (R(90), 0, 0), 50)
+    cam.data.type = "ORTHO"
+    bl.configurar_render(MUESTRAS, 64, 64, exposicion=0.0, look="AgX - Medium High Contrast")
+    return cam
+
+
+def encuadrar(cam, cx, cz, px):
+    """Cámara de costado centrada en (cx, cz), de px x px a 160 px por metro."""
+    cam.data.ortho_scale = px / 160
+    esc.render.resolution_x = esc.render.resolution_y = px
     d = V((0, math.cos(TILT), -math.sin(TILT)))
     cam.matrix_world = Matrix.LocRotScale(V((cx, 0, cz)) - d * 10, Euler((R(90) - TILT, 0, 0)), V((1, 1, 1)))
-    bl.render(os.path.join(OUT, nom + ".png"), transparente=True)
-print("listo", OUT)
+
+
+def main():
+    solo = os.environ.get("SOLO")
+    lista = [e for e in ENEMIGOS if not solo or e[0] == solo]
+    datos = {}
+    for nom, f in lista:
+        col, cen, ancho = f()
+        datos[nom] = (cen, ancho)
+    cam = luces()
+    lc = esc.view_layers[0].layer_collection.children
+    for nom, _ in lista:
+        for otro, _ in lista:
+            lc[otro].exclude = otro != nom
+        (cx, cz), ancho = datos[nom]
+        encuadrar(cam, cx, cz, int(round(ancho * 160)))
+        bl.render(os.path.join(OUT, nom + ".png"), transparente=True)
+    print("listo", OUT)
+
+
+if __name__ == "__main__": main()

@@ -2,7 +2,7 @@
 
 Estado: Edwin aprobó la segunda versión el 17 dic a las 15:24: "El maniquí poseído está perfecto, pero su IA debe ser
 más torpe. Apruebo todo lo demás". Pidió además un rastreador terrestre como el de su dibujo (abajo), que aprobó a las 15:28. Los 6
-enemigos del nivel 1 quedan aprobados como imagen fija; ninguno está animado todavía.
+enemigos del nivel 1 quedan aprobados como imagen fija. Las animaciones (abajo) son del 25 dic y están por aprobar.
 
 La primera versión (modelos de esferas y cajas) la rechazó Edwin el 17 dic a las 14:48: "Hay que rehacerlas con más
 detalle, los maniquí poseídos me gustaría que fueran igual a SERA pero de color oscuro, los bichos alienígenas deben
@@ -57,3 +57,28 @@ ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
 [propuesta de cómo se ve torpe, Edwin decide] Camina recto hasta chocar con algo y tarda en darse vuelta; reacciona a
 SERA con retraso (se queda un momento mirando antes de ir hacia ella); de vez en cuando se tropieza y se queda quieto
 un instante; no salta, no esquiva y se cae por los bordes. Sigue aguantando mucho y empujando.
+
+## Animaciones (25 dic 2026, por aprobar)
+
+Edwin las pidió el 25 dic: el maniquí "igual que manekin en su rutina de caminar y disparar", los voladores moviendo alas y
+patas, y poses para todos "sin relentizar el juego". Hoja: `docs/img/enemigos_animaciones.png`. Se rehacen con:
+
+    pip install bpy
+    python3 tools/enemigos/blender_poses.py /tmp/poses 48
+    python3 tools/enemigos/animaciones.py /tmp/poses
+
+| Enemigo | Animaciones (cuadros) | De dónde salen |
+|---|---|---|
+| Rastreador | vuela 6, ataca 4, golpe 1, muere 2 | Modelo aprobado: alas, cinco patas, cola y mandíbulas |
+| Roedor | corre 6, muerde 3, pica 2, golpe 1, muere 2 | Modelo aprobado: corre en dos trípodes; la cola se arquea |
+| Vaina | respira 4, carga 2, escupe 2, golpe 1, muere 2 | Modelo aprobado: bulbo y cuchillas |
+| Soldado | marcha 8, apunta 1, dispara 2, golpe 1, muere 2 | Modelo aprobado: piernas de rodilla invertida |
+| Maniquí | quieto 2, camina 12, camina apuntando 12, dispara 2, tropieza 2, golpe 1, muere 2 | Poses de SERA (`tools/art/sera.py`) en oscuro |
+| Terrestre | camina 8, alerta 2, golpe 1, muere 2 | El dibujo de Edwin, moviendo patas, púas y luces |
+
+- **Pies que no patinan.** El dibujo de una caminata lo marca la distancia recorrida, no el tiempo.
+- **Lo que cambió en la lógica.** El maniquí ahora dispara: se planta, tarda medio segundo en apuntar y tira una vez, recto
+  (8 de daño). El roedor se queda un momento clavando el aguijón cuando toca a SERA. Lo demás se mueve como antes.
+- **VRAM.** Los cuadros están en el cartucho y se suben al cambiar. Cada enemigo tiene su lugar si cabe; si no, los iguales
+  comparten uno y hacen lo mismo que el primero que se ve. Solo cambia uno por cuadro de pantalla (`vestir`, en `src/main.c`).
+- **Prueba.** `tests/salas_n1.py` falla si en alguna de las 25 salas un enemigo se queda sin VRAM.

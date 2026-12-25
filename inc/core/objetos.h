@@ -33,7 +33,17 @@ typedef struct {
     int16_t extra;
 } Obj;
 
-typedef struct { int32_t x, y; int16_t vx, vy; uint8_t vida, dano; } Tiro;
+typedef struct { int32_t x, y; int16_t vx, vy; uint8_t vida, dano, espora; } Tiro;
+
+/* lo que hace cada enemigo (Obj.estado) */
+enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, OE_DUERME };
+
+/* cuadros de Obj.t en que pasa cada cosa: los usan la lógica y el dibujo */
+#define VAINA_TIRA    100
+#define VAINA_CARGA_T 84
+#define MANIQUI_TIRA  30
+#define MANIQUI_BAJA  56
+#define ROEDOR_PICA_T 24
 
 /* lo que pasó en el cuadro (para el HUD y main) */
 enum { OAV_NADA = 0, OAV_CHISPA, OAV_BARRIDA, OAV_CELDA, OAV_FRAGMENTO, OAV_MAPA, OAV_GUARDADO, OAV_TERMINAL,

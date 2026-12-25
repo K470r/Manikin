@@ -18,6 +18,7 @@
 #include "nivel1_gen.h"
 #include "largo_gen.h"
 #include "pal_n1.h"
+#include "en_anim.h"
 
 #define PANTALLA_W 320
 #define PANTALLA_H 224
@@ -498,6 +499,13 @@ static void objeto(Sprite *s, bool si, s32 x, s32 y)
 static Sprite *spr_obj[OBJ_MAX], *spr_tir[TIRO_MAX], *spr_orb[ORBES_MAX];
 static const SpriteDefinition *def_obj[OBJ_MAX];
 
+/* Los dibujos de un enemigo se suben de a uno a su lugar de la VRAM. Si hay sitio, cada enemigo tiene el suyo; si no, los
+ * iguales lo comparten y hacen lo mismo que el primero que se ve. Solo cambia uno por cuadro, para no llenar la DMA. */
+typedef struct { const SpriteDefinition *d; u16 base; u8 anim, img; bool visto; } LugarEn;
+static LugarEn lug[OBJ_MAX];
+static u8 n_lug, lug_de[OBJ_MAX], lug_espera;       /* lug_espera: el que se quedó sin turno, va primero */
+static u16 tir_base[2];                             /* tile del tiro y de la espora; 0 si no hay */
+
 static const SpriteDefinition *def_de(u8 tipo)
 {
     switch (tipo) {
@@ -581,13 +589,124 @@ static Sprite *propio(const SpriteDefinition *d)
     return s;
 }
 
-/* sprite que comparte la VRAM de otro igual (los enemigos son de un solo cuadro) */
+/* sprite que comparte la VRAM de otro igual */
 static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
 {
     Sprite *s = SPR_addSpriteEx(d, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, dueno->attribut & TILE_INDEX_MASK),
                                 SPR_FLAG_AUTO_VISIBILITY);
     if (s) SPR_setVisibility(s, HIDDEN);
     return s;
+}
+
+/* un lugar más en la VRAM para los dibujos de un enemigo; empieza con el primero de su hoja */
+static bool lugar_nuevo(const SpriteDefinition *d)
+{
+    if (n1_vram + d->maxNumTile > TILE_USER_MAX_INDEX) return FALSE;
+    lug[n_lug++] = (LugarEn){ d, n1_vram, 0, 0, FALSE };
+    VDP_loadTileSet(d->animations[0]->frames[0]->tileset, n1_vram, DMA);
+    n1_vram += d->maxNumTile;
+    return TRUE;
+}
+
+static Sprite *en_lugar(u8 k)
+{
+    Sprite *s = SPR_addSpriteEx(lug[k].d, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, lug[k].base), SPR_FLAG_AUTO_VISIBILITY);
+    if (s) SPR_setVisibility(s, HIDDEN);
+    return s;
+}
+
+static u16 tiles_tiro(const SpriteDefinition *d)
+{
+    const TileSet *ts = d->animations[0]->frames[0]->tileset;
+    if (n1_vram + ts->numTile > TILE_USER_MAX_INDEX) return 0;
+    VDP_loadTileSet(ts, n1_vram, DMA);
+    n1_vram += ts->numTile;
+    return n1_vram - ts->numTile;
+}
+
+/* cuadro de una caminata de n dibujos: lo marca la distancia (1/256 px por dibujo = 1 << paso), así los pies no patinan */
+static u8 pisada(const Obj *o, u8 paso, u8 n)
+{
+    u8 k = (u16)(o->x >> paso) % n;
+    return o->dir > 0 ? k : n - 1 - k;
+}
+
+#define POSE(a, k) (((a) << 8) | (k))
+/* qué dibujo le toca a un enemigo: animación << 8 | cuadro. De paso, su ancla */
+static u16 pose_de(const Obj *o, u8 *ancla)
+{
+    u16 t = m.t, q = o->t;
+    bool mue = o->estado == OE_MUERE, gol = o->golpe;
+    u8 mk = q > 7;
+    switch (o->tipo) {
+    case COSA_RASTREADOR:
+        *ancla = RASTREADOR_ANCLA_Y;
+        if (mue) return POSE(RASTREADOR_MUERE, mk);
+        if (gol) return POSE(RASTREADOR_GOLPE, 0);
+        if (o->estado == OE_VA) return POSE(RASTREADOR_ATACA, (t >> 2) & 3);
+        return POSE(RASTREADOR_VUELA, (u16)((t >> 2) + (o->x0 >> 3)) % 6);          /* no baten todos a la vez */
+    case COSA_TERRESTRE:
+        *ancla = TERRESTRE_ANCLA_Y;
+        if (mue) return POSE(TERRESTRE_MUERE, mk);
+        if (gol) return POSE(TERRESTRE_GOLPE, 0);
+        if (o->estado == OE_MIRA) return POSE(TERRESTRE_ALERTA, (q >> 2) & 1);
+        return POSE(TERRESTRE_CAMINA, pisada(o, 9, 8));
+    case COSA_ROEDOR:
+        *ancla = ROEDOR_ANCLA_Y;
+        if (mue) return POSE(ROEDOR_MUERE, mk);
+        if (gol) return POSE(ROEDOR_GOLPE, 0);
+        if (o->estado == OE_PARA) return POSE(ROEDOR_MUERDE, (u16)(q >> 2) % 3);
+        if (o->estado == OE_DISPARA) return POSE(ROEDOR_PICA, q >= 6 && q < 18);
+        return POSE(ROEDOR_CORRE, pisada(o, 10, 6));
+    case COSA_MANIQUI:
+        *ancla = MANIQUI_ANCLA_Y;
+        if (mue) return POSE(MANIQUI_MUERE, mk);
+        if (gol && o->estado != OE_DISPARA) return POSE(MANIQUI_GOLPE, 0);
+        switch (o->estado) {
+        case OE_DUERME: return POSE(MANIQUI_QUIETO, 0);
+        case OE_MIRA: case OE_PARA: return POSE(MANIQUI_QUIETO, q > 20);
+        case OE_TROPIEZA: return POSE(MANIQUI_TROPIEZA, q > 12);
+        case OE_DISPARA: return POSE(MANIQUI_DISPARA, q >= MANIQUI_TIRA && q < MANIQUI_TIRA + 10);
+        case OE_VA: return POSE(MANIQUI_CAMINA_APUNTA, pisada(o, 10, 12));
+        default: return POSE(MANIQUI_CAMINA, pisada(o, 10, 12));
+        }
+    case COSA_VAINA:
+        *ancla = VAINA_ANCLA_Y;
+        if (mue) return POSE(VAINA_MUERE, mk);
+        if (gol) return POSE(VAINA_GOLPE, 0);
+        if (q < 16) return POSE(VAINA_ESCUPE, q > 7);
+        if (q >= VAINA_CARGA_T && q < VAINA_TIRA) return POSE(VAINA_CARGA, q >= VAINA_CARGA_T + 8);
+        return POSE(VAINA_RESPIRA, (t >> 4) & 3);
+    default:
+        *ancla = SOLDADO_ANCLA_Y;
+        if (mue) return POSE(SOLDADO_MUERE, mk);
+        if (gol) return POSE(SOLDADO_GOLPE, 0);
+        if (o->estado == OE_DISPARA) {                                      /* tira en 20, 30 y 40 */
+            if (q < 20 || q >= 50) return POSE(SOLDADO_APUNTA, 0);
+            return POSE(SOLDADO_DISPARA, (u16)(q - 20) % 10 > 4);
+        }
+        return POSE(SOLDADO_MARCHA, (u16)(((o->dir > 0 ? a_px(o->x) : 4096 - a_px(o->x)) * 77) >> 8) & 7);     /* 3,3 px por dibujo */
+    }
+}
+
+/* pone el dibujo que toca en el lugar del enemigo; si no hay turno en este cuadro, se queda el que estaba */
+static bool lug_subido;
+static void vestir(u8 i, u16 pose)
+{
+    u8 k = lug_de[i];
+    LugarEn *l = &lug[k];
+    if (!l->visto) {                                                        /* el primero que se ve manda */
+        l->visto = TRUE;
+        if (POSE(l->anim, l->img) != pose) {
+            if (lug_subido || (lug_espera != 0xFF && lug_espera != k)) { if (lug_espera == 0xFF) lug_espera = k; }
+            else {
+                l->anim = pose >> 8; l->img = pose & 255;
+                VDP_loadTileSet(l->d->animations[l->anim]->frames[l->img]->tileset, l->base, DMA_QUEUE);
+                lug_subido = TRUE; lug_espera = 0xFF;
+            }
+        } else if (lug_espera == k) lug_espera = 0xFF;
+    }
+    SPR_setAnimAndFrame(spr_obj[i], l->anim, l->img);
 }
 
 static bool n1_hay;             /* la sala tiene cosas que dibujar */
@@ -600,28 +719,40 @@ static void n1_sprites(void)
     n1_hay = con;
     PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
     if (!con) return;
-    bool vaina = FALSE, soldado = FALSE;
+    bool espora = FALSE, bala = FALSE;
+    n_lug = 0; lug_espera = 0xFF;
     for (u8 i = 0; i < m.n_obj; i++) {
-        const SpriteDefinition *d = def_de(m.obj[i].tipo);
-        if (m.obj[i].tipo == COSA_VAINA) vaina = TRUE;
-        if (m.obj[i].tipo == COSA_SOLDADO) soldado = TRUE;
+        u8 tipo = m.obj[i].tipo;
+        const SpriteDefinition *d = def_de(tipo);
+        if (tipo == COSA_VAINA) espora = TRUE;
+        if (tipo == COSA_SOLDADO || tipo == COSA_MANIQUI) bala = TRUE;
         if (!d) continue;
-        Sprite *dueno = NULL;
-        if (m.obj[i].tipo <= COSA_SOLDADO)
-            for (u8 k = 0; k < i; k++) if (def_obj[k] == d && spr_obj[k]) { dueno = spr_obj[k]; break; }
-        if (dueno) spr_obj[i] = compartido(d, dueno);
-        else if (m.obj[i].tipo <= COSA_SOLDADO) spr_obj[i] = dueno_grupo(d);
-        else spr_obj[i] = propio(d);
+        if (tipo > COSA_SOLDADO) spr_obj[i] = propio(d);
+        else {                                                              /* primero, un lugar por clase */
+            u8 k = 0;
+            while (k < n_lug && lug[k].d != d) k++;
+            if (k == n_lug && !lugar_nuevo(d)) continue;
+            spr_obj[i] = en_lugar(k); lug_de[i] = k;
+        }
         def_obj[i] = spr_obj[i] ? d : NULL;
-        if (spr_obj[i]) SPR_setVisibility(spr_obj[i], HIDDEN);
     }
-    if (vaina || soldado) {
-        const SpriteDefinition *d = soldado ? &spr_ob_tiro : &spr_ob_espora;
-        spr_tir[0] = dueno_grupo(d);
-        if (spr_tir[0]) { for (int i = 1; i < TIRO_MAX; i++) spr_tir[i] = compartido(d, spr_tir[0]); }
+    tir_base[0] = bala ? tiles_tiro(&spr_ob_tiro) : 0;
+    tir_base[1] = espora ? tiles_tiro(&spr_ob_espora) : 0;
+    if (tir_base[0] || tir_base[1]) for (int i = 0; i < TIRO_MAX; i++) {
+        spr_tir[i] = SPR_addSpriteEx(&spr_ob_tiro, 0, 0, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, tir_base[tir_base[0] ? 0 : 1]), 0);
+        if (spr_tir[i]) SPR_setVisibility(spr_tir[i], HIDDEN);
     }
     spr_orb[0] = dueno_grupo(&spr_ob_orbe);
     if (spr_orb[0]) { for (int i = 1; i < ORBES_MAX; i++) spr_orb[i] = compartido(&spr_ob_orbe, spr_orb[0]); }
+    /* con lo que sobra, un lugar propio para cada enemigo repetido */
+    for (u8 i = 1; i < m.n_obj; i++) {
+        if (!spr_obj[i] || m.obj[i].tipo > COSA_SOLDADO) continue;
+        u8 k = 0;
+        while (k < i && !(spr_obj[k] && m.obj[k].tipo <= COSA_SOLDADO && lug_de[k] == lug_de[i])) k++;
+        if (k == i || !lugar_nuevo(def_obj[i])) continue;
+        lug_de[i] = n_lug - 1;
+        SPR_setVRAMTileIndex(spr_obj[i], lug[lug_de[i]].base);
+    }
 }
 
 static void n1_ocultar(void)
@@ -634,6 +765,9 @@ static void n1_ocultar(void)
 static void n1_dibujar(void)
 {
     u8 orbes = 0;
+    lug_subido = FALSE;
+    if (lug_espera != 0xFF && !lug[lug_espera].visto) lug_espera = 0xFF;    /* el que esperaba ya no se ve */
+    for (u8 k = 0; k < n_lug; k++) lug[k].visto = FALSE;
     for (u8 i = 0; i < OBJ_MAX; i++) {
         const Obj *o = &m.obj[i];
         bool activo = i < m.n_obj && o->activo;
@@ -650,9 +784,15 @@ static void n1_dibujar(void)
         s16 w = def_obj[i]->w, h = def_obj[i]->h;
         s32 x = a_px(o->x), y = a_px(o->y);
         bool si = TRUE;
-        switch (o->tipo) {
-        case COSA_RASTREADOR: y += ((m.t >> 4) & 1) - h / 2; break;          /* flota */
-        case COSA_VAINA: y -= h / 2; break;
+        if (o->tipo <= COSA_SOLDADO) {
+            s16 px = x - cam_x;
+            if (px < -64 || px > PANTALLA_W + 64 || y - cam_y < -16 || y - cam_y > PANTALLA_H + 96) { SPR_setVisibility(s, HIDDEN); continue; }
+            u8 ancla;
+            vestir(i, pose_de(o, &ancla));
+            y -= ancla;
+            SPR_setHFlip(s, o->dir < 0);
+            if (o->estado == OE_MUERE ? (o->t > 9 && (m.t & 2)) : (o->golpe & 2)) si = FALSE;      /* parpadea */
+        } else switch (o->tipo) {
         case COSA_VAPOR: si = o->estado; y -= h; SPR_setFrame(s, (m.t >> 2) & 1); break;
         case COSA_CABLE_PELADO:                                             /* chispazos sueltos a lo largo del cable */
             x = o->x0 + ((m.t * 37) % (o->x1 - o->x0 > 0 ? o->x1 - o->x0 : 1)); y -= h;
@@ -660,15 +800,7 @@ static void n1_dibujar(void)
         case COSA_FRAGMENTO: case COSA_CHISPA:
             y -= h + 4 + ((m.t >> 4) & 1); SPR_setFrame(s, (m.t >> 3) & 1); break;
         case COSA_CELDA: case COSA_BARRIDA: y -= h + 2 + ((m.t >> 4) & 1); break;
-        default:                                                            /* los que caminan: pies en y */
-            y -= h;
-            if (o->estado == 0 && ((m.t >> 3) & 1)) y--;                   /* el paso */
-            break;
-        }
-        if (o->tipo <= COSA_SOLDADO) {
-            SPR_setHFlip(s, o->dir < 0);
-            if (o->golpe & 2) si = FALSE;                                   /* golpe: parpadea */
-            if (o->estado == 6 && (m.t & 2)) si = FALSE;                    /* cae (OE_MUERE) */
+        default: y -= h; break;
         }
         /* solo se oculta si queda entero bajo el HUD */
         if (si && y + h - cam_y0() < HUD_FILAS * 8 + 8) si = FALSE;
@@ -679,7 +811,10 @@ static void n1_dibujar(void)
         if (!spr_tir[i]) continue;
         const Tiro *t = &m.tiro[i];
         objeto(spr_tir[i], t->vida, a_px(t->x) - 4, a_px(t->y) - 4);
-        if (t->vida) SPR_setHFlip(spr_tir[i], t->vx < 0);
+        if (t->vida) {
+            SPR_setHFlip(spr_tir[i], t->vx < 0);
+            if (tir_base[t->espora]) SPR_setVRAMTileIndex(spr_tir[i], tir_base[t->espora]);
+        }
     }
     for (int i = orbes; i < ORBES_MAX; i++) if (spr_orb[i]) SPR_setVisibility(spr_orb[i], HIDDEN);
 }

@@ -7,9 +7,6 @@
 #define CAIDA_MAX 1536
 #define LEJOS     400           /* px: los enemigos más lejos que esto de SERA no se mueven */
 
-/* estados de los que caminan */
-enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, OE_DUERME };
-
 typedef struct { uint8_t vida, dano; int16_t mw, alto; } Datos;
 static const Datos DATOS[] = {
     [COSA_RASTREADOR] = {4, 12, 22, 34},
@@ -107,7 +104,7 @@ void objetos_init(Mundo *m)
         if (ES_ENEMIGO(c->tipo)) o->vida = DATOS[c->tipo].vida;
         if (c->tipo == COSA_CABLE_PELADO) { o->x0 = c->x; o->x1 = c->extra; }
         if (c->tipo == COSA_MANIQUI && c->extra == 1) o->estado = OE_DUERME;    /* quieto entre los de la vitrina */
-        if (c->tipo == COSA_VAINA) o->dir = c->x < s->w * 4 ? 1 : -1;
+        if (c->tipo == COSA_VAINA) { o->dir = c->x < s->w * 4 ? 1 : -1; o->t = 20; }     /* no empieza escupiendo */
         /* el rastreador de la alarma de electrónica entra al tomar la Chispa */
         if (c->tipo == COSA_RASTREADOR && c->extra == 1 && !(aj.mejoras & M_CHISPA)) o->activo = 0;
     }
@@ -153,13 +150,13 @@ static int ve(const Mundo *m, const Obj *o, int32_t dist, int32_t alto, int ambo
     return ambos || (dx > 0) == (o->dir > 0);
 }
 
-static int disparar(Mundo *m, int32_t x, int32_t y, int16_t vx, int16_t vy, uint8_t dano)
+static Tiro *disparar(Mundo *m, int32_t x, int32_t y, int16_t vx, int16_t vy, uint8_t dano)
 {
     for (int i = 0; i < TIRO_MAX; i++) {
         Tiro *t = &m->tiro[i];
         if (t->vida) continue;
-        t->x = x * SUB; t->y = y * SUB; t->vx = vx; t->vy = vy; t->vida = 150; t->dano = dano;
-        return 1;
+        t->x = x * SUB; t->y = y * SUB; t->vx = vx; t->vy = vy; t->vida = 150; t->dano = dano; t->espora = 0;
+        return t;
     }
     return 0;
 }
@@ -220,6 +217,10 @@ static void paso_roedor(Mundo *m, Obj *o)
         if (++o->t > 40) cambiar(o, OE_ANDA);
         return;
     }
+    if (o->estado == OE_DISPARA) {      /* clava el aguijón (acaba de tocar a SERA) */
+        if (++o->t > ROEDOR_PICA_T) cambiar(o, OE_ANDA);
+        return;
+    }
     int v = ve(m, o, 96, 32, 1) ? 448 : 352;
     if (andar(s, o, o->dir * v, 0)) o->dir = -o->dir;
     if (++o->t > 120 && !(azar(m, o->tipo) & 3)) cambiar(o, OE_PARA);
@@ -249,13 +250,18 @@ static void paso_maniqui(Mundo *m, Obj *o, uint8_t k)
         if (o->t > 50) { o->dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1; cambiar(o, OE_VA); }
         break;
     case OE_VA:                         /* va hacia SERA, recto; no se da vuelta en seguida si ella lo pasa */
-        if (andar(s, o, o->dir * 200, 1)) { cambiar(o, OE_PARA); break; }
+        if (andar(s, o, o->dir * 200, 1)) { cambiar(o, ve(m, o, 224, 40, 0) ? OE_DISPARA : OE_PARA); break; }     /* algo le corta el paso */
         if (o->t > 70) {
             int dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1;
             if (dir != o->dir || !ve(m, o, 256, 96, 1)) cambiar(o, ve(m, o, 256, 96, 1) ? OE_MIRA : OE_ANDA);
+            else if (ve(m, o, 224, 40, 0)) cambiar(o, OE_DISPARA);
             else o->t = 40;
         }
         if (!(azar(m, k) & 255)) cambiar(o, OE_TROPIEZA);
+        break;
+    case OE_DISPARA:                    /* se planta, tarda en apuntar y tira una vez, siempre recto */
+        if (o->t == MANIQUI_TIRA) disparar(m, a_px(o->x) + o->dir * 34, a_px(o->y) - 44, o->dir * 512, 0, 8);
+        if (o->t > MANIQUI_BAJA) cambiar(o, OE_MIRA);
         break;
     default:                            /* se tropieza y se queda quieto */
         if (o->t > 30) cambiar(o, OE_ANDA);
@@ -266,13 +272,14 @@ static void paso_maniqui(Mundo *m, Obj *o, uint8_t k)
 static void paso_vaina(Mundo *m, Obj *o)
 {
     o->t++;
-    if (o->t >= 100 && ve(m, o, 208, 120, 1)) {
+    if (o->t >= VAINA_TIRA && ve(m, o, 208, 120, 1)) {
         int32_t px = a_px(o->x) + o->dir * 14, py = a_px(o->y);
         int32_t dx = a_px(m->j.x) - px, dy = a_px(m->j.y) - 28 - py;
         int32_t ax = absi(dx), ay = absi(dy), mx = ax > ay ? ax : ay;
         if (!mx) mx = 1;
         int16_t vx = (int16_t)(dx * 384 / mx), vy = (int16_t)(dy * 384 / mx);
-        disparar(m, px, py, vx, vy, 8);
+        Tiro *t = disparar(m, px, py, vx, vy, 8);
+        if (t) t->espora = 1;
         o->t = 0;
     }
 }
@@ -424,7 +431,10 @@ void objetos_paso(Mundo *m)
             }
         }
         if (o->estado == OE_MUERE) continue;
-        if (toca_sera(j, ox, mw - 2, y0 + 2, y1)) golpear(j, DATOS[o->tipo].dano, o->x);
+        if (toca_sera(j, ox, mw - 2, y0 + 2, y1)) {
+            golpear(j, DATOS[o->tipo].dano, o->x);
+            if (o->tipo == COSA_ROEDOR && o->estado != OE_DISPARA) { o->dir = a_px(j->x) > ox ? 1 : -1; cambiar(o, OE_DISPARA); }
+        }
         /* Guardia II: el cuerpo solo dispara a lo que se acerca */
         if (aj.guardia >= 2 && j->estado == E_SOLO && !j->dron.volviendo) {
             int32_t dx = absi(ox - a_px(j->x)), dy = absi((y0 + y1) / 2 - (a_px(j->y) - 30));

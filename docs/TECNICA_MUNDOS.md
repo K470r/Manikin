@@ -414,7 +414,7 @@ líneas gasta cada etapa, de media y en el peor cuadro. Después hay que volver 
 
 ## 21. Enemigos en las salas largas (25 dic 2026, por aprobar)
 
-Son los de siempre, con la imagen fija aprobada y sin animar. Se ponen en `s.cosas` del trazado de cada sala.
+Son los de siempre; sus animaciones están en `docs/enemigos/nivel1.md`. Se ponen en `s.cosas` del trazado de cada sala.
 
 | Sala | Enemigos | Dónde |
 |---|---|---|

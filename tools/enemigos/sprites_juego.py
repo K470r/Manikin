@@ -9,6 +9,8 @@ los enemigos se parezcan lo más posible a la imagen aprobada. Esa PAL3 del nive
 No se redibuja nada: cada píxel va al color más cercano de la paleta. Sale además una hoja que pone la imagen
 aprobada al lado de cómo queda en el juego (docs/img/enemigos_en_juego.png), para revisar.
 
+Las hojas que usa el juego (res/sprite/en_*.png), con sus animaciones, las hace animaciones.py con esta misma paleta.
+
 Uso: python3 tools/enemigos/sprites_juego.py"""
 import os, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -73,13 +75,9 @@ def main():
         f.write("/* Generado por tools/enemigos/sprites_juego.py: PAL3 en las salas del nivel 1 (objetos, HUD y enemigos). */\n")
         f.write("#pragma once\n#include <genesis.h>\n\n")
         f.write("static const u16 pal_n1_obj[16] = {" + ", ".join(f"0x{v:03X}" for v in vdp) + "};\n")
-    plano = [int(x) for c in pal for x in c]
-    os.makedirs(os.path.join(R, "res/sprite"), exist_ok=True)
     filas = []
     for e, im in imgs.items():
         idx = convertir(im, pal)
-        p = Image.fromarray(idx, "P"); p.putpalette(plano)
-        p.save(os.path.join(R, "res/sprite", f"en_{e}.png"), transparency=0)
         juego = np.zeros(im.shape, np.uint8)
         juego[..., :3] = pal[idx].astype(np.uint8); juego[..., 3] = (idx > 0) * 255
         tiles = sum(1 for y in range(0, idx.shape[0], 8) for x in range(0, idx.shape[1], 8) if idx[y:y + 8, x:x + 8].any())

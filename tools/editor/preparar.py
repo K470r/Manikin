@@ -55,6 +55,9 @@ ZONAS = ["Centro comercial", "Ciudad destruida", "Base militar destruida", "Selv
 
 
 def sprite(nombre, wt, ht):
+    if nombre.startswith("en_"):            # los enemigos, con su imagen fija: la hoja del juego trae todas sus poses
+        e = {"en_terrestre": "rastreador_terrestre"}.get(nombre, nombre[3:])
+        return Image.open(os.path.join(ROOT, "docs", "img", "enemigos", f"enemigo_{e}.png")).convert("RGBA")
     s = Image.open(os.path.join(ROOT, "res", "sprite", nombre + ".png"))
     s = s.crop((0, 0, wt * 8, ht * 8))
     a = np.array(s); rgba = np.array(s.convert("RGBA"))

@@ -30,6 +30,9 @@ def boton(x, y, w, h, txt, on=False, prim=False, font=f12):
     d.text((x + (w - tw) / 2, y + (h - font.size) / 2 - 1), txt, font=font, fill=(20, 20, 20) if prim else TXT)
 
 def sprite(nombre, ancho_t):
+    if nombre.startswith("en_"):            # la imagen fija: la hoja del juego trae todas las poses
+        e = {"en_terrestre": "rastreador_terrestre"}.get(nombre, nombre[3:])
+        return Image.open(os.path.join(ROOT, "docs", "img", "enemigos", f"enemigo_{e}.png")).convert("RGBA")
     s = Image.open(os.path.join(ROOT, "res", "sprite", nombre + ".png"))
     pal = s.getpalette(); s = s.crop((0, 0, ancho_t * 8, s.height))
     rgba = s.convert("RGBA"); px = rgba.load(); idx = s.load()

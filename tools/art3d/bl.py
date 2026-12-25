@@ -312,6 +312,7 @@ def esfera(nombre, c, r, mat, col, esc=(1, 1, 1), rot=(0, 0, 0), seg=32):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=seg, ring_count=seg // 2)
     ob = bpy.context.active_object
     ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector(esc))
+    ob.name = nombre
     _a_col(ob, col)
     ob.data.materials.append(mat)
     for p in ob.data.polygons: p.use_smooth = True
@@ -330,6 +331,7 @@ def caja(nombre, c, med, mat, col, rot=(0, 0, 0), bisel=0.0):
         ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector((1, 1, 1)))
     else:
         ob.matrix_world = Matrix.LocRotScale(Vector(c), Euler(rot), Vector(med))
+    ob.name = nombre
     _a_col(ob, col)
     ob.data.materials.append(mat)
     if bisel:
@@ -347,6 +349,7 @@ def tubo(nombre, a, b, r, mat, col, lados=16, r2=None):
         bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=r2, depth=d.length, vertices=lados)
     ob = bpy.context.active_object
     ob.matrix_world = Matrix.Translation((a + b) / 2) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+    ob.name = nombre
     _a_col(ob, col)
     ob.data.materials.append(mat)
     for p in ob.data.polygons: p.use_smooth = True
