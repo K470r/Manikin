@@ -48,6 +48,7 @@ u16 humo_sala(const HumoSala *h, u16 idx)
     return HUMO_TILES;
 }
 
+/* en una sala alta las zonas van de arriba abajo */
 static u8 nivel_en(s16 x)
 {
     const HumoZona *z = hs->zonas;
@@ -56,7 +57,7 @@ static u8 nivel_en(s16 x)
 }
 
 /* una de cada tres sale por una ventana a la vista, si hay; las demás, en cualquier parte de la franja */
-static void nacer(Bocanada *b, u16 i, s16 cx)
+static void nacer(Bocanada *b, u16 i, s16 cx, s16 y0)
 {
     u16 r = azar();
     b->oscura = i % 3 == 1;                 /* contra las paredes oscuras se ve más el humo iluminado */
@@ -66,12 +67,12 @@ static void nacer(Bocanada *b, u16 i, s16 cx)
         for (u16 n = 0; n < hs->n_bocas; n++) {
             if (++k >= hs->n_bocas) k = 0;
             s16 bx = hs->bocas[k][0];           /* sale por el alféizar y cae despacio */
-            if (bx > cx - 24 && bx < cx + 344) { b->x = (bx - 16 + (r >> 3 & 15) - 8) << 3; b->y = (hs->bocas[k][1] - 16) << 3; break; }
+            if (bx > cx - 24 && bx < cx + 344 && (!hs->alta || (hs->bocas[k][1] > y0 && hs->bocas[k][1] < y0 + 128))) { b->x = (bx - 16 + (r >> 3 & 15) - 8) << 3; b->y = (hs->bocas[k][1] - 16) << 3; break; }
         }
     }
     if (!b->x) {                            /* cada una en su tramo de la pantalla: juntas hacen un banco parejo */
         b->x = (cx - 32 + (s16)(i * (ANCHO / HUMO_N)) + (r >> 5 & 31)) << 3;
-        b->y = (hs->y0 + (azar() & 31)) << 3;
+        b->y = (y0 + hs->y0 + (azar() & 31)) << 3;
     }
     b->vx = (r & 1 ? 1 : -1) * (s16)(1 + (r >> 9 & 1));
     if (b->oscura) b->vx += 1;
@@ -83,20 +84,25 @@ void humo_paso(s32 cam_x, s32 cam_y)
 {
     if (!hs) return;
     s16 cx = cam_x, cy = cam_y;
-    u16 n = cuantas[nivel_en(cx + 160)];
+    u16 n = cuantas[nivel_en(hs->alta ? cy + 112 : cx + 160)];
+    s16 y0 = hs->alta ? cy : 0;             /* ahí el humo llena la franja de arriba de la pantalla, esté donde esté */
     for (u16 i = 0; i < HUMO_N; i++) {
         Bocanada *b = &boc[i];
         Sprite *s = spr[i];
         if (++b->t >= VIDA) {
             if (i >= n) { b->t = VIDA - 1; if (b->viva) { b->viva = FALSE; SPR_setVisibility(s, HIDDEN); } continue; }
-            nacer(b, i, cx);
+            nacer(b, i, cx, y0);
         }
         if (!b->viva) continue;
         if (!(b->t & 1)) b->x += b->vx;
-        if (!(b->t & 3) && b->y < hs->y1 << 3) b->y += b->vy;
+        if (!(b->t & 3) && b->y < (y0 + hs->y1) << 3) b->y += b->vy;
         s16 x = (b->x >> 3) - cx;
         if (x < -32) { b->x += ANCHO << 3; x += ANCHO; }
         else if (x >= 352) { b->x -= ANCHO << 3; x -= ANCHO; }
+        if (hs->alta) {
+            if ((b->y >> 3) < cy - 32) b->y += 160 << 3;
+            else if ((b->y >> 3) > cy + 128) b->y -= 160 << 3;
+        }
         u8 f = (b->t > 40 && b->t < VIDA - 50 ? 1 : 0) + (b->oscura ? 2 : 0);
         if (f != b->f) {
             b->f = f;

@@ -31,6 +31,7 @@ import conv          # noqa: E402
 import salas as S    # noqa: E402
 import bodega        # noqa: E402
 import ventas        # noqa: E402
+import atrio_sala    # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
 HITO_MAX = 240       # el lugar de hito en la VRAM
@@ -139,12 +140,12 @@ def celdas(img, al, banco):
                      for y in range(0, h, 8)], dtype=np.int64)
 
 
-def trazado(img, al, pals, tope, quietos=None):
+def trazado(img, al, pals, tope, quietos=None, fija=None):
     """El arte trazado se convierte como el de las demás salas del juego (conv.plano_multi): cada grupo de tiles
     parecidos se dibuja de nuevo con su trama; los de quietos (máscara de tiles) quedan tal cual. -> (celdas, banco, tiles que salían)."""
     mejor = None
     for k in (0.8, 0.87, 0.94, 1.0, 1.08, 1.18, 1.3, 1.45, 1.65):           # al redibujar, varios grupos quedan iguales: se piden más
-        idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al, quietos=quietos)
+        idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al, quietos=quietos, fija=fija)
         b = Banco(pals); h, w = idx.shape
         cel = np.array([[b.mete_idx(idx[y:y + 8, x:x + 8]) for x in range(0, w, 8)] for y in range(0, h, 8)], dtype=np.int64)
         if len(b.tiles) <= tope and (mejor is None or len(b.tiles) > len(mejor[1].tiles)): mejor = cel, b
@@ -242,7 +243,7 @@ def una(par):
     traz = getattr(s, "trazada", False)
     quietos = np.zeros((s.bh * 2, s.bw * 2), bool)
     for x0, x1, y0, y1 in getattr(s, "nitido", []): quietos[y0 // 8:-(-y1 // 8), x0 // 8:-(-x1 // 8)] = True
-    if traz: cel, kit, antes = trazado(s.img, s.al, pals, getattr(s, "kit_max", KIT_MAX), quietos)
+    if traz: cel, kit, antes = trazado(s.img, s.al, pals, getattr(s, "kit_max", KIT_MAX), quietos, getattr(s, "fija", None))
     else:
         kit = Banco(pals)
         cel = celdas(s.img, s.al, kit)
@@ -339,9 +340,9 @@ def una(par):
     if humo:
         gen[-1:] = [f"static const HumoZona {n}_humo_z[] = {{{', '.join('{%d, %d}' % z for z in humo['zonas'])}}};",
                     f"static const s16 {n}_humo_b[][2] = {{{', '.join('{%d, %d}' % b for b in humo['bocas'])}}};",
-                    f"static const HumoSala {n}_humo = {{ {n}_humo_z, {n}_humo_b, {len(humo['bocas'])}, {humo['y0']}, {humo['y1']} }};", ""]
+                    f"static const HumoSala {n}_humo = {{ {n}_humo_z, {n}_humo_b, {len(humo['bocas'])}, {humo['y0']}, {humo['y1']}, {humo.get('alta', 0)} }};", ""]
     tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
-                 f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'} }},")
+                 f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'}, {getattr(s, 'vfactor', 0)} }},")
     dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
           f"fondo {len(fb.tiles)} (salían {antes_b})")
     # lógica
@@ -364,7 +365,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

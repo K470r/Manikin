@@ -182,7 +182,7 @@ def reducir(idx, pals, presupuesto, quietos=None, iters=8, seed=3):
     return _de_tiles(nuevo, h, w), len(set(destino[inv]))
 
 
-def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10):
+def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10, fija=None):
     """Como reducir(), pero agrupa los tiles por su imagen original y dibuja cada grupo de nuevo: promedio
     del grupo en RGB, tramado con la paleta que mejor le queda. Evita los escalones de copiar un tile vecino."""
     h, w = idx.shape
@@ -198,6 +198,8 @@ def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10
     libres = np.where(~fijo)[0]
     if len({_canon(t) for t in T[libres]}) <= k: return idx, nfijo + len({_canon(t) for t in T[libres]})
     X = _reducido(R[libres])
+    if fija is not None:                    # los de paleta obligada no se juntan con los de otra
+        X = np.concatenate([X, (np.eye(len(pals) + 1)[fija.reshape(-1)[libres] + 1] * 30).astype(X.dtype)], 1)
     c = X[np.linspace(0, len(libres) - 1, k).astype(int)].copy()
     for _ in range(iters):
         d = (X * X).sum(1)[:, None] + (c * c).sum(1)[None] - 2 * X @ c.T
@@ -216,6 +218,7 @@ def reducir_rgb(idx, rgb, pals, presupuesto, quietos=None, fuerza=0.08, iters=10
             q = tramar(media, pal, fz)
             lut = np.zeros((16, 3)); lut[1:1 + len(pal)] = pal
             e = ((oklab(lut[q]) - oklab(media)) ** 2).sum()
+            if fija is not None and fija.reshape(-1)[m[0]] not in (-1, pi): e += 1e6
             if e < me: mejor, me = q + 16 * pi, e
         # conserva los huecos (índice 0) del tile más usado del grupo
         nuevo[m] = mejor
@@ -327,8 +330,8 @@ def paletas_conjuntas(planos, n=2, k=15, iters=4, fuerza=0.08, seed=2, comun=6, 
     return pals
 
 
-def plano_multi(img, pals, presupuesto, fuerza=0.08, alfa=None, quietos=None):
-    """Como plano(), pero cada tile elige entre todas las paletas."""
+def plano_multi(img, pals, presupuesto, fuerza=0.08, alfa=None, quietos=None, fija=None):
+    """Como plano(), pero cada tile elige entre todas las paletas. fija: la paleta obligada de cada tile (-1: que elija)."""
     h, w = img.shape[:2]
     cand, err = [], []
     for i, p in enumerate(pals):
@@ -339,12 +342,16 @@ def plano_multi(img, pals, presupuesto, fuerza=0.08, alfa=None, quietos=None):
         cand.append(q + 16 * i); err.append(e.reshape(h // 8, 8, w // 8, 8).sum((1, 3)))
     # cada tile elige paleta mirando también a sus vecinos: así no salen parches de un color junto a otro
     errs = np.array(err)
+    if fija is not None:
+        for i in range(len(pals)): errs[i] += np.where((fija >= 0) & (fija != i), 1e3, 0)
     pad = np.pad(errs, ((0, 0), (1, 1), (1, 1)), mode="edge")
     veci = sum(pad[:, 1 + dy:pad.shape[1] - 1 + dy, 1 + dx:pad.shape[2] - 1 + dx]
                for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-    sel = np.kron(np.argmin(errs + 0.6 * veci / 9, 0), np.ones((8, 8), int))
+    elige = np.argmin(errs + 0.6 * veci / 9, 0)
+    if fija is not None: elige = np.where(fija >= 0, fija, elige)
+    sel = np.kron(elige, np.ones((8, 8), int))
     idx = np.choose(sel, cand)
     if alfa is not None: idx = np.where(alfa > 0.5, idx, 0)
-    idx, nt = reducir_rgb(idx, img, pals, presupuesto, quietos=quietos, fuerza=fuerza)
+    idx, nt = reducir_rgb(idx, img, pals, presupuesto, quietos=quietos, fuerza=fuerza, fija=fija)
     if nt > presupuesto: idx, nt = reducir(idx, pals, presupuesto, quietos=quietos)
     return idx.astype(np.uint8), nt

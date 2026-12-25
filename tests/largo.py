@@ -17,7 +17,7 @@ import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HUMO = (2, 3)                # las salas que tienen humo (la bodega y el piso de ventas)
+HUMO = (2, 3, 4)             # las salas que tienen humo (la bodega, el piso de ventas y el atrio)
 SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
 CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
           ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
@@ -60,12 +60,20 @@ def corre_saltando(r, dir_, n, cada=70):
     return r
 
 
+def ruta(r, pasos):
+    """Una ruta buscada con el núcleo en el PC. Cada paso: botones (I, D, A correr, S saltar, - nada) y cuadros."""
+    for q in pasos.split():
+        letras = q.rstrip("0123456789")
+        r.junto([{"I": "left", "D": "right", "S": "b", "A": "a"}[c] for c in letras if c != "-"], int(q[len(letras):]))
+    return r
+
+
 class Comparador:
     """Compara una captura con la vista de la sala (docs/img/largo_*.png) donde dice la cámara: si una columna, una
     fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
     def __init__(self):
         self.salas = []
-        for n in ("estacion", "bombas", "bodega", "ventas"):
+        for n in ("estacion", "bombas", "bodega", "ventas", "atrio"):
             v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
             a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
             f = os.path.join(RAIZ, "tests", "datos", f"largo_{n}_s.png")
@@ -90,7 +98,7 @@ class Comparador:
             som = np.abs(f.astype(int) - v[q] * 16).max(-1) <= 18
             luz = np.abs(f.astype(int) - v[q] * 16 - 128).max(-1) <= 18
             techo = s[q].copy(); techo[24:] = False
-            franja = ~techo; franja[120:] = False
+            franja = ~techo; franja[160 if sala == 4 else 120:] = False       # en la sala alta sube y baja con la cámara
             self.humo = int((som & mal & franja).sum()), int((luz & mal & franja).sum())
             mal = np.where(techo, ~(som | luz) & a[q], np.where(franja, mal & ~som & ~luz, mal))
         mal[:16] = False
@@ -174,6 +182,19 @@ def main():
     r.junto(["right"], 80).nada(60); punto(r, "DE LA BODEGA A VENTAS", 3)
     rs.append(r)
 
+    # 7. El atrio: sube sin ninguna habilidad de la planta baja al piso 2, cruza el pozo, y desde arriba cae los cinco pisos
+    r = Recorrido("atrio", SALA_L1 + 4 - pasos); r.nada(100); punto(r, "ATRIO: ENTRA", 4)
+    t0 = r.t
+    ruta(r, "DA20 DAS26 S34 -30 S14 DS46 -30 I20 -30 DA36 DAS60 -30 IA20 IAS26 S34 -30 IS60 -30 I8 IS60 -30"); t1 = r.t
+    punto(r, "ATRIO: PISO 2", 4)
+    r.menu(ir=2).nada(60); ruta(r, "DA20 DAS60 -30 DA20 DAS60 -30"); punto(r, "ATRIO: CRUZA EL POZO", 4)
+    t2 = r.t
+    r.menu(ir=1).nada(60); punto(r, "ATRIO: ARRIBA", 4)
+    t3 = r.t; r.junto(["right"], 76).nada(80).junto(["left"], 40).nada(140); t4 = r.t; punto(r, "ATRIO: CAYO", 4)
+    for t in range(t0 + 20, t1 - 10, 40): punto(r, "ATRIO: SUBE", 4, t)
+    for t in range(t3 + 50, t4 - 10, 14): punto(r, "ATRIO: CAE", 4, t)
+    rs.append(r)
+
     comp, hoja, tabla, fallos = Comparador(), [], [], []
     alturas, humos = set(), []
     with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
@@ -203,7 +224,7 @@ def main():
             g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
                     f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
         for n, rot, x, y, mal, f in tabla:
-            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA"):
+            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA", "ATRIO: ENTRA"):
                 g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
                         f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
                         f"RAM libre {f['ram_libre']} bytes\n")

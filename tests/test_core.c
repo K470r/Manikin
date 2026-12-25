@@ -42,6 +42,57 @@ static int caja_por_puntos(const Sala *s, int32_t x0, int32_t y0, int32_t x1, in
     return 0;
 }
 
+/* Explora una sala jugando con el núcleo, de apoyo en apoyo: desde cada lugar donde SERA queda de pie prueba caminar, dejarse
+ * caer y saltar quieta, andando o a la carrera, corrigiendo en el aire de varias formas y con el doble salto. Devuelve las
+ * puertas a las que llegó (un bit por puerta) y lo más alto que pisó. Así se comprueba que un paso cerrado no se cruza sin
+ * su habilidad por la forma de la sala, aunque el cerrojo falle. */
+static unsigned explorar(uint8_t id, uint16_t mejoras, int abiertas, int px, int py, int *alto)
+{
+    static Mundo w;
+    static uint8_t visto[2048][320];             /* filas y columnas de 8 px donde ya se paró */
+    static struct { int16_t x, y; } cola[20000];
+    static const int carrera[] = { 0, 10, 40 };
+    int n = 0;
+    unsigned llega = 0;
+    for (int i = 0; i < 2048; i++) for (int k = 0; k < 320; k++) visto[i][k] = 0;
+    aj.mejoras = mejoras;
+    mundo_init(&w, id); w.sala.bloques = col_larga(id);
+    if (abiertas) w.sala.n_bloq = 0;            /* sin cerrojos: solo cuenta la forma de la sala */
+    w.n_obj = 0;
+    cola[n].x = px; cola[n++].y = py; visto[py >> 3][px >> 3] = 1;
+    *alto = py;
+    for (int c = 0; c < n; c++) for (int a = 0; a < 2 * (2 + 3 * 4 * 2); a++) {
+        uint8_t d = a & 1 ? BTN_DER : BTN_IZQ, otro = d ^ BTN_DER ^ BTN_IZQ;
+        int salto = (a >> 1) - 2, corre = salto >= 0 ? carrera[salto / 8] : 0, aire = salto & 3, doble = salto >> 2 & 1;
+        if (salto >= 0 && doble && (!corre || !(mejoras & M_DOBLE))) continue;
+        jugador_init(&w.j, cola[c].x, cola[c].y); w.pasar = 0; w.espera = 0;
+        mundo_paso(&w, 0);
+        int k = 0, sube = 0, listo = 0;
+        if (salto < 0) for (; k < (a >> 1 ? 4 : 40) && !w.pasar; k++) mundo_paso(&w, d);            /* camina un poco o un rato */
+        for (k = 0; k < corre && !w.pasar; k++) mundo_paso(&w, d | (corre > 10 ? BTN_DISPARO : 0));
+        for (k = 0; k < 240 && !w.pasar; k++) {
+            uint8_t b = 0;
+            if (salto >= 0) {
+                b = aire == 0 ? d : aire == 1 ? (k < 14 ? 0 : d) : aire == 2 ? (k < 26 ? d : otro) : (k < 26 ? d : 0);
+                if (corre > 10 && (b & d)) b |= BTN_DISPARO;
+                if (!doble) b |= BTN_SALTO;
+                else if ((!k || w.j.vy < -aj.grav * 2) && !sube) b |= BTN_SALTO;          /* suelta un cuadro y pulsa en lo más alto */
+                else if (!sube) sube = 1;
+                else b |= BTN_SALTO;
+            }
+            mundo_paso(&w, b);
+            if (w.j.en_suelo && k > 2) { listo = 1; break; }
+        }
+        for (k = 0; k < 12 && !w.pasar; k++) mundo_paso(&w, 0);                                   /* frena */
+        if (w.pasar) { llega |= 1u << (w.pasar - 1); continue; }
+        int x = w.j.x / SUB, y = w.j.y / SUB;
+        if (!listo || !w.j.en_suelo || visto[y >> 3][x >> 3] || n >= 20000) continue;
+        visto[y >> 3][x >> 3] = 1; cola[n].x = (int16_t)x; cola[n++].y = (int16_t)y;
+        if (y < *alto) *alto = y;
+    }
+    return llega;
+}
+
 int main(void)
 {
     Jugador j;
@@ -714,7 +765,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA) continue;
+                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA || s == SALA_ATRIO_L) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 const Puerta *p = &w.sala.puertas[salas[s].puertas[i].pareja];
                 CHECK(w.sala_id == SALA_VENTAS_L && p->destino == s, "de la sala %d se llega a la %d y se vuelve a la %d", s, w.sala_id, p->destino);
@@ -726,6 +777,33 @@ int main(void)
             for (int i = 0; i < salas[s].n_puertas; i++)
                 CHECK(salas[s].puertas[i].destino != SALA_N1_VENTAS && salas[s].puertas[i].destino != SALA_N1_BODEGA,
                       "la sala %d todavía lleva a una sala vieja", s);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* el atrio en largo: las ocho puertas de la sala 6. Sin habilidades se llega a las seis libres y a ninguna parte más;
+       la galería alta y la joyería piden el doble salto por su altura, no solo por el cerrojo */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        mundo_init(&w, SALA_ATRIO_L);
+        const Sala *v = &salas[SALA_N1_ATRIO];
+        CHECK(w.sala.w == 80 && w.sala.h == 140 && w.sala.n_puertas == v->n_puertas, "el atrio en largo: %dx%d, %d puertas", w.sala.w, w.sala.h, w.sala.n_puertas);
+        for (int i = 0; i < v->n_puertas; i++) {
+            const Puerta *p = &w.sala.puertas[i], *q = &v->puertas[i];
+            CHECK(p->lado == q->lado && p->cerrojo == q->cerrojo && p->destino == q->destino && p->pareja == q->pareja, "la puerta %d del atrio en largo no es la de la sala 6", i);
+        }
+        int alto;
+        unsigned libres = 1 | 2 | 4 | 16 | 32 | 64, joya = 8, rampa = 128;
+        unsigned a = explorar(SALA_ATRIO_L, 0, 0, 60, 1096, &alto);
+        CHECK(a == libres && alto == 648, "sin habilidades llega a las puertas %x y pisa a %d", a, alto);
+        partida.jefe1 = 1;
+        a = explorar(SALA_ATRIO_L, M_CHISPA | M_BARRIDA, 1, 60, 1096, &alto);
+        CHECK(a == (libres | rampa) && alto == 648, "sin doble salto y sin cerrojos llega a %x y pisa a %d", a, alto);
+        partida.jefe1 = 0;
+        a = explorar(SALA_ATRIO_L, M_CHISPA | M_BARRIDA | M_DOBLE, 0, 60, 1096, &alto);
+        CHECK(a == (libres | joya) && alto < 200, "con el doble salto llega a %x y pisa a %d", a, alto);
+        a = explorar(SALA_ATRIO_L, 0, 0, 580, 648, &alto);
+        CHECK(a == libres, "desde el patio, arriba, llega a %x", a);
         partida = antes; aj.mejoras = mejoras;
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */

@@ -251,10 +251,10 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 2.680 bytes | 7.200 |
-| Trabajo de la CPU, máximo (con humo) | 248 líneas (media hasta 153) | 262 |
+| Trabajo de la CPU, máximo (con humo) | 251 líneas (media hasta 153) | 262 |
 | Tiles | HUD 69, kit 573, hito 91, fondo 204, humo 64; libres 199 | 1.200 |
 
-El máximo de CPU queda a 14 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
+El máximo de CPU queda a 11 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
 ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
 
 ## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
@@ -346,9 +346,42 @@ llevan a ella. La anterior queda en el menú de prueba y en el editor.
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 3.920 bytes | 7.200 |
-| Trabajo de la CPU, máximo | 247 líneas (media hasta 158) | 262 |
+| Trabajo de la CPU, máximo | 250 líneas (media hasta 158) | 262 |
 | Tiles libres | 41 | |
 
 **Choques más baratos.** Las puertas cerradas de la sala costaban 22 cuadros perdidos: cada choque probaba hasta 24 puntos
 contra cada una. Ahora se compara caja con caja. Al aterrizar o dar con una pared se prueba solo al cruzar una línea de la
 cuadrícula de 8 px, no píxel por píxel. Falta medir con los 2 maniquíes poseídos que se levantan al volver con la Chispa.
+
+## 19. El atrio en largo (25 dic 2026, por aprobar)
+
+ATRIO, 40x70 bloques (2x5 pantallas), en `tools/largo/atrio_sala.py`. Es la primera sala alta del juego: une cinco pisos de
+7 m. Se prueba desde el menú; cuando se apruebe, sus siete salas vecinas tienen que apuntar a ella (`SALA_ATRIO_L`).
+
+| Piso | Izquierda | Derecha | Qué pide |
+|---|---|---|---|
+| Techo | Joyería, por el hueco | | Doble salto |
+| 3 y 4 | Galerías abandonadas | Galerías abandonadas | Doble salto |
+| 2 | Juguetes | Patio de comidas, arriba | Nada |
+| 1 | Electrónica | Patio de comidas | Nada |
+| Planta baja | Piso de ventas | Pasillo de vitrinas; en el piso, la rampa al sótano | La rampa, la luz |
+
+- **Se sube** con un escalón a 2,25 m y una losa colgada a 4,5 m; la losa también sirve para cruzar el pozo.
+- **La cornisa de la joyería** está a 4,75 m (152 px). SERA salta 107 px y unos 180 con el doble salto. Lleva la marca amarilla
+  de la guía de diseño y su letrero se ve desde el piso 2.
+- **Comprobar un paso.** `explorar()`, en `tests/test_core.c`, juega la sala de apoyo en apoyo y dice a qué puertas llega. Sin
+  habilidades son las seis libres; con los cerrojos quitados se suma la rampa y nada más; con el doble salto, la joyería.
+  Prueba muchas formas de saltar, no todas: si dice que no se llega, es un indicio fuerte, no una demostración.
+- **Fondo de las salas altas.** `fondo_vertical` mueve el plano B a la mitad de la cámara y lo repite cada 256 px: cuatro
+  pisos de 64. El humo sigue a la cámara en vertical (`HumoSala.alta`).
+- **Color.** Con dos paletas, cada tile elegía la suya y los muros salían a parches. `s.fija` obliga la paleta por zonas.
+- **Sin hitos:** su lugar de VRAM se usa en el kit (717 tiles).
+
+| Medida (emulador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| DMA por cuadro, máximo | 2.544 bytes | 7.200 |
+| Trabajo de la CPU, máximo | 252 líneas (media hasta 152) | 262 |
+| Tiles libres | 178 | |
+
+**Falta:** los 4 enemigos de la sala de siempre. Con 10 líneas de margen primero hay que aligerar la CPU.

@@ -7,7 +7,7 @@
 
 static s16 hs_a[LINEAS], hs_b[LINEAS];
 static const Fondo *fz;             /* NULL: fondo simple de una sola banda */
-static u16 base_b, factor_simple;
+static u16 base_b, factor_simple, vfactor;
 static u16 pal_b[16];               /* paleta del fondo con los ciclos aplicados */
 static u8 pal_b_cambio;
 
@@ -47,7 +47,7 @@ u16 *fondo_buf(void) { return mapa_buf; }
 
 u16 fondo_cargar(const Fondo *f, u16 idx)
 {
-    fz = f;
+    fz = f; vfactor = 0;
     base_b = idx;
     VDP_loadTileData((const u32 *)f->b_tiles, idx, f->nb, DMA);
     const u8 *src = f->b_mapa;
@@ -62,6 +62,8 @@ u16 fondo_cargar(const Fondo *f, u16 idx)
     rel_on = 0;
     return f->nb;
 }
+
+void fondo_vertical(u16 factor) { vfactor = factor; }
 
 void fondo_simple(u16 factor)
 {
@@ -109,7 +111,8 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
     if (cam_y < 0) cam_y = 0;
     /* plano B: el alto extra del plano (256 - 224) se reparte a lo alto de la sala */
     s16 vs_b = 0;
-    if (sala_h > LINEAS) vs_b = (s16)(cam_y * 32 / (sala_h - LINEAS));
+    if (fz && vfactor) vs_b = (s16)(((u32)(u16)cam_y * vfactor) >> 8) & 255;
+    else if (sala_h > LINEAS) vs_b = (s16)(cam_y * 32 / (sala_h - LINEAS));
     if (fz) vs_b += fz->b_y0;
     VDP_setVerticalScroll(BG_B, vs_b);
 
@@ -125,6 +128,10 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
             else if (b->deriva) v -= (s16)(((s32)t * b->deriva) >> 8);
             s16 l0 = (s16)b->y0 - vs_b, l1 = (s16)b->y1 - vs_b;
             if (l0 < 0) l0 = 0;
+            if (l1 > LINEAS) l1 = LINEAS;
+            if (l1 > l0) memsetU16((u16 *)&hs_b[l0], v, l1 - l0);
+            if (!vfactor) continue;
+            l0 = (s16)b->y0 + 256 - vs_b; l1 = (s16)b->y1 + 256 - vs_b;      /* el plano da la vuelta */
             if (l1 > LINEAS) l1 = LINEAS;
             if (l1 > l0) memsetU16((u16 *)&hs_b[l0], v, l1 - l0);
         }

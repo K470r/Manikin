@@ -20,6 +20,7 @@ typedef struct {
     const HitoLargo *hitos; u16 n_hitos;
     const Fondo *fondo;
     const HumoSala *humo;                   /* NULL: sin humo, y sin Shadow/Highlight */
+    u16 fondo_v;                            /* fondo_vertical (inc/fondo.h): 0 en las salas bajas */
 } SalaLarga;
 
 /* Descomprime el mapa y la colisión en RAM. Devuelve la colisión, para Sala.bloques. */

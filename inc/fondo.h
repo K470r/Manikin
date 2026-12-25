@@ -39,6 +39,10 @@ void fondo_simple(u16 factor);
  * (PAL1), y las paletas normales para reponerlas en cada borrado vertical. */
 void fondo_agua(s16 y, const u16 *sala_agua, const u16 *fondo_agua, const u16 *sala, const u16 *fondo);
 
+/* Salas altas: el plano B sube a esta velocidad (1/256 de la cámara) y se repite cada 256 px. Se llama después de
+ * fondo_cargar, que lo deja en 0: el alto que le sobra al plano se reparte a lo alto de la sala. */
+void fondo_vertical(u16 factor);
+
 /* Cada cuadro, después de MAP_scrollTo: tablas de scroll por línea de los dos planos, tiles animados, ciclos de
  * color y la interrupción de la línea del agua. sala_h: alto de la sala en px. */
 void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t);

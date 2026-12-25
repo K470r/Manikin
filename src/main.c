@@ -560,7 +560,7 @@ static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
 static void n1_sprites(void)
 {
     n1_soltar();
-    bool con = sala_es_n1(m.sala_id) || m.sala_id == SALA_VENTAS_L;      /* en la bodega larga no hay nada que dibujar */
+    bool con = sala_es_n1(m.sala_id) || m.sala_id == SALA_VENTAS_L || m.sala_id == SALA_ATRIO_L;      /* en la bodega larga no hay nada que dibujar */
     PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
     if (!con) return;
     bool vaina = FALSE, soldado = FALSE;
@@ -786,7 +786,7 @@ static void cargar_graficos(void)
     PAL_setColors(0, pal0, 16, DMA);
     VDP_clearPlane(BG_B, TRUE);
     u16 nb;
-    if (f) nb = fondo_cargar(f, idx);
+    if (f) { nb = fondo_cargar(f, idx); if (l) fondo_vertical(l->fondo_v); }
     else {
         nb = img_ciudad.tileset->numTile;
         PAL_setPalette(PAL1, pal_ciudad, DMA);

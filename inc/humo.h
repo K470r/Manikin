@@ -12,6 +12,7 @@ typedef struct {
     const HumoZona *zonas;                  /* de izquierda a derecha; la última llega al final de la sala */
     const s16 (*bocas)[2]; u8 n_bocas;      /* por dónde entra: ventanas altas (x, y de la sala) */
     s16 y0, y1;                             /* la franja donde se junta */
+    u8 alta;                                /* sala alta: las zonas y la franja van con la cámara en vertical */
 } HumoSala;
 
 /* Al cargar los gráficos de una sala (h NULL: sin humo). Pide sus sprites y sube sus tiles en idx,

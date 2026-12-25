@@ -5,8 +5,10 @@ static const Puerta l3_puertas[] = { { LADO_DER, CERR_LIBRE, SALA_VENTAS_L, 0, 1
 static const Cosa l3_cosas[] = { { COSA_PEDESTAL, 0, 84, 200 } };
 static const Puerta l4_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_INICIO, 0, 1, 255, 16, 24, 0, 1 }, { LADO_ARR, CERR_CHISPA, SALA_N1_TRASERA, 1, 1, 0, 0, 2, 60, 67 }, { LADO_ARR, CERR_UNA_VIA, SALA_N1_ELECTRONICA, 0, 0, 1, 0, 2, 116, 123 }, { LADO_DER, CERR_LIBRE, SALA_N1_ATRIO, 0, 1, 255, 10, 24, 198, 199 }, { LADO_ABA, CERR_ESFERA, SALA_N1_CALDERAS, 0, 1, 255, 25, 27, 142, 145 } };
 static const Cosa l4_cosas[] = { { COSA_CABLE_PELADO, 864, 808, 200 } };
+static const Puerta l5_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_VENTAS_L, 3, 1, 255, 127, 136, 0, 1 }, { LADO_IZQ, CERR_LIBRE, SALA_N1_ELECTRONICA, 1, 1, 255, 99, 108, 0, 1 }, { LADO_IZQ, CERR_LIBRE, SALA_N1_JUGUETES, 0, 1, 255, 71, 80, 0, 1 }, { LADO_ARR, CERR_DOBLE, SALA_N1_JOYERIA, 0, 1, 255, 0, 2, 36, 43 }, { LADO_DER, CERR_LIBRE, SALA_N1_PATIO, 0, 1, 255, 71, 80, 78, 79 }, { LADO_DER, CERR_LIBRE, SALA_N1_PATIO, 1, 1, 255, 99, 108, 78, 79 }, { LADO_DER, CERR_LIBRE, SALA_N1_PASILLO, 0, 1, 255, 127, 136, 78, 79 }, { LADO_ABA, CERR_LUZ, SALA_N1_RAMPA, 0, 1, 255, 137, 139, 60, 67 } };
 #define LARGO_SALAS_TABLA \
     [SALA_L1] = { .w = 320, .h = 56, .toma_y = -1, .inicio_x = 56, .inicio_y = 400, .puertas = l1_puertas, .n_puertas = 1 }, \
     [SALA_L2] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 192, .puertas = l2_puertas, .n_puertas = 1 }, \
     [SALA_L3] = { .w = 200, .h = 28, .toma_y = -1, .inicio_x = 84, .inicio_y = 200, .puertas = l3_puertas, .n_puertas = 2, .cosas = l3_cosas, .n_cosas = 1 }, \
-    [SALA_L4] = { .w = 200, .h = 28, .toma_y = -1, .inicio_x = 100, .inicio_y = 200, .puertas = l4_puertas, .n_puertas = 5, .cosas = l4_cosas, .n_cosas = 1 },
+    [SALA_L4] = { .w = 200, .h = 28, .toma_y = -1, .inicio_x = 100, .inicio_y = 200, .puertas = l4_puertas, .n_puertas = 5, .cosas = l4_cosas, .n_cosas = 1 }, \
+    [SALA_L5] = { .w = 80, .h = 140, .toma_y = -1, .inicio_x = 60, .inicio_y = 1096, .puertas = l5_puertas, .n_puertas = 8 },
