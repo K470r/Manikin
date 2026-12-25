@@ -46,8 +46,8 @@ def ident(n):
 
 
 def destino(n):
-    """A dónde lleva una puerta. La sala 1 se juega en su versión larga (tools/largo/bodega.py)."""
-    return "SALA_INICIO" if SALAS[n][1] == "BODEGA" else ident(n)
+    """A dónde lleva una puerta. Las salas 1 y 3 se juegan en su versión larga (tools/largo/)."""
+    return {"BODEGA": "SALA_INICIO", "VENTAS": "SALA_VENTAS_L"}.get(SALAS[n][1]) or ident(n)
 
 
 def bit_de_conexion():

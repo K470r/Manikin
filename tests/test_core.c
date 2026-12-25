@@ -28,6 +28,13 @@ static const uint8_t *col_larga(int id)
     return n >= (size_t)(salas[id].w / 2) * (salas[id].h / 2) ? buf[k] : NULL;
 }
 
+/* cruza la puerta y abre la colisión si la sala es larga, como src/main.c */
+static void cruzar(Mundo *m)
+{
+    mundo_pasar(m);
+    if (sala_es_larga(m->sala_id)) m->sala.bloques = col_larga(m->sala_id);
+}
+
 /* la caja revisada punto por punto, como se hacía antes de sala_caja: es la que manda */
 static int caja_por_puntos(const Sala *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
@@ -501,15 +508,14 @@ int main(void)
         int n;
         for (n = 0; n < 900 && !w.pasar; n++) mundo_paso(&w, BTN_DER | BTN_DISPARO | ((n & 63) < 30 ? BTN_SALTO : 0));
         CHECK(w.pasar, "no salió de la bodega por la derecha (x %ld)", (long)(q->x >> 8));
-        mundo_pasar(&w);
-        CHECK(w.sala_id == SALA_N1_VENTAS, "llegó a la sala %d", w.sala_id);
+        cruzar(&w);
+        CHECK(w.sala_id == SALA_VENTAS_L, "llegó a la sala %d", w.sala_id);
         CHECK((q->x >> 8) < 40 && q->energia == ENERGIA_MAX, "llegada al piso de ventas: x %ld", (long)(q->x >> 8));
-        for (n = 0; n < 900 && !w.pasar; n++) { int32_t px = q->x >> 8; int hueco = px > 190 && px < 236;      /* salta la boca de la tubería (cols 28-31) */
-            mundo_paso(&w, BTN_DER | BTN_DISPARO | (((n & 63) < 30 && !(px > 150 && px < 190)) || hueco ? BTN_SALTO : 0)); }
+        for (n = 0; n < 3000 && !w.pasar; n++) mundo_paso(&w, BTN_DER | (n % 60 < 26 ? BTN_SALTO : 0));
         if (!(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_N1_ATRIO))
             printf("ventas: x %ld y %ld estado %d pasar %d vx %d arr %d n %d\n", (long)(q->x >> 8), (long)(q->y >> 8), q->estado, w.pasar, q->vx, q->arranque, n);
         CHECK(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_N1_ATRIO, "no llegó a la puerta del atrio");
-        mundo_pasar(&w);
+        cruzar(&w);
         CHECK(w.sala_id == SALA_N1_ATRIO, "llegó a la sala %d", w.sala_id);
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
         CHECK(q->en_suelo && (q->y >> 8) == 56 * 8, "en el atrio no quedó en la planta baja (y %ld)", (long)(q->y >> 8));
@@ -527,7 +533,7 @@ int main(void)
         CHECK(una >= 0 && mundo_puerta_cerrada(&w, una), "la puerta de la escalera a la ferretería no está cerrada");
         mundo_init(&w, SALA_N1_FERRETERIA);
         for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_ESCALERA) w.pasar = i + 1;
-        mundo_pasar(&w);
+        cruzar(&w);
         CHECK(w.sala_id == SALA_N1_ESCALERA && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
         CHECK(q->en_suelo && (q->y >> 8) == 53 * 8, "en la escalera no quedó en el descanso (y %ld)", (long)(q->y >> 8));
@@ -643,7 +649,7 @@ int main(void)
         CHECK(solidas > 5000 && libres > 5000, "la prueba de sala_caja no probó de todo: %d y %d", solidas, libres);
     }
     /* la primera sala en largo: se despierta sobre el pedestal, se puede llegar a pie y saltando hasta la persiana y la
-       puerta da al piso de ventas de siempre */
+       puerta da al piso de ventas en largo */
     {
         static Mundo w;
         partida_nueva(&partida);
@@ -659,13 +665,13 @@ int main(void)
         while (!w.pasar && n < 2000) { mundo_paso(&w, BTN_DER | (n % 60 < 26 ? BTN_SALTO : 0)); n++; }
         CHECK(w.pasar, "no se llega a la salida de la bodega larga (x=%d)", (int)(w.j.x / SUB));
         if (w.pasar) {
-            mundo_pasar(&w);
-            CHECK(w.sala_id == SALA_N1_VENTAS, "la bodega larga llevó a la sala %d", w.sala_id);
+            cruzar(&w);
+            CHECK(w.sala_id == SALA_VENTAS_L, "la bodega larga llevó a la sala %d", w.sala_id);
             /* es la sala 1 del juego: queda vista en el mapa, guarda en su pedestal y del piso de ventas se vuelve a ella */
             CHECK((partida.visitadas & 1) && partida.sala_guardado == SALA_INICIO, "la primera sala no quedó vista o guardada");
             for (n = 0; n < 200 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ);
             CHECK(w.pasar, "del piso de ventas no se vuelve");
-            mundo_pasar(&w);
+            cruzar(&w);
             CHECK(w.sala_id == SALA_INICIO && w.j.x / SUB > 1500, "al volver llegó a la sala %d, x %d", w.sala_id, (int)(w.j.x / SUB));
         }
     }
@@ -704,6 +710,22 @@ int main(void)
         w.j.x = 1152 * SUB; w.j.y = 190 * SUB; w.j.vx = w.j.vy = 0;
         for (n = 0; n < 90 && !w.pasar; n++) mundo_paso(&w, 0);
         CHECK(w.pasar == 5, "por la tubería no se cae (puerta %d, y=%d)", w.pasar, (int)(w.j.y / SUB));
+        /* desde cada sala vecina se llega por su puerta, sin quedar metida en nada, y la puerta de vuelta da a ella */
+        int vecinas = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
+                const Puerta *p = &w.sala.puertas[salas[s].puertas[i].pareja];
+                CHECK(w.sala_id == SALA_VENTAS_L && p->destino == s, "de la sala %d se llega a la %d y se vuelve a la %d", s, w.sala_id, p->destino);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(!sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega metida en algo (%d,%d)", s, x, y);
+            }
+        CHECK(vecinas == 5, "llevan al piso de ventas %d puertas, no 5", vecinas);
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++)
+                CHECK(salas[s].puertas[i].destino != SALA_N1_VENTAS && salas[s].puertas[i].destino != SALA_N1_BODEGA,
+                      "la sala %d todavía lleva a una sala vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */
@@ -720,7 +742,7 @@ int main(void)
         while (!w.pasar && n < 200) { mundo_paso(&w, BTN_DER); n++; }
         CHECK(w.pasar, "la puerta de la sala larga no se activó (x=%d)", (int)(w.j.x / SUB));
         if (w.pasar) {
-            mundo_pasar(&w);
+            cruzar(&w);
             CHECK(w.sala_id == SALA_L2, "la puerta llevó a la sala %d", w.sala_id);
             w.sala.bloques = col_larga(SALA_L2);
             CHECK(partida.visitadas == vis, "una sala larga marcó el mapa del nivel 1");

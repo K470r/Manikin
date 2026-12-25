@@ -321,11 +321,11 @@ por donde entra y franja donde se junta. En la bodega: rincón 1, trastienda 3, 
 - Las 25 salas del nivel 1 aún no tienen humo: sus mapas no llevan la prioridad que hace falta.
 - Medido en el emulador. Falta en consola.
 
-## 18. El piso de ventas en largo (25 dic 2026, por aprobar)
+## 18. El piso de ventas en largo (25 dic 2026, aprobado)
 
 VENTAS, 100x14 bloques (5x1 pantallas), en `tools/largo/ventas.py`. Sigue donde termina la bodega: SERA sale por debajo de
-la misma persiana. Se prueba desde el menú; cuando se apruebe, la bodega, la trasera, electrónica, el atrio y las calderas
-tienen que apuntar a ella.
+la misma persiana. Es la sala 3 del juego (`SALA_VENTAS_L`): la bodega, la trasera, electrónica, el atrio y las calderas
+llevan a ella. La anterior queda en el menú de prueba y en el editor.
 
 | Tramo (px) | Qué hay |
 |---|---|

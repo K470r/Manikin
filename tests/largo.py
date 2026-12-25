@@ -170,6 +170,8 @@ def main():
     r.menu(ir=2).nada(120); punto(r, "BAJO EL TECHO ROTO", 3)
     r.menu(ir=1).nada(30)
     for k in range(8): corre_saltando(r, "left", 45, 60); punto(r, f"VENTAS VUELTA {k + 1}", 3)
+    r.menu(ir=1).nada(20).junto(["left"], 110).nada(60); punto(r, "DE VENTAS A LA BODEGA", 2)
+    r.junto(["right"], 80).nada(60); punto(r, "DE LA BODEGA A VENTAS", 3)
     rs.append(r)
 
     comp, hoja, tabla, fallos = Comparador(), [], [], []

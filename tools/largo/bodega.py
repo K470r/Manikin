@@ -323,7 +323,7 @@ def sala():
     s.solido(MOSTRADOR[0] / 16, y(MOSTRADOR[2]), MOSTRADOR[1] / 16, y(0))
     s.solido((576 + DX) / 16, y(32), (648 + DX) / 16, y(0))                # jardinera
     s.solido((744 + FIN) / 16, 0, 100, y(80))                              # el local de la persiana
-    s.puertas.append(dict(lado="der", r0=15, r1=24, c0=198, c1=199, destino="SALA_N1_VENTAS"))
+    s.puertas.append(dict(lado="der", r0=15, r1=24, c0=198, c1=199, destino="SALA_VENTAS_L"))
     s.puertas.append(dict(lado="arr", r0=0, r1=2, c0=58, c1=63, destino="SALA_N1_DUCTO", cerrojo="desacople"))   # sobre la rejilla
     s.inicio = (84, 200)
     s.lugares = [("INICIO", 84, 200), ("TRASTIENDA", 430, 200), ("VITRINA", 1010, 200), ("SALIDA", 1500, 200)]

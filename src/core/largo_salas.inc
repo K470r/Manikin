@@ -1,7 +1,7 @@
 /* Generado por tools/largo/exportar.py: no editar a mano. La incluye src/core/salas.c. */
 static const Puerta l1_puertas[] = { { LADO_DER, CERR_LIBRE, SALA_L2, 0, 1, 255, 40, 49, 318, 319 } };
 static const Puerta l2_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_L1, 0, 1, 255, 14, 23, 0, 1 } };
-static const Puerta l3_puertas[] = { { LADO_DER, CERR_LIBRE, SALA_N1_VENTAS, 0, 1, 255, 15, 24, 198, 199 }, { LADO_ARR, CERR_DESACOPLE, SALA_N1_DUCTO, 0, 1, 255, 0, 2, 58, 63 } };
+static const Puerta l3_puertas[] = { { LADO_DER, CERR_LIBRE, SALA_VENTAS_L, 0, 1, 255, 15, 24, 198, 199 }, { LADO_ARR, CERR_DESACOPLE, SALA_N1_DUCTO, 0, 1, 255, 0, 2, 58, 63 } };
 static const Cosa l3_cosas[] = { { COSA_PEDESTAL, 0, 84, 200 } };
 static const Puerta l4_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_INICIO, 0, 1, 255, 16, 24, 0, 1 }, { LADO_ARR, CERR_CHISPA, SALA_N1_TRASERA, 1, 1, 0, 0, 2, 60, 67 }, { LADO_ARR, CERR_UNA_VIA, SALA_N1_ELECTRONICA, 0, 0, 1, 0, 2, 116, 123 }, { LADO_DER, CERR_LIBRE, SALA_N1_ATRIO, 0, 1, 255, 10, 24, 198, 199 }, { LADO_ABA, CERR_ESFERA, SALA_N1_CALDERAS, 0, 1, 255, 25, 27, 142, 145 } };
 static const Cosa l4_cosas[] = { { COSA_CABLE_PELADO, 864, 808, 200 } };
