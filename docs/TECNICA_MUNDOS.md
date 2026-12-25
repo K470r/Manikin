@@ -1,0 +1,182 @@
+# Técnica de mundos largos
+
+Estudio previo a la fase 1 (25 de diciembre de 2026). Explica cómo un juego de exploración de 16 bits arma mundos
+grandes con salas de muchas pantallas, y cómo lo hacemos en Manikin.
+
+**De dónde sale.** De leer dos proyectos y de lo ya probado en Manikin. Aquí solo hay ideas contadas con palabras
+propias: ni código, ni tablas, ni constantes de esos juegos.
+
+| Fuente | Qué se leyó | Qué no |
+|---|---|---|
+| Decomp en C de Super Metroid | Cámara y dibujo por columnas y filas, cabeceras de sala y de puerta, transición, fondos, bloques y colisión (la mayor parte), objetos de bloque (motor y rompibles), tiles animados, agua, activación de enemigos, ascensor, minimapa y guardado | IA de cada enemigo y jefe, sonido, menús, cinemáticas. Son unas 107 mil líneas; no se leyó entero |
+| Megametroid (Genesis) | Documentación técnica y el dibujo del nivel | El resto del código |
+
+En cada parte: **Idea** (la técnica general) y **En Manikin** (cómo la hacemos). Lo marcado **[fase 1]** está en el
+prototipo; el resto es plan.
+
+## 1. Salas y cabeceras
+
+**Idea.** Una sala es una ficha corta con todo lo que hace falta para armarla: tamaño en pantallas, lugar en el mapa,
+puertas y punteros al mapa de bloques, a los gráficos, a los enemigos y a la música. Los gráficos no son de la sala:
+son de la zona, y muchas salas los comparten. Por eso una sala larga cuesta poco: solo crece su mapa, que comprimido
+es pequeño.
+
+**En Manikin [fase 1].** La ficha que ya existe (`Sala`) se queda con lo que usa la lógica: tamaño, puertas, inicio.
+La capa de la Genesis tiene aparte la ficha gráfica de la sala larga: kit de la zona, mapa de bloques, colisión, fondo
+e hitos. Así las reglas del juego se siguen probando en el PC sin consola.
+
+**Límite.** El mapa abierto vive en RAM: 3 bytes por bloque (2 de dibujo, 1 de colisión). Una pantalla son 20x14
+bloques, 840 bytes. Reservamos 16 pantallas (13,4 KB): 8x2, 4x4, 2x8 o 16x1. Una sala más grande se parte con una
+puerta.
+
+## 2. Estados de sala
+
+**Idea.** La misma sala puede verse distinta según lo que pasó: jefe vencido, luz encendida, inundada. La ficha trae
+una lista de condiciones en orden; gana la primera que se cumple y cada una apunta a su versión de enemigos, luz o
+mapa. No hay salas duplicadas.
+
+**En Manikin.** Una lista corta por sala con condición (bit de `Partida`) y qué cambia: paleta, lista de cosas,
+fondo, parches del mapa. En vez de guardar otro mapa entero, un **parche** es una lista de rectángulos de bloques que
+se escriben encima después de descomprimir. Sirve para "el atrio después del jefe" o "el sótano con luz".
+
+## 3. Puertas y transición
+
+**Idea.** La puerta es el truco que hace posible lo demás. Al tocarla se congela el juego, la imagen se va a negro, se
+cambia todo lo de la VRAM y se vuelve. El jugador ve un corte corto y no una pantalla de carga. Se hace por pasos, uno
+o varios cuadros cada uno, y cada paso termina antes de empezar el siguiente. La puerta dice a qué sala va, por cuál de
+sus puertas se llega y a qué distancia aparece el personaje. Si la zona no cambia, los gráficos comunes no se recargan.
+
+**En Manikin [fase 1].** Los pasos son: fundido a negro, pantalla apagada, reglas de la sala nueva, kit (solo si es
+otro), mapa y colisión, fondo, hitos cercanos, dibujo completo de la ventana, pantalla encendida, fundido de entrada.
+Con la pantalla apagada la DMA rinde unas diez veces más que en el borrado vertical, así que casi todo el tiempo se va
+en descomprimir. La sala nueva sale ya completa, con su hito si está a la vista.
+
+**Después.** Que la puerta deslice la imagen, como se propuso, es un adorno encima de esto. Entre zonas, el fundido
+puede ser más largo porque lo tapa el ascensor o el tubo.
+
+## 4. Scroll que dibuja lo que entra
+
+**Idea.** El plano de la consola es un anillo un poco más grande que la pantalla. Cuando la cámara avanza un bloque se
+dibuja solo la columna que está por aparecer, encima de la que ya salió por el otro lado. Lo mismo con las filas. El
+costo es el mismo en una sala de 2 pantallas que en una de 16.
+
+**En Manikin [fase 1].** Plano A de 64x32 tiles. La ventana dibujada es la pantalla y un bloque de margen.
+
+- **Columna:** el plano mide justo 16 bloques de alto, así que la columna se arma ya en el orden del plano, girada.
+  Se sube entera en una sola DMA por cada columna de tiles y nunca hay que partirla.
+- **Fila:** se arma la ventana y se parte en dos solo cuando cruza el borde del anillo.
+- Se arma en RAM durante el cuadro y se sube en el borrado vertical. Como mucho dos columnas y dos filas por cuadro,
+  que alcanza para 32 px por cuadro: más de lo que corre SERA. Si la cámara salta más, se redibuja todo.
+
+**Lección de Megametroid.** Escribir el plano con la CPU se pasa del borrado vertical y daña los colores del HUD; por
+DMA no. Y muchas DMA cortas también cuestan, porque cada una tiene su preparación: por eso la columna va entera.
+
+## 5. Bloques de 16x16
+
+**Idea.** El mapa no guarda tiles sino bloques de 2x2 tiles, y cada casilla dice qué bloque es y si va volteado. Con
+los volteos, una esquina sirve para las cuatro. Se ahorra memoria en el mapa y el nivel se arma más rápido.
+
+**En Manikin [fase 1].** Cada casilla es una palabra: el número de bloque y los dos volteos **puestos en los mismos
+bits que usa el VDP**. Así voltear un bloque es intercambiar sus tiles y un XOR, sin tablas. Cada bloque son 4 palabras
+ya con paleta y volteo de cada tile. Un bloque puede mezclar las dos paletas.
+
+## 6. Colisión
+
+**Idea.** Cada bloque tiene una clase (aire, sólido, pendiente, pinchos, rompible, puerta, disparador) y un número
+extra que afina: qué pendiente, qué rompe el bloque. El motor busca la clase en una tabla y llama a su regla. Las
+pendientes son un perfil de alturas por columna, con volteo.
+
+**En Manikin [fase 1].** Un byte por bloque, separado del dibujo. Los 4 bits bajos dicen qué cuartos de 8x8 son
+sólidos: da la misma precisión que las salas de hoy con la cuarta parte de la memoria, y toda la física de SERA sigue
+igual. Los 4 altos quedan para la clase.
+
+**Después, con esos 4 bits:**
+
+| Clase | Qué hace |
+|---|---|
+| Pendiente | Perfil de alturas nuestro, de 45 y 22 grados, con volteo. Pide cambiar la física de SERA para que los pies sigan la rampa |
+| Rompible | Con Chispa, barrida, esfera u overclock; puede reaparecer |
+| Se hunde | Aguanta un momento bajo los pies y cae |
+| Disparador | Al pasar avisa: abre un secreto, prende la alarma, cambia la cámara |
+| Daño | Cable pelado, magma |
+
+El **agua** no va por bloque: es una línea de altura por sala, como ya la tenemos, y se le puede sumar marea o que suba.
+
+## 7. Cámara y secretos
+
+**Idea.** Cada pantalla de la sala tiene una marca que dice si la cámara puede mostrarla. Una zona secreta queda
+bloqueada, y la cámara se detiene en su borde como si ahí acabara la sala; al descubrirla se desbloquea y la cámara se
+corre suave. Además la cámara mira hacia donde camina el personaje.
+
+**En Manikin.** Un bit por pantalla (16 bits por sala) y la cámara que ya hay, que solo tendría que preguntar por el
+borde. El adelanto de la mirada se prueba con Edwin: cambia la sensación del juego. No está en la fase 1.
+
+## 8. Gráficos por zona y descompresión
+
+**Idea.** En la VRAM conviven una parte común que no se va nunca (personaje, HUD, efectos) y una parte de la zona. La
+riqueza no sale de tener muchos tiles sino de combinarlos bien, más paletas distintas para la misma forma.
+
+**En Manikin [fase 1].** Kit por zona de hasta 600 tiles y 2 paletas compartidas con el fondo. Viene comprimido en
+LZ4W por trozos de 4 KB: cada trozo se abre en un búfer de RAM que ya existía y sube por DMA, sin pedir 20 KB de golpe.
+LZ4W y no APLIB, porque abre varias veces más rápido y la puerta queda corta; ocupa algo más de cartucho, que tenemos.
+
+## 9. Hitos: piezas únicas por DMA
+
+**Idea nuestra**, para que el kit no se note. En la VRAM hay un **lugar de hito** de 240 tiles. Un vagón, una caldera o
+una turbina ocupan ese lugar mientras están cerca y lo dejan libre al alejarse.
+
+**En Manikin [fase 1].** Cada hito dice dónde está y su tamaño en bloques. Pasa por tres estados:
+
+1. **Libre.** No está en la VRAM. Si el plano se dibuja ahí, se ve el kit de abajo.
+2. **Subiendo.** La cámara está cerca. Cada cuadro sube un trozo con lo que sobró de DMA después de SERA, el scroll y el
+   HUD, con un tope.
+3. **Listo.** Ya está completo: las columnas y filas que entran lo usan. Si alcanzó a verse antes, se redibuja su
+   parte visible.
+
+La distancia para soltarlo es mayor que la de cargarlo, para que no entre y salga si SERA va y viene en el borde. Dos
+hitos comparten el lugar si están lo bastante separados; la herramienta lo revisa al compilar la sala.
+
+## 10. Rompibles y animaciones de fondo
+
+**Idea.** Un objeto de bloque es un programita pegado a una casilla: espera, cambia el bloque, espera, lo repone. Con
+eso se hacen puertas, bloques que se rompen, estaciones y objetos ocultos. Cambia el mapa en RAM y redibuja solo si se
+ve. Aparte, los tiles animados son una lista de cuadros que se copian siempre al mismo lugar: todo lo que use ese tile
+se mueve solo, sin tocar el mapa.
+
+**En Manikin.** Hasta 16 objetos de bloque por sala con pasos (cuadros, bloque nuevo) y un bit de `Partida` para lo que
+no vuelve. El dibujo sale por la misma cola que las columnas. Los tiles animados ya existen para el plano B
+(`FondoAnim`); falta llevarlos al kit. Lo que cambia de estado (una puerta abierta) se aplica al mapa antes de dibujar
+la sala, para que no se vea el cambio.
+
+## 11. Enemigos de la sala
+
+**Idea.** Se crean todos al entrar, pero cada cuadro solo piensan, chocan y se dibujan los que están cerca de la
+cámara; los marcados como importantes siguen siempre. Si se van los de la pantalla, los demás no cuestan casi nada.
+Los que mueren no vuelven hasta que se sale de la sala.
+
+**En Manikin.** Una revisión barata por cuadro (posición contra la cámara y margen) y una lista de activos. Los gráficos
+van por zona, con 2 o 3 tipos por sala. El límite de verdad es el de sprites por línea, 20: la herramienta debe
+revisarlo por pantalla y no por sala. No está en la fase 1.
+
+## 12. Ascensores, mapa y guardado
+
+- **Ascensor.** Es un objeto de la sala: se sube, se pulsa abajo o arriba, baja a velocidad fija y su final es una
+  puerta. La sala siguiente empieza con el ascensor llegando. La carga queda escondida en el viaje. Un tubo es lo mismo
+  con otra dirección. En Manikin se arma con la puerta de piso que ya existe y un sprite.
+- **Mapa.** Una rejilla con una casilla por pantalla y un bit de "vista", que se prende según la posición. Hoy marcamos
+  la sala entera; con salas de 16 pantallas hay que marcar cada pantalla. Son 32 bytes por zona de 16x16.
+- **Guardado.** Se guardan mejoras, bits de lo que cambió para siempre, mapa visto y estación; nunca posiciones ni el
+  mapa abierto. Dos copias con su suma de control, por si se corta la luz. Al cargar, la estación dice sala y lugar.
+
+## 13. Presupuesto
+
+| Recurso | Límite | Reparto |
+|---|---|---|
+| VRAM del jugador | 1.147 tiles con 240 reservados para sprites de SGDK | HUD 53, kit hasta 600, hito 240, fondo B lo que queda, enemigos |
+| DMA por cuadro | 7.200 bytes | Scroll por línea 896, SERA hasta 2.304, columnas y filas hasta 768, hito con lo que sobra |
+| Sprites | 80 en total, 20 por línea | Sin cambio |
+| RAM | 64 KB | 13,4 KB de mapa y colisión |
+
+Con kit de 600 e hito de 240, el fondo B y los enemigos se reparten unos 250 tiles. **No caben a la vez el kit de 700 y
+el hito de 250 de la propuesta con un fondo B como los de hoy** (unos 350 a 500 tiles). Lo medido en el prototipo está
+al final de este documento.

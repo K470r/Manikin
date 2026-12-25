@@ -1,6 +1,6 @@
 # SERA - Manikin: estado del juego
 
-**Última actualización: 22 de diciembre de 2026 (tarde).** Este documento resume lo que hay, cómo se hace y dónde está cada
+**Última actualización: 25 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
 cosa. No repite el detalle: enlaza a los documentos que lo tienen. Toda tarea que cambie el juego lo actualiza en el
 mismo commit (regla anotada en [NOTAS.md](NOTAS.md)).
 
@@ -149,6 +149,7 @@ Más detalle: `tools/editor/LEEME.md`.
 |---|---|
 | Diseño, mecánicas, mejoras, jefes, plan técnico | [DISENO.md](DISENO.md), [DISENO_SALAS.md](DISENO_SALAS.md), [jefes/](jefes/) |
 | Historia y lore | [HISTORIA.md](HISTORIA.md), [LORE.md](LORE.md) |
+| Mundos largos: técnica y presupuesto | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md) |
 | Intro y prólogo | [INTRO.md](INTRO.md), [PROLOGO.md](PROLOGO.md), `src/intro.c`, `tools/intro/` |
 | Nivel 1 | [zonas/centro_comercial.md](zonas/centro_comercial.md), [zonas/centro_comercial_salas.md](zonas/centro_comercial_salas.md), `data/mundo/zona1.json`, `tools/nivel1/` |
 | Diario técnico de cada cambio | [NOTAS.md](NOTAS.md) |
@@ -162,3 +163,5 @@ Más detalle: `tools/editor/LEEME.md`.
 - 22 dic 2026: primera versión (juego, avance, cómo se hace, editor de mundos, dónde está cada cosa).
 - 22 dic 2026, tarde: README, INTRO.md y DISENO.md puestos al día; todas las ramas unidas en la principal
   (`claude/project-thread-spojz8`). La ROM unida compila desde las salas del editor y pasa todas las pruebas.
+- 25 dic 2026: estudio de la técnica de mundos largos, [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), antes del prototipo de la
+  fase 1.
