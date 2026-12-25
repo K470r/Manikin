@@ -36,6 +36,9 @@ static int choca(const Sala *s, int32_t x, int32_t y, int32_t h)
 {
     int32_t x0 = x - J_ANCHO / 2, x1 = x + J_ANCHO / 2 - 1;
     int32_t y0 = y - h, y1 = y - 1;
+    if (sala_caja(s, x0, y0, x1, y1)) return 1;
+    if (!s->n_bloq) return 0;
+    /* puertas cerradas */
     for (int32_t yy = y0; ; yy += 8) {
         if (yy > y1) yy = y1;
         if (sala_solida(s, x0, yy) || sala_solida(s, x1, yy) || sala_solida(s, x, yy)) return 1;
