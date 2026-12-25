@@ -180,6 +180,8 @@ def main():
     for k in range(8): corre_saltando(r, "left", 45, 60); punto(r, f"VENTAS VUELTA {k + 1}", 3)
     r.menu(ir=1).nada(20).junto(["left"], 110).nada(60); punto(r, "DE VENTAS A LA BODEGA", 2)
     r.junto(["right"], 80).nada(60); punto(r, "DE LA BODEGA A VENTAS", 3)
+    r.menu(ir=3).nada(20).junto(["right"], 70).nada(70); punto(r, "DE VENTAS AL ATRIO", 4)
+    r.junto(["left"], 60).nada(70); punto(r, "DEL ATRIO A VENTAS", 3)
     rs.append(r)
 
     # 7. El atrio: sube sin ninguna habilidad de la planta baja al piso 2, cruza el pozo, y desde arriba cae los cinco pisos

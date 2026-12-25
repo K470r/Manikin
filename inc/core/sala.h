@@ -59,11 +59,11 @@ enum { SALA_RECARGA = 0, SALA_PRUEBA, SALA_LIQUIDOS, SALA_Z1, SALA_Z2, SALA_Z3, 
 #define SALA_N1_PRIMERA SALA_N1_BODEGA
 static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1_PRIMERA + N1_SALAS; }
 /* salas largas (docs/TECNICA_MUNDOS.md): su colisión va por bloques y se descomprime al entrar */
-/* La bodega y el piso de ventas largos ocupan el lugar de las salas 1 y 3 (SALA_N1_BODEGA y SALA_N1_VENTAS quedan solo en
+/* La bodega, el piso de ventas y el atrio largos ocupan el lugar de las salas 1, 3 y 6 (las SALA_N1_* de antes quedan solo en
  * el menú de prueba). El juego empieza en la bodega. */
 #define SALA_INICIO SALA_L3
 #define SALA_VENTAS_L SALA_L4
-#define SALA_ATRIO_L SALA_L5         /* el atrio en largo, por aprobar: solo se entra desde el menú de prueba */
+#define SALA_ATRIO_L SALA_L5
 static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L || s == SALA_ATRIO_L; }     /* las demás son de prueba */
 /* su lugar en el mapa */
 static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_VENTAS_L ? SALA_N1_VENTAS : s == SALA_ATRIO_L ? SALA_N1_ATRIO : s) - SALA_N1_PRIMERA; }

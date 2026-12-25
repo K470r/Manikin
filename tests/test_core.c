@@ -563,13 +563,13 @@ int main(void)
         CHECK(w.sala_id == SALA_VENTAS_L, "llegó a la sala %d", w.sala_id);
         CHECK((q->x >> 8) < 40 && q->energia == ENERGIA_MAX, "llegada al piso de ventas: x %ld", (long)(q->x >> 8));
         for (n = 0; n < 3000 && !w.pasar; n++) mundo_paso(&w, BTN_DER | (n % 60 < 26 ? BTN_SALTO : 0));
-        if (!(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_N1_ATRIO))
+        if (!(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_ATRIO_L))
             printf("ventas: x %ld y %ld estado %d pasar %d vx %d arr %d n %d\n", (long)(q->x >> 8), (long)(q->y >> 8), q->estado, w.pasar, q->vx, q->arranque, n);
-        CHECK(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_N1_ATRIO, "no llegó a la puerta del atrio");
+        CHECK(w.pasar && w.sala.puertas[w.pasar - 1].destino == SALA_ATRIO_L, "no llegó a la puerta del atrio");
         cruzar(&w);
-        CHECK(w.sala_id == SALA_N1_ATRIO, "llegó a la sala %d", w.sala_id);
+        CHECK(w.sala_id == SALA_ATRIO_L, "llegó a la sala %d", w.sala_id);
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
-        CHECK(q->en_suelo && (q->y >> 8) == 56 * 8, "en el atrio no quedó en la planta baja (y %ld)", (long)(q->y >> 8));
+        CHECK(q->en_suelo && (q->y >> 8) == 1096, "en el atrio no quedó en la planta baja (y %ld)", (long)(q->y >> 8));
         /* la escotilla del sótano (a la rampa) es de la luz: cerrada */
         int cerradas = 0;
         for (int i = 0; i < w.sala.n_puertas; i++)
@@ -765,7 +765,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA || s == SALA_ATRIO_L) continue;
+                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA || s == SALA_N1_ATRIO) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 const Puerta *p = &w.sala.puertas[salas[s].puertas[i].pareja];
                 CHECK(w.sala_id == SALA_VENTAS_L && p->destino == s, "de la sala %d se llega a la %d y se vuelve a la %d", s, w.sala_id, p->destino);
@@ -775,7 +775,7 @@ int main(void)
         CHECK(vecinas == 5, "llevan al piso de ventas %d puertas, no 5", vecinas);
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++)
-                CHECK(salas[s].puertas[i].destino != SALA_N1_VENTAS && salas[s].puertas[i].destino != SALA_N1_BODEGA,
+                CHECK(salas[s].puertas[i].destino != SALA_N1_VENTAS && salas[s].puertas[i].destino != SALA_N1_BODEGA && salas[s].puertas[i].destino != SALA_N1_ATRIO,
                       "la sala %d todavía lleva a una sala vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
@@ -804,6 +804,22 @@ int main(void)
         CHECK(a == (libres | joya) && alto < 200, "con el doble salto llega a %x y pisa a %d", a, alto);
         a = explorar(SALA_ATRIO_L, 0, 0, 580, 648, &alto);
         CHECK(a == libres, "desde el patio, arriba, llega a %x", a);
+        /* las siete salas vecinas llegan por sus ocho puertas, sin quedar metidas en nada, y la de vuelta da a ellas */
+        partida.jefe1 = 1; aj.mejoras = M_DOBLE;
+        int vecinas = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
+                int k = salas[s].puertas[i].pareja;
+                CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(!sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega metida en algo (%d,%d)", s, x, y);
+                CHECK(partida.visitadas & (1u << (SALA_N1_ATRIO - SALA_N1_PRIMERA)), "el atrio no quedó visto en el mapa");
+                for (int n = 0; n < 150 && !w.pasar; n++) mundo_paso(&w, k == 7 ? BTN_IZQ : 0);     /* de la rampa se sale hacia un lado */
+                CHECK(!w.pasar && w.j.en_suelo, "de la sala %d no queda de pie en el atrio", s);
+            }
+        CHECK(vecinas == 8, "llevan al atrio %d puertas, no 8", vecinas);
         partida = antes; aj.mejoras = mejoras;
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */

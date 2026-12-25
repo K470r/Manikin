@@ -353,10 +353,10 @@ llevan a ella. La anterior queda en el menú de prueba y en el editor.
 contra cada una. Ahora se compara caja con caja. Al aterrizar o dar con una pared se prueba solo al cruzar una línea de la
 cuadrícula de 8 px, no píxel por píxel. Falta medir con los 2 maniquíes poseídos que se levantan al volver con la Chispa.
 
-## 19. El atrio en largo (25 dic 2026, por aprobar)
+## 19. El atrio en largo (25 dic 2026, aprobado)
 
 ATRIO, 40x70 bloques (2x5 pantallas), en `tools/largo/atrio_sala.py`. Es la primera sala alta del juego: une cinco pisos de
-7 m. Se prueba desde el menú; cuando se apruebe, sus siete salas vecinas tienen que apuntar a ella (`SALA_ATRIO_L`).
+7 m. Es la sala 6 del juego (`SALA_ATRIO_L`): sus siete salas vecinas llevan a ella. La anterior queda en el menú de prueba.
 
 | Piso | Izquierda | Derecha | Qué pide |
 |---|---|---|---|
