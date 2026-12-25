@@ -31,6 +31,7 @@
  *   audiostat@<frame>                print the mean |sample| since the previous
  *                                    audiostat (or boot) to stdout:
  *                                    "audiostat@N samples=S avg_energy=E"
+ *   poke@<first>-<last>:<hex>=<byte>  write a byte of work RAM (address $0000-$FFFF) before each of those frames
  *   reset@<frame>                    press the console's reset button (SRAM stays)
  * Buttons: up down left right a b c start; prefix "p2." for controller 2
  * (e.g. "100-160:p2.left").
@@ -94,6 +95,9 @@ static int button_id(const char *name, unsigned *port)
     return -1;
 }
 
+typedef struct { unsigned first, last, addr, val; } Poke;
+static Poke pokes[16]; static unsigned pokeCount;
+
 static void add_mark(Mark *arr, unsigned *count, const char *num)
 {
     if (*count < MAX_DIRECTIVES) arr[(*count)++].frame = (unsigned)atoi(num);
@@ -124,6 +128,10 @@ static void parse_script(char *s)
         if      (!strncmp(tok, "shot@", 5))       add_mark(shots, &shotCount, tok + 5);
         else if (!strncmp(tok, "ram@", 4))        add_mark(rams, &ramCount, tok + 4);
         else if (!strncmp(tok, "audiostat@", 10)) add_mark(astats, &astatCount, tok + 10);
+        else if (!strncmp(tok, "poke@", 5)) {
+            Poke p;
+            if (pokeCount < 16 && sscanf(tok + 5, "%u-%u:%x=%u", &p.first, &p.last, &p.addr, &p.val) == 4) pokes[pokeCount++] = p;
+        }
         else if (!strncmp(tok, "reset@", 6))      add_mark(resets, &resetCount, tok + 6);
         else if (!strncmp(tok, "mash@", 5))       parse_mash(tok + 5);
         else {
@@ -355,6 +363,9 @@ int main(int argc, char **argv)
 
     for (currentFrame = 0; currentFrame < total; currentFrame++) {
         for (unsigned i = 0; i < resetCount; i++) if (resets[i].frame == currentFrame) r_reset();
+        for (unsigned i = 0; i < pokeCount; i++)            /* the core keeps work RAM byte-swapped */
+            if (currentFrame >= pokes[i].first && currentFrame <= pokes[i].last)
+                ((uint8_t *)mem_data(RETRO_MEMORY_SYSTEM_RAM))[(pokes[i].addr & 0xFFFF) ^ 1] = (uint8_t)pokes[i].val;
         r_run();
         for (unsigned i = 0; i < shotCount; i++)  if (shots[i].frame == currentFrame)  write_ppm(currentFrame);
         for (unsigned i = 0; i < ramCount; i++)   if (rams[i].frame == currentFrame)   write_ram(currentFrame);

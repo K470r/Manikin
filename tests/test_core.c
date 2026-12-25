@@ -29,6 +29,8 @@ static const uint8_t *col_larga(int id)
 }
 
 /* cruza la puerta y abre la colisión si la sala es larga, como src/main.c */
+static int absi_(int v) { return v < 0 ? -v : v; }
+
 static void cruzar(Mundo *m)
 {
     mundo_pasar(m);
@@ -664,6 +666,38 @@ int main(void)
             }
             CHECK(paradas >= 1, "el maniquí nunca se detuvo al chocar");
         }
+        /* piso de ventas largo: en la primera pasada no hay maniquíes; con la Chispa hay dos, quietos hasta que SERA se acerca */
+        aj.mejoras = 0;
+        mundo_init(&w, SALA_VENTAS_L); w.sala.bloques = col_larga(SALA_VENTAS_L);
+        for (int i = 0; i < w.n_obj; i++) CHECK(w.obj[i].tipo != COSA_MANIQUI, "ventas: hay maniquíes sin tener la Chispa");
+        aj.mejoras = M_CHISPA;
+        mundo_init(&w, SALA_VENTAS_L); w.sala.bloques = col_larga(SALA_VENTAS_L);
+        int cuantos = 0; man = -1;
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_MANIQUI) { cuantos++; if (man < 0) man = i; }
+        CHECK(cuantos == 2, "ventas con la Chispa: %d maniquíes, no 2", cuantos);
+        if (man >= 0) {
+            int32_t x0 = w.obj[man].x;
+            for (int i = 0; i < 300; i++) mundo_paso(&w, 0);
+            CHECK(w.obj[man].x == x0 && w.obj[man].estado == 7, "el maniquí de ventas se movió sin que SERA estuviera cerca");
+            for (int k = 0; k < 2; k++) CHECK(!sala_solida(&w.sala, a_px(w.obj[man + k].x), a_px(w.obj[man + k].y) - 30) && sala_solida(&w.sala, a_px(w.obj[man + k].x), a_px(w.obj[man + k].y)), "el maniquí %d no está de pie en el piso", k);
+            w.j.x = x0 - 100 * SUB; w.j.y = w.obj[man].y;
+            uint8_t e0 = w.j.energia;
+            for (int i = 0; i < 240; i++) mundo_paso(&w, 0);
+            CHECK(w.obj[man].x != x0 && w.j.energia < e0, "el maniquí de ventas no despertó al acercarse SERA");
+        }
+        /* el atrio: los roedores no se caen de su losa y los rastreadores no salen del pozo si no ven a SERA */
+        mundo_init(&w, SALA_ATRIO_L); w.sala.bloques = col_larga(SALA_ATRIO_L);
+        CHECK(w.n_obj == 4, "el atrio tiene %d enemigos, no 4", w.n_obj);
+        for (int i = 0; i < 2000; i++) {
+            w.j.x = 60 * SUB; w.j.y = 1096 * SUB;
+            mundo_paso(&w, 0);
+            for (int k = 0; k < w.n_obj; k++) {
+                const Obj *o = &w.obj[k];
+                int32_t x = a_px(o->x), y = a_px(o->y);
+                if (o->tipo == COSA_ROEDOR ? y != o->y0 || x < 280 || x > 360 : x < 200 || x > 440 || absi_(y - o->y0) > 50) { CHECK(0, "el enemigo %d del atrio se fue a (%d,%d)", k, (int)x, (int)y); i = 2000; break; }
+            }
+        }
+        aj.mejoras = mej;
         /* el pedestal recarga y guarda; la salida termina el nivel */
         mundo_init(&w, SALA_N1_ANTESALA);
         for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_PEDESTAL) { w.j.x = w.obj[i].x; w.j.y = w.obj[i].y; }

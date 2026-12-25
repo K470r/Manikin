@@ -220,7 +220,7 @@ Lo que se aprendió:
   de las 25 salas del nivel 1 no les quedaba dónde descomprimir sus tiles: salían rotas y ninguna prueba lo veía. Ahora
   esa RAM se pide del tamaño justo al entrar y se devuelve al salir, una carga sin RAM para el juego con un mensaje, y
   `tests/salas_n1.py` compara las 25 salas con su arte.
-- **No probado todavía:** enemigos y objetos en salas largas, una consola de verdad, ni música y efectos sonando mientras
+- **No probado todavía:** una consola de verdad, ni música y efectos sonando mientras
   se carga una sala.
 
 ## 15. La primera sala en largo: arte trazado y fondo por capas (25 dic 2026, aprobada)
@@ -350,7 +350,7 @@ llevan a ella. La anterior queda en el menú de prueba y en el editor.
 
 **Choques más baratos.** Las puertas cerradas de la sala costaban 22 cuadros perdidos: cada choque probaba hasta 24 puntos
 contra cada una. Ahora se compara caja con caja. Al aterrizar o dar con una pared se prueba solo al cruzar una línea de la
-cuadrícula de 8 px, no píxel por píxel. Falta medir con los 2 maniquíes poseídos que se levantan al volver con la Chispa.
+cuadrícula de 8 px, no píxel por píxel. Los 2 maniquíes poseídos están en la sección 21.
 
 ## 19. El atrio en largo (25 dic 2026, aprobado)
 
@@ -383,7 +383,7 @@ ATRIO, 40x70 bloques (2x5 pantallas), en `tools/largo/atrio_sala.py`. Es la prim
 | Trabajo de la CPU, máximo | 252 líneas (media hasta 152); después de aligerar, 154 (93), ver la sección 20 | 262 |
 | Tiles libres | 178 | |
 
-**Falta:** los 4 enemigos de la sala de siempre.
+Los 4 enemigos están en la sección 21.
 
 ## 20. Aligerar la CPU (25 dic 2026)
 
@@ -411,3 +411,26 @@ Quedan unas 95 líneas libres en el peor caso. En qué se iba el tiempo:
 
 **Medir otra vez.** `make clean`, `make EXTRA_FLAGS=-DPERFIL` y `python3 tests/perfil.py ROM CORE HARNESS SALIDA` dicen cuántas
 líneas gasta cada etapa, de media y en el peor cuadro. Después hay que volver a compilar sin PERFIL.
+
+## 21. Enemigos en las salas largas (25 dic 2026, por aprobar)
+
+Son los de siempre, con la imagen fija aprobada y sin animar. Se ponen en `s.cosas` del trazado de cada sala.
+
+| Sala | Enemigos | Dónde |
+|---|---|---|
+| Ventas | 2 maniquíes poseídos | Junto a los percheros (x 700) y ante el escaparate (x 1290) |
+| Atrio | 2 rastreadores | En el pozo, a la altura de los pisos 1 y 2 |
+| Atrio | 2 roedores de cables | Sobre el letrero CENTRO COMERCIAL y en la cornisa de la joyería |
+
+- **Los maniquíes de ventas** solo están si SERA ya tiene la Chispa (`extra` = 1). Esperan quietos y despiertan cuando ella
+  llega a 112 px o les dispara.
+- **Paleta.** El humo usa los colores 14 y 15 de PAL3 para aclarar y oscurecer, y ningún enemigo los usa. La Barrida, los
+  fragmentos y el vapor sí: antes de ponerlos en una sala con humo hay que cambiarles esos colores.
+- **Prueba.** `tests/largo.py` compara el arte de la sala sin enemigos (orden `poke@` del emulador de pruebas) y tiene dos
+  recorridos más con ellos, peleando, que cuentan los cuadros.
+
+| Peor caso con enemigos (emulador) | Ventas | Atrio | Límite |
+|---|---|---|---|
+| Cuadros perdidos | 0 | 0 | 0 |
+| Trabajo de la CPU, máximo | 190 líneas | 204 líneas | 262 |
+| DMA por cuadro, máximo | 3.248 bytes | 2.616 bytes | 7.200 |

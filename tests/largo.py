@@ -7,7 +7,9 @@ Deja en SALIDA: largo.png (hoja de capturas), largo.txt (la tabla de medidas) y 
 import os
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -30,6 +32,19 @@ def simbolo(nombre):
         p = l.split()
         if len(p) > 2 and (p[2] == nombre or p[2].startswith(nombre + ".")): return int(p[0], 16) & 0xFFFF
     sys.exit(f"no está el símbolo {nombre}")
+
+
+def campo(nombre):
+    """Dónde está un campo de Mundo en la RAM, según el compilador de la Genesis."""
+    with tempfile.TemporaryDirectory() as d:
+        c, o = os.path.join(d, "c.c"), os.path.join(d, "c.o")
+        open(c, "w").write('#include "core/mundo.h"\n'
+                           f'const unsigned char donde[__builtin_offsetof(Mundo, {nombre})] = {{ 1 }};\n')
+        bin_ = os.path.join(RAIZ, "third_party", "bin", "m68k-elf-")
+        subprocess.run([bin_ + "gcc", "-m68000", "-fms-extensions", "-I" + os.path.join(RAIZ, "inc"),
+                        "-I" + os.path.join(RAIZ, "third_party", "SGDK", "inc"), "-c", c, "-o", o], check=True)
+        t = subprocess.run([bin_ + "nm", "-S", o], check=True, capture_output=True, text=True).stdout
+    return simbolo("m") + int(next(l for l in t.split("\n") if l.endswith(" donde")).split()[1], 16)
 
 
 class Recorrido(E.Escena):
@@ -177,7 +192,7 @@ def main():
     for k in range(9): corre_saltando(r, "right", 40, 45); punto(r, f"VENTAS {k + 1}", 3)
     r.menu(ir=2).nada(120); punto(r, "BAJO EL TECHO ROTO", 3)
     r.menu(ir=1).nada(30)
-    for k in range(8): corre_saltando(r, "left", 45, 60); punto(r, f"VENTAS VUELTA {k + 1}", 3)
+    for k in range(7): corre_saltando(r, "left", 45, 60); punto(r, f"VENTAS VUELTA {k + 1}", 3)
     r.menu(ir=1).nada(20).junto(["left"], 110).nada(60); punto(r, "DE VENTAS A LA BODEGA", 2)
     r.junto(["right"], 80).nada(60); punto(r, "DE LA BODEGA A VENTAS", 3)
     r.menu(ir=3).nada(20).junto(["right"], 70).nada(70); punto(r, "DE VENTAS AL ATRIO", 4)
@@ -197,6 +212,24 @@ def main():
     for t in range(t3 + 50, t4 - 10, 14): punto(r, "ATRIO: CAE", 4, t)
     rs.append(r)
 
+    # Hasta aquí se mira el dibujo de la sala: sin enemigos, que taparían el arte y empujarían a SERA fuera de la ruta
+    sin = campo("n_obj")
+    for r in rs:
+        if r.nombre in ("ventas", "atrio"): r.ord.append(f"poke@0-{r.t}:{sin:x}=0")
+    # 8 y 9. Con enemigos: solo cuenta el tiempo. TODO POR DEFECTO da la Chispa, que en ventas despierta a los maniquíes
+    # (hay que volver a entrar a la sala), y SERA pelea
+    for nombre, sala in (("ventasen", 3), ("atrioen", 4)):
+        r = Recorrido(nombre, SALA_L1 + sala - pasos); r.menu(defecto=1, sala=-1).nada(20).menu(sala=1).nada(60)
+        punto(r, "ENEMIGOS: ENTRA", sala)
+        for k in range(12):
+            if sala == 4 and k % 4 == 0 and k < 8: r.menu(ir=1).nada(10).junto(["right"], 44)      # piso 1, y luego el 2
+            if sala == 3 and k == 0: r.menu(ir=1)
+            if sala == 3: r.junto(["right"] if k % 6 < 4 else ["left"], 26)
+            for _ in range(5): r.junto(["a"], 2).nada(8)
+            if k % 4 == 3: r.junto(["right", "b"], 20)
+            r.nada(20); punto(r, f"ENEMIGOS {k + 1}", sala)
+        rs.append(r)
+
     comp, hoja, tabla, fallos = Comparador(), [], [], []
     alturas, humos = set(), []
     with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
@@ -211,7 +244,7 @@ def main():
             if real == 0: alturas.add(y)
             if real in HUMO: humos.append(comp.humo)
             tabla.append((r.nombre, rot, x, y, n, f)); hoja.append((im, rot))
-            if n > 60: fallos.append(f"{r.nombre}/{rot}: {n} px distintos de la sala (cámara {x},{y})")
+            if n > 60 and not r.nombre.endswith("en"): fallos.append(f"{r.nombre}/{rot}: {n} px distintos de la sala (cámara {x},{y})")
             if f["perdidos"]: fallos.append(f"{r.nombre}/{rot}: {f['perdidos']} cuadros perdidos")
             if f["fin_dma_max"] >= 262: fallos.append(f"{r.nombre}/{rot}: la DMA acaba en la línea {f['fin_dma_max']}")
             if f["vram_fin"] > f["vram_tope"]: fallos.append(f"{r.nombre}/{rot}: VRAM pasada")

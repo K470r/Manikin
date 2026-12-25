@@ -281,6 +281,9 @@ def sala():
                  dict(lado="aba", r0=F[0] // 8, r1=H // 8 - 1, c0=RAMPA[0] // 8, c1=RAMPA[1] // 8 - 1)]
     s.como = "atrio"
     s.inicio = (60, F[0])
+    # un rastreador ronda el pozo a la altura del piso 1 y otro a la del 2; un roedor en el letrero y otro en la cornisa
+    s.cosas = [("COSA_RASTREADOR", 0, 320, F[1] - 32), ("COSA_RASTREADOR", 0, 320, F[2] - 58),
+               ("COSA_ROEDOR", 0, 320, F[1] - 144), ("COSA_ROEDOR", 0, 320, F[2] - CORNISA)]
     s.lugares = [("PLANTA BAJA", 60, F[0]), ("PISO 1", 60, F[1]), ("PISO 2", 60, F[2]), ("ARRIBA", 60, F[4])]
     return s
 

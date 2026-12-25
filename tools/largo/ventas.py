@@ -396,7 +396,8 @@ def sala():
     s.como = "ventas"
     s.inicio = (100, 200)
     s.lugares = [("INICIO", 100, 200), ("PROBADORES", 500, 200), ("TECHO ROTO", 900, 200), ("SALIDA", 1500, 200)]
-    s.cosas = [("COSA_CABLE_PELADO", CABLE[1], CABLE[0], 200)]
+    # extra 1: los maniquíes poseídos solo están al volver con la Chispa, y no se mueven hasta que SERA se acerca
+    s.cosas = [("COSA_CABLE_PELADO", CABLE[1], CABLE[0], 200), ("COSA_MANIQUI", 1, 700, 200), ("COSA_MANIQUI", 1, 1290, 200)]
     return s
 
 

@@ -590,11 +590,14 @@ static Sprite *compartido(const SpriteDefinition *d, Sprite *dueno)
     return s;
 }
 
+static bool n1_hay;             /* la sala tiene cosas que dibujar */
+
 /* al entrar a una sala del nivel 1: un sprite por cosa que se ve; los enemigos iguales comparten los tiles */
 static void n1_sprites(void)
 {
     n1_soltar();
     bool con = sala_es_n1(m.sala_id) || m.sala_id == SALA_VENTAS_L || m.sala_id == SALA_ATRIO_L;      /* en la bodega larga no hay nada que dibujar */
+    n1_hay = con;
     PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
     if (!con) return;
     bool vaina = FALSE, soldado = FALSE;
@@ -752,7 +755,7 @@ static void dibujar(void)
     }
     if (spr_ras) prueba_dibujar();
 
-    if (sala_es_n1(m.sala_id)) n1_dibujar();
+    if (n1_hay) n1_dibujar();
 
     /* paleta de SERA: B (dañado) con poca energía, o la que se eligió en el menú */
     u8 pal = paleta_modo ? paleta_modo - 1 : (intro || j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);

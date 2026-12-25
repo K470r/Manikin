@@ -8,7 +8,7 @@
 #define LEJOS     400           /* px: los enemigos más lejos que esto de SERA no se mueven */
 
 /* estados de los que caminan */
-enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE };
+enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, OE_DUERME };
 
 typedef struct { uint8_t vida, dano; int16_t mw, alto; } Datos;
 static const Datos DATOS[] = {
@@ -83,6 +83,7 @@ static int ya_tomado(const Cosa *c)
     case COSA_FRAGMENTO: return (partida.fragmentos >> (c->extra - 1)) & 1;
     case COSA_MAPA:      return 0;                  /* el directorio queda en la pared */
     case COSA_TERMINAL:  return 0;
+    case COSA_MANIQUI:   return c->extra == 1 && !(aj.mejoras & M_CHISPA);    /* los de ventas: al volver con la Chispa */
     case COSA_JEFE:      return 1;                  /* el jefe todavía no está en el juego */
     default:             return 0;
     }
@@ -105,6 +106,7 @@ void objetos_init(Mundo *m)
         o->x0 = c->x - 96; o->x1 = c->x + 96; o->y0 = c->y;
         if (ES_ENEMIGO(c->tipo)) o->vida = DATOS[c->tipo].vida;
         if (c->tipo == COSA_CABLE_PELADO) { o->x0 = c->x; o->x1 = c->extra; }
+        if (c->tipo == COSA_MANIQUI && c->extra == 1) o->estado = OE_DUERME;    /* quieto entre los de la vitrina */
         if (c->tipo == COSA_VAINA) o->dir = c->x < s->w * 4 ? 1 : -1;
         /* el rastreador de la alarma de electrónica entra al tomar la Chispa */
         if (c->tipo == COSA_RASTREADOR && c->extra == 1 && !(aj.mejoras & M_CHISPA)) o->activo = 0;
@@ -231,6 +233,10 @@ static void paso_maniqui(Mundo *m, Obj *o, uint8_t k)
     if (o->vy) return;                  /* cayendo: no hace nada */
     o->t++;
     switch (o->estado) {
+    case OE_DUERME:                     /* parece un maniquí más hasta que SERA está cerca */
+        o->t = 0;
+        if (ve(m, o, 112, 64, 1)) cambiar(o, OE_MIRA);
+        break;
     case OE_ANDA:
         if (andar(s, o, o->dir * 150, 1)) { cambiar(o, OE_PARA); break; }
         if (ve(m, o, 192, 64, 1)) { cambiar(o, OE_MIRA); break; }
@@ -414,7 +420,7 @@ void objetos_paso(Mundo *m)
                 c->vida = 0; o->golpe = 6;
                 if (o->vida) o->vida--;
                 if (!o->vida) { cambiar(o, OE_MUERE); break; }
-                if (o->tipo == COSA_MANIQUI && o->estado == OE_ANDA) cambiar(o, OE_MIRA);   /* torpe hasta para eso */
+                if (o->tipo == COSA_MANIQUI && (o->estado == OE_ANDA || o->estado == OE_DUERME)) cambiar(o, OE_MIRA);   /* torpe hasta para eso */
             }
         }
         if (o->estado == OE_MUERE) continue;
