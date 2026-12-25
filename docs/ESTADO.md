@@ -34,7 +34,8 @@ precalculado, a nivel de SNES o mejor.
 
 - **Cuerpo de SERA:** carcasa crema, uniones negras, visor y núcleo cian, contorno gris. Caja de 16x56, cuadros de
   64x72. Sprite en `res/sprite/sera.png`.
-- **Cartucho:** hasta 16 MB con mapeador SSF2. La ROM de hoy mide 1,875 MB.
+- **Cartucho: hasta 16 MB**, con el mapeador SSF2 y las salas comprimidas. **El tope no es 2 MB:** eso es solo lo que
+  ocupa la ROM de hoy. Cómo se reparte: [DISENO.md](DISENO.md), "Cartucho y mapeador".
 
 ## 2. Qué está hecho
 
@@ -168,4 +169,6 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: prototipo de salas largas (fase 1), por aprobar: sala ESTACION de 8x2 pantallas y sala BOMBAS de 3x1,
   unidas por una puerta. Se entra por el menú de prueba (sala ESTACION, detrás de las del nivel 1). El centro comercial
   y el editor no cambian. La revisión de la colisión de SERA cuesta menos con el mismo resultado: todas las salas ganan
-  tiempo de CPU. La ROM ya declara 2 MB, el tope: quedan unos 121 KB libres dentro.
+  tiempo de CPU. La ROM llega a 2 MB; el cartucho es de 16 MB.
+- 25 dic 2026: corregido el tamaño del cartucho (16 MB, no 2 MB) y anotado que las salas ESTACION y BOMBAS son solo de
+  prueba y no son parte de la historia.

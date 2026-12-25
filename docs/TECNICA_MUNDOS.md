@@ -184,7 +184,10 @@ al final de este documento.
 ## 14. Lo medido en el prototipo (25 dic 2026)
 
 Dos salas: ESTACION, de 160x28 bloques (8x2 pantallas) con dos hitos (vagón y turbina), y BOMBAS, de 60x14 (3x1) con
-uno (caldera). Motor en `src/largo.c`, piezas y salas en `tools/largo/`. Medido en la ROM real con Genesis Plus GX sin
+uno (caldera). **Son salas de prueba, no parte de la historia:** el tema de la estación de metro se eligió para el
+prototipo porque un andén largo con un vagón pone a prueba el scroll y los hitos; no sale de LORE.md ni de HISTORIA.md.
+Lo más parecido del plan es el metro inundado que une la ciudad con las cuevas inundadas (DISENO.md, zonas 2 y 6); si
+Edwin quiere, sus piezas pueden servir ahí. Motor en `src/largo.c`, piezas y salas en `tools/largo/`. Medido en la ROM real con Genesis Plus GX sin
 pantalla (`tests/largo.py`), **no en una consola**: cuatro recorridos corriendo y saltando, 88 puntos.
 
 | Medida | Resultado | Límite |
