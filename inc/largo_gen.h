@@ -22,12 +22,25 @@ static const HitoLargo l2_hitos[] = {
     { 26, 6, 10, 6, 205, (const u32 *)l2_h0_t, (const u16 *)l2_h0_c },
 };
 
-static const SalaLarga salas_largas[2] = {
+static const u16 l3_pal0[16] = {0x000, 0x000, 0x222, 0x224, 0x444, 0x446, 0x666, 0x668, 0x88A, 0xCCE, 0x246, 0x468, 0x26A, 0x48C, 0x22A, 0x8AC};
+static const u16 l3_pal1[16] = {0x000, 0x000, 0x222, 0x422, 0x624, 0x644, 0x866, 0xA88, 0xCAA, 0xEEE, 0x442, 0xAA4, 0xEC4, 0x884, 0xA8C, 0x484};
+static const FondoAnim l3_anims[] = {{0, 188, 8, 8, 6, 0}, {0, 196, 8, 8, 6, 2048}};
+static const FondoBanda l3_bandas[] = {{0, 24, 10, 34}, {24, 40, 16, 20}, {40, 56, 40, 0}, {56, 96, 56, 0}, {96, 112, 76, 0}, {112, 152, 56, 0}, {152, 168, 104, 0}, {168, 172, 72, 0}, {172, 176, 86, 0}, {176, 180, 100, 0}, {180, 184, 114, 0}, {184, 188, 128, 0}, {188, 192, 142, 0}, {192, 256, 156, 0}};
+static const Fondo l3_fondo = { .nombre = "BODEGA", .b_tiles = l3_fondo_t, .nb = 204, .b_mapa = l3_fondo_m, .pal_b = l3_pal1, .pal_a = l3_pal0, .bandas = l3_bandas, .n_bandas = 14, .anims = l3_anims, .n_anims = 2, .anim = l3_fondo_a };
+static const u8 *const l3_kit[] = { l3_kit0, l3_kit1, l3_kit2, l3_kit3, l3_kit4 };
+static const HitoLargo l3_hitos[] = {
+    { 2, 2, 6, 11, 169, (const u32 *)l3_h0_t, (const u16 *)l3_h0_c },
+    { 64, 1, 6, 12, 137, (const u32 *)l3_h1_t, (const u16 *)l3_h1_c },
+};
+
+static const SalaLarga salas_largas[3] = {
     { 8, l1_kit, 600, (const u16 *)l1_blq, l1_mapa, l1_col, 160, 28, l1_hitos, 2, &l1_fondo },
     { 8, l2_kit, 523, (const u16 *)l2_blq, l2_mapa, l2_col, 60, 14, l2_hitos, 1, &l2_fondo },
+    { 8, l3_kit, 594, (const u16 *)l3_blq, l3_mapa, l3_col, 100, 14, l3_hitos, 2, &l3_fondo },
 };
 
 #define LARGO_LUGARES \
     [SALA_L1] = { { "INICIO", 56, 400 }, { "VAGON", 640, 400 }, { "TURBINA", 1840, 400 }, { "PUERTA", 2480, 400 } }, \
-    [SALA_L2] = { { "INICIO", 60, 192 }, { "CALDERA", 480, 192 }, { "CENTRO", 640, 192 }, { "FINAL", 900, 192 } },
-static const char *const largo_nombres[] = { "ESTACION", "BOMBAS" };
+    [SALA_L2] = { { "INICIO", 60, 192 }, { "CALDERA", 480, 192 }, { "CENTRO", 640, 192 }, { "FINAL", 900, 192 } }, \
+    [SALA_L3] = { { "INICIO", 84, 200 }, { "TRASTIENDA", 430, 200 }, { "VITRINA", 1010, 200 }, { "SALIDA", 1500, 200 } },
+static const char *const largo_nombres[] = { "ESTACION", "BOMBAS", "BODEGA" };

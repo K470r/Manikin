@@ -14,6 +14,10 @@ def norm(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-9)
 
 
+DIRS_AO = norm(np.array([[0.2, 0.7, 0.7], [-0.8, 0.3, 0.5], [0.8, 0.2, 0.5], [0.0, -0.6, 0.8], [-0.4, 0.9, 0.2],
+                         [0.5, -0.4, 0.4]]))
+
+
 class Caja:
     def __init__(self, a, b, mat):
         self.a = np.asarray(a, float); self.b = np.asarray(b, float); self.mat = mat
@@ -148,7 +152,9 @@ def liso(rgb):
 
 
 class Luz:
-    def __init__(self, color, dir=None, pos=None, radio=200.0, sombra=True):
+    """corte: distancia a la que la luz llega a cero (sin él, una luz de punto nunca se apaga del todo)."""
+    def __init__(self, color, dir=None, pos=None, radio=200.0, sombra=True, corte=None):
+        self.corte = corte
         self.color = np.asarray(color, float)
         self.dir = norm(np.asarray(dir, float)) if dir is not None else None
         self.pos = np.asarray(pos, float) if pos is not None else None
@@ -157,12 +163,13 @@ class Luz:
 
 class Escena:
     def __init__(self, objs, luces, ambiente=(0.2, 0.2, 0.25), cielo=None, niebla=None, ao=(0, 30.0),
-                 suelo_ao=True):
+                 suelo_ao=True, ao_fija=False):
         self.objs, self.luces = objs, luces
         self.amb = np.asarray(ambiente, float)
         self.cielo = cielo or (lambda d: np.zeros((len(d), 3)))
         self.niebla = niebla          # (color, densidad) o None
         self.ao_n, self.ao_l = ao
+        self.ao_fija = ao_fija        # las mismas direcciones en todos los puntos: lo que se repite sale idéntico
 
     def _normal_relieve(self, mat, n, u, v):
         if mat.relieve is None: return n
@@ -198,7 +205,8 @@ class Escena:
                 rng = np.random.default_rng(int(mi) + 5)
                 oc = np.zeros(len(ps))
                 for s in range(self.ao_n):
-                    r = norm(rng.normal(size=(len(ps), 3)))
+                    r = np.broadcast_to(DIRS_AO[s % len(DIRS_AO)], ps.shape) if self.ao_fija else \
+                        norm(rng.normal(size=(len(ps), 3)))
                     r = np.where(((r * ns).sum(1) < 0)[:, None], -r, r)
                     r = norm(r + ns * 0.6)
                     oc += ocluido(ps + ns * 0.05, r, np.full(len(ps), self.ao_l), self.objs)
@@ -210,6 +218,7 @@ class Escena:
                 else:
                     dl = L.pos - ps; dist = np.linalg.norm(dl, axis=1); l = dl / dist[:, None]
                     at = (1.0 / (1 + (dist / L.radio) ** 2))[:, None]
+                    if L.corte: at = at * ((1 - (dist / L.corte) ** 2).clip(0, 1) ** 2)[:, None]
                 ndl = (nb * l).sum(1).clip(0)
                 vis = np.ones(len(ps))
                 if L.sombra and prof == 0:

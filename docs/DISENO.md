@@ -277,6 +277,9 @@ bueno (SERA levanta el campo de fuerza, aguanta la explosión y sale a la superf
 
 - **Mapa en ROM:** cada pantalla son 20×14 metatiles = 280 bytes, más ~64 bytes de objetos
   (puertas, enemigos, mejoras). 442 pantallas ≈ **148 KB**. El mapa no es el límite.
+- **Regla de estilo (Edwin, 25 dic 2026):** arte prerenderizado, muchas capas de scroll y fondos móviles. Las salas nuevas
+  salen del mismo trazador y de las piezas ya aprobadas (`tools/realista/`, `tools/nivel1/adornos.py`), no de un estilo
+  nuevo. Cómo se logran las capas con dos planos: [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 15.
 - **Arte por zona (estilo realista):** cada sala trae su propio juego de tiles precalculado (plano A ≤ 640
   tiles = 20 KB) y su fondo (plano B ≤ 640 tiles = 20 KB), más tiles animados y escenas. Con varias salas
   distintas por zona, ≈ 0,5 a 1 MB por zona sin comprimir, ≈ 5 a 9 MB para las 9.

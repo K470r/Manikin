@@ -16,6 +16,7 @@ Formato (propio, explicado en docs/TECNICA_MUNDOS.md):
   hito     tiles sin comprimir (van por DMA desde el cartucho) y sus atributos en orden de lectura; 0 = se ve el kit
 
 Uso: python3 tools/largo/exportar.py"""
+import multiprocessing as mp
 import os
 import sys
 import numpy as np
@@ -27,6 +28,7 @@ sys.path.insert(0, AQUI)
 sys.path.append(os.path.join(AQUI, "..", "realista"))
 import conv          # noqa: E402
 import salas as S    # noqa: E402
+import bodega        # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
 HITO_MAX = 240       # el lugar de hito en la VRAM
@@ -92,6 +94,17 @@ class Banco:
         self.uso[n] += 1
         return n | ((h ^ h2) << 11) | ((v ^ v2) << 12) | (pi << 13)
 
+    def mete_idx(self, q):
+        """Un tile ya dibujado (paleta * 16 + color) -> atributo VDP (sin base)."""
+        if not q.any(): return 0
+        pi = int(q.max()) >> 4; q = np.where(q > 0, q & 15, 0).astype(np.uint8)
+        for h in (0, 1):
+            for v in (0, 1):
+                n = self.por_idx.get(voltea(q, h, v).tobytes())
+                if n is not None: return n | h << 11 | v << 12 | pi << 13
+        n = len(self.tiles); self.tiles.append(q); self.por_idx[q.tobytes()] = n
+        return n | pi << 13
+
     def reduce(self, tope):
         """Junta los tiles menos usados con el más parecido hasta que quepan. Devuelve índice viejo -> nuevo."""
         n = len(self.tiles)
@@ -122,6 +135,32 @@ def celdas(img, al, banco):
     h, w = al.shape
     return np.array([[banco.mete(img[y:y + 8, x:x + 8], al[y:y + 8, x:x + 8]) for x in range(0, w, 8)]
                      for y in range(0, h, 8)], dtype=np.int64)
+
+
+def trazado(img, al, pals, tope):
+    """El arte trazado se convierte como el de las demás salas del juego (conv.plano_multi): cada grupo de tiles
+    parecidos se dibuja de nuevo con su trama. -> (celdas, banco, tiles que salían)."""
+    mejor = None
+    for k in (1.0, 1.08, 1.18, 1.3, 1.45, 1.65):           # al redibujar, varios grupos quedan iguales: se piden más
+        idx, _ = conv.plano_multi(img, pals, int((tope - 1) * k), fuerza=0.07, alfa=al)
+        b = Banco(pals); h, w = idx.shape
+        cel = np.array([[b.mete_idx(idx[y:y + 8, x:x + 8]) for x in range(0, w, 8)] for y in range(0, h, 8)], dtype=np.int64)
+        if len(b.tiles) <= tope and (mejor is None or len(b.tiles) > len(mejor[1].tiles)): mejor = cel, b
+    cel, b = mejor
+    return cel, b, int((al.reshape(h // 8, 8, w // 8, 8).max((1, 3)) > 0.5).sum())
+
+
+def animado(cuadros, pals):
+    """Cuadros (n, h, w, 3) -> índices y la paleta de cada tile, que es la misma en todos los cuadros."""
+    n, h, w = cuadros.shape[:3]
+    qs, es = [], []
+    for p in pals:
+        lut = np.vstack([np.zeros((1, 3)), np.array(p), np.zeros((15 - len(p), 3))])
+        q = np.array([conv.tramar(c, p, FUERZA) for c in cuadros])
+        e = ((conv.oklab(lut[q]) - conv.oklab(cuadros)) ** 2).sum(-1).sum(0)
+        qs.append(q); es.append(e.reshape(h // 8, 8, w // 8, 8).sum((1, 3)))
+    pt = np.argmin(es, 0)
+    return np.where(np.kron(pt, np.ones((8, 8), int))[None] == 0, qs[0], qs[1]).astype(np.uint8), pt
 
 
 def aplica(cel, dest): return (cel & ~0x7FF) | dest[cel & 0x7FF]
@@ -178,91 +217,133 @@ def vdp(c):
     return b << 9 | g << 5 | r << 1
 
 
-def main():
-    os.makedirs(RES, exist_ok=True)
-    res = [f"# Salas largas. {AVISO}"]
-    gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
-    inc, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], []
-    todas = S.todas()
-    for i, s in enumerate(todas):
-        n = f"l{i + 1}"
-        planos = [(s.img, s.al)] + [(a, b) for a, b, *_ in s.hitos] * 2
-        lj = s.kit.lejos
-        pals = conv.paletas_conjuntas([(np.asarray(a), np.asarray(b)) for a, b in planos + [lj]], n=2,
-                                      **s.t.paleta)
-        # kit
+def una(par):
+    """Convierte una sala (cada una en su proceso). Devuelve lo que aporta a cada archivo generado."""
+    i, s, ntot = par
+    res, gen, inc, tabla, dice = [], [], [], [], []
+    n = f"l{i + 1}"
+    planos = [(s.img, s.al)] + [(a, b) for a, b, *_ in s.hitos] * 2
+    lj = s.kit.lejos
+    pals = getattr(s, "paletas", None) or conv.paletas_conjuntas([(np.asarray(a), np.asarray(b)) for a, b in planos + [lj]], n=2,
+                                  **s.t.paleta)
+    # kit
+    traz = getattr(s, "trazada", False)
+    if traz: cel, kit, antes = trazado(s.img, s.al, pals, KIT_MAX)
+    else:
         kit = Banco(pals)
         cel = celdas(s.img, s.al, kit)
         dest, antes = kit.reduce(KIT_MAX)
         cel = aplica(cel, dest)
-        lista, mapa = bloques(cel)
-        datos = kit.datos()
-        for k in range(0, len(kit.tiles), TROZO):
-            bin_(f"{n}_kit{k // TROZO}", datos[k * 32:(k + TROZO) * 32])
-            res.append(f'BIN {n}_kit{k // TROZO} "largo/{n}_kit{k // TROZO}.bin" 2 2 0 LZ4W')
-        ntr = (len(kit.tiles) + TROZO - 1) // TROZO
-        bin_(f"{n}_blq", palabras(lista)); res.append(f'BIN {n}_blq "largo/{n}_blq.bin" 2 2 0 NONE')
-        bin_(f"{n}_mapa", palabras(mapa)); res.append(f'BIN {n}_mapa "largo/{n}_mapa.bin" 2 2 0 LZ4W')
-        c = s.col
-        col = c[0::2, 0::2] | c[0::2, 1::2] << 1 | c[1::2, 0::2] << 2 | c[1::2, 1::2] << 3
-        bin_(f"{n}_col", col.astype(np.uint8).tobytes()); res.append(f'BIN {n}_col "largo/{n}_col.bin" 2 2 0 LZ4W')
-        # fondo
+    lista, mapa = bloques(cel)
+    datos = kit.datos()
+    for k in range(0, len(kit.tiles), TROZO):
+        bin_(f"{n}_kit{k // TROZO}", datos[k * 32:(k + TROZO) * 32])
+        res.append(f'BIN {n}_kit{k // TROZO} "largo/{n}_kit{k // TROZO}.bin" 2 2 0 LZ4W')
+    ntr = (len(kit.tiles) + TROZO - 1) // TROZO
+    bin_(f"{n}_blq", palabras(lista)); res.append(f'BIN {n}_blq "largo/{n}_blq.bin" 2 2 0 NONE')
+    bin_(f"{n}_mapa", palabras(mapa)); res.append(f'BIN {n}_mapa "largo/{n}_mapa.bin" 2 2 0 LZ4W')
+    c = s.col
+    col = c[0::2, 0::2] | c[0::2, 1::2] << 1 | c[1::2, 0::2] << 2 | c[1::2, 1::2] << 3
+    bin_(f"{n}_col", col.astype(np.uint8).tobytes()); res.append(f'BIN {n}_col "largo/{n}_col.bin" 2 2 0 LZ4W')
+    # fondo
+    anim = getattr(s, "anim", [])
+    if traz: cb, fb, antes_b = trazado(lj[0], lj[1], pals, s.fondo_max - sum(c.shape[1] * c.shape[2] // 64 for c, _ in anim))
+    else:
         fb = Banco(pals)
-        cb = celdas(lj[0], lj[1], fb); db, antes_b = fb.reduce(FONDO_MAX); cb = np.tile(aplica(cb, db), (1, 8))
-        bin_(f"{n}_fondo_t", fb.datos()); bin_(f"{n}_fondo_m", palabras(cb))
-        res += [f'BIN {n}_fondo_t "largo/{n}_fondo_t.bin" 2 2 0 NONE', f'BIN {n}_fondo_m "largo/{n}_fondo_m.bin" 2 2 0 NONE']
-        # hitos: con lo que tienen detrás ya puesto; donde no tapan nada queda el kit
-        vista, va = pinta(cel, kit)
-        hs = []
-        for k, (im, al, bx, by, bw, bh) in enumerate(s.hitos):
-            q = np.s_[by * 16:(by + bh) * 16, bx * 16:(bx + bw) * 16]
-            a = al[..., None]
-            comp = im * a + s.img[q] * (1 - a); ca = np.maximum(al, s.al[q])
-            toca = al.reshape(bh * 2, 8, bw * 2, 8).max((1, 3)) > 0.5
-            ca = ca * np.kron(toca, np.ones((8, 8)))
+        cb = celdas(lj[0], lj[1], fb); db, antes_b = fb.reduce(FONDO_MAX); cb = aplica(cb, db)
+    cb = np.tile(cb, (1, 64 // cb.shape[1]))
+    fichas, pasos = [], b""                                # tiles animados: van seguidos, detrás de los demás
+    for cuadros, lugares in anim:
+        base = len(fb.tiles); nc, ah, aw = cuadros.shape[:3]
+        q, pt = animado(cuadros, pals)
+        fichas.append(f"{{0, {base}, {ah * aw // 64}, {nc}, {s.anim_cada}, {len(pasos)}}}")
+        for c in range(nc):
+            for y in range(0, ah, 8):
+                for x in range(0, aw, 8):
+                    tt = q[c, y:y + 8, x:x + 8]
+                    if c == 0: fb.tiles.append(tt)
+                    pasos += ((tt[:, 0::2] << 4) | tt[:, 1::2]).astype(np.uint8).tobytes()
+        for f, c in lugares:
+            for y in range(ah // 8):
+                for x in range(aw // 8): cb[f + y, c + x] = (base + y * (aw // 8) + x) | int(pt[y, x]) << 13
+    if anim: bin_(f"{n}_fondo_a", pasos); res.append(f'BIN {n}_fondo_a "largo/{n}_fondo_a.bin" 2 2 0 NONE')
+    bin_(f"{n}_fondo_t", fb.datos()); bin_(f"{n}_fondo_m", palabras(cb))
+    res += [f'BIN {n}_fondo_t "largo/{n}_fondo_t.bin" 2 2 0 NONE', f'BIN {n}_fondo_m "largo/{n}_fondo_m.bin" 2 2 0 NONE']
+    # hitos: con lo que tienen detrás ya puesto; donde no tapan nada queda el kit
+    vista, va = pinta(cel, kit)
+    hs = []
+    for k, (im, al, bx, by, bw, bh) in enumerate(s.hitos):
+        q = np.s_[by * 16:(by + bh) * 16, bx * 16:(bx + bw) * 16]
+        a = al[..., None]
+        comp = im * a + s.img[q] * (1 - a); ca = np.maximum(al, s.al[q])
+        toca = al.reshape(bh * 2, 8, bw * 2, 8).max((1, 3)) > 0.5
+        ca = ca * np.kron(toca, np.ones((8, 8)))
+        if traz: ch, hb, antes_h = trazado(comp, ca, pals, HITO_MAX)
+        else:
             hb = Banco(pals); ch = celdas(comp, ca, hb); dh, antes_h = hb.reduce(HITO_MAX); ch = aplica(ch, dh)
-            hv, ha = pinta(ch, hb)
-            m = np.kron(ch & 0x7FF, np.ones((8, 8))) > 0
-            vista[q] = np.where(m[..., None], hv, vista[q]); va[q] = np.where(m, ha, va[q])
-            bin_(f"{n}_h{k}_t", hb.datos()); bin_(f"{n}_h{k}_c", palabras(ch))
-            res += [f'BIN {n}_h{k}_t "largo/{n}_h{k}_t.bin" 2 2 0 NONE', f'BIN {n}_h{k}_c "largo/{n}_h{k}_c.bin" 2 2 0 NONE']
-            hs.append(f"    {{ {bx}, {by}, {bw}, {bh}, {len(hb.tiles)}, (const u32 *){n}_h{k}_t, (const u16 *){n}_h{k}_c }},")
-            print(f"  hito {k}: {len(hb.tiles)} tiles (salían {antes_h})")
-            for (_, _, ox, oy, ow, oh) in s.hitos[:k]:     # comparten el lugar: nunca los dos cerca a la vez
-                libre = max(bx - (ox + ow), ox - (bx + bw)) - 21 >= CARGA + SUELTA or \
-                        max(by - (oy + oh), oy - (by + bh)) - 15 >= CARGA + SUELTA
-                if not libre: sys.exit(f"{s.nombre}: los hitos {k} y otro están muy cerca para compartir el lugar")
-        # vista
-        H, W = va.shape
-        bv, _ = pinta(cb, fb)
-        bv = np.tile(bv, (H // 256 + 1, W // 512 + 1, 1))[:H, :W]
-        out = np.where(va[..., None] > 0, vista, bv)
-        Image.fromarray(conv.png(out)).save(os.path.join(ROOT, "docs", "img", f"largo_{s.nombre.lower()}.png"))
-        # dónde se ve el plano A: con la vista, sirve para comprobar las capturas de la ROM (tests/largo.py)
-        os.makedirs(os.path.join(ROOT, "tests", "datos"), exist_ok=True)
-        Image.fromarray((va > 0).astype(np.uint8) * 255).convert("1").save(
-            os.path.join(ROOT, "tests", "datos", f"largo_{s.nombre.lower()}_a.png"))
-        # fichas
-        for pi, nom in ((0, "pal0"), (1, "pal1")):
-            v = [0] + [vdp(x) for x in pals[pi]]; v += [0] * (16 - len(v))
-            gen.append(f"static const u16 {n}_{nom}[16] = {{{', '.join(f'0x{x:03X}' for x in v)}}};")
-        gen += [f"static const FondoBanda {n}_bandas[] = {{{{0, 256, 112, 0}}}};",
-                f"static const Fondo {n}_fondo = {{ .nombre = \"{s.nombre}\", .b_tiles = {n}_fondo_t, .nb = {len(fb.tiles)}, "
-                f".b_mapa = {n}_fondo_m, .pal_b = {n}_pal1, .pal_a = {n}_pal0, .bandas = {n}_bandas, .n_bandas = 1 }};",
-                f"static const u8 *const {n}_kit[] = {{ {', '.join(f'{n}_kit{k}' for k in range(ntr))} }};",
-                f"static const HitoLargo {n}_hitos[] = {{"] + hs + ["};", ""]
-        tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
-                     f"{n}_hitos, {len(hs)}, &{n}_fondo }},")
-        print(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
-              f"fondo {len(fb.tiles)} (salían {antes_b})")
-        # lógica
-        pu = ", ".join("{ LADO_%s, CERR_LIBRE, SALA_L%d, 0, 1, 255, %d, %d, %d, %d }"
-                       % (p["lado"].upper(), 2 - i, p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
-        inc.insert(1 + i, f"static const Puerta {n}_puertas[] = {{ {pu} }};")
-        inc.append(("#define LARGO_SALAS_TABLA \\\n" if i == 0 else "") +
-                   f"    [SALA_L{i + 1}] = {{ .w = {s.bw * 2}, .h = {s.bh * 2}, .toma_y = -1, .inicio_x = {s.inicio[0]}, "
-                   f".inicio_y = {s.inicio[1]}, .puertas = {n}_puertas, .n_puertas = {len(s.puertas)} }}," +
-                   (" \\" if i + 1 < len(todas) else ""))
+        hv, ha = pinta(ch, hb)
+        m = np.kron(ch & 0x7FF, np.ones((8, 8))) > 0
+        vista[q] = np.where(m[..., None], hv, vista[q]); va[q] = np.where(m, ha, va[q])
+        bin_(f"{n}_h{k}_t", hb.datos()); bin_(f"{n}_h{k}_c", palabras(ch))
+        res += [f'BIN {n}_h{k}_t "largo/{n}_h{k}_t.bin" 2 2 0 NONE', f'BIN {n}_h{k}_c "largo/{n}_h{k}_c.bin" 2 2 0 NONE']
+        hs.append(f"    {{ {bx}, {by}, {bw}, {bh}, {len(hb.tiles)}, (const u32 *){n}_h{k}_t, (const u16 *){n}_h{k}_c }},")
+        dice.append(f"  hito {k}: {len(hb.tiles)} tiles (salían {antes_h})")
+        for (_, _, ox, oy, ow, oh) in s.hitos[:k]:     # comparten el lugar: nunca los dos cerca a la vez
+            libre = max(bx - (ox + ow), ox - (bx + bw)) - 21 >= CARGA + SUELTA or \
+                    max(by - (oy + oh), oy - (by + bh)) - 15 >= CARGA + SUELTA
+            if not libre: raise RuntimeError(f"{s.nombre}: los hitos {k} y otro están muy cerca para compartir el lugar")
+    # vista
+    H, W = va.shape
+    bv, _ = pinta(cb, fb)
+    bv = np.tile(bv, (H // 256 + 1, W // 512 + 1, 1))[:H, :W]
+    out = np.where(va[..., None] > 0, vista, bv)
+    Image.fromarray(conv.png(out)).save(os.path.join(ROOT, "docs", "img", f"largo_{s.nombre.lower()}.png"))
+    # dónde se ve el plano A: con la vista, sirve para comprobar las capturas de la ROM (tests/largo.py)
+    os.makedirs(os.path.join(ROOT, "tests", "datos"), exist_ok=True)
+    Image.fromarray((va > 0).astype(np.uint8) * 255).convert("1").save(
+        os.path.join(ROOT, "tests", "datos", f"largo_{s.nombre.lower()}_a.png"))
+    # fichas
+    for pi, nom in ((0, "pal0"), (1, "pal1")):
+        v = [0] + [vdp(x) for x in pals[pi]]; v += [0] * (16 - len(v))
+        gen.append(f"static const u16 {n}_{nom}[16] = {{{', '.join(f'0x{x:03X}' for x in v)}}};")
+    bandas = getattr(s, "bandas", [(0, 256, 112, 0)])
+    if fichas: gen.append(f"static const FondoAnim {n}_anims[] = {{{', '.join(fichas)}}};")
+    gen += [f"static const FondoBanda {n}_bandas[] = {{{', '.join('{%d, %d, %d, %d}' % b for b in bandas)}}};",
+            f"static const Fondo {n}_fondo = {{ .nombre = \"{s.nombre}\", .b_tiles = {n}_fondo_t, .nb = {len(fb.tiles)}, "
+            f".b_mapa = {n}_fondo_m, .pal_b = {n}_pal1, .pal_a = {n}_pal0, .bandas = {n}_bandas, .n_bandas = {len(bandas)}"
+                + (f", .anims = {n}_anims, .n_anims = {len(fichas)}, .anim = {n}_fondo_a" if fichas else "") + " };",
+            f"static const u8 *const {n}_kit[] = {{ {', '.join(f'{n}_kit{k}' for k in range(ntr))} }};",
+            f"static const HitoLargo {n}_hitos[] = {{"] + hs + ["};", ""]
+    tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
+                 f"{n}_hitos, {len(hs)}, &{n}_fondo }},")
+    dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
+          f"fondo {len(fb.tiles)} (salían {antes_b})")
+    # lógica
+    pu = ", ".join("{ LADO_%s, CERR_LIBRE, %s, 0, 1, 255, %d, %d, %d, %d }"
+                   % (p["lado"].upper(), p.get("destino", f"SALA_L{2 - i}"), p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
+    cosas = getattr(s, "cosas", [])
+    cab = [f"static const Puerta {n}_puertas[] = {{ {pu} }};"]
+    if cosas: cab.append(f"static const Cosa {n}_cosas[] = {{ {', '.join('{ %s, %d, %d, %d }' % c for c in cosas)} }};")
+    inc.append(("#define LARGO_SALAS_TABLA \\\n" if i == 0 else "") +
+               f"    [SALA_L{i + 1}] = {{ .w = {s.bw * 2}, .h = {s.bh * 2}, .toma_y = -1, .inicio_x = {s.inicio[0]}, "
+               f".inicio_y = {s.inicio[1]}, .puertas = {n}_puertas, .n_puertas = {len(s.puertas)}" +
+               (f", .cosas = {n}_cosas, .n_cosas = {len(cosas)}" if cosas else "") + " }," +
+               (" \\" if i + 1 < ntot else ""))
+    return res, gen, cab, inc, tabla, dice
+
+
+def main():
+    os.makedirs(RES, exist_ok=True)
+    res = [f"# Salas largas. {AVISO}"]
+    gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
+    inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
+    todas = S.todas() + [bodega.sala()]
+    with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
+        partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
+    for r, g, c, f, t, d in partes:
+        res += r; gen += g; inc += c; filas += f; tabla += t
+        print("\n".join(d))
+    inc += filas
     gen += [f"static const SalaLarga salas_largas[{len(todas)}] = {{"] + tabla + ["};", "",
             "#define LARGO_LUGARES \\"]
     gen += [f"    [SALA_L{i + 1}] = {{ " + ", ".join('{ "%s", %d, %d }' % l for l in s.lugares) + " }," +

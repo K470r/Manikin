@@ -119,7 +119,10 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
     if (fz) {
         for (u16 k = 0; k < fz->n_bandas; k++) {
             const FondoBanda *b = &fz->bandas[k];
-            s16 v = -(s16)(((s32)cam_x * b->factor) >> 8) - (s16)(((s32)t * b->deriva) >> 8);
+            /* multiplicaciones de 16x16 (muls del 68000): con muchas capas, las de 32 bits costaban un cuadro */
+            s16 v = -(s16)(((s32)(s16)cam_x * (s16)b->factor) >> 8);
+            if (b->deriva > 0) v -= (s16)(((u32)t * (u16)b->deriva) >> 8);
+            else if (b->deriva) v -= (s16)(((s32)t * b->deriva) >> 8);
             s16 l0 = (s16)b->y0 - vs_b, l1 = (s16)b->y1 - vs_b;
             if (l0 < 0) l0 = 0;
             if (l1 > LINEAS) l1 = LINEAS;

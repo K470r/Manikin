@@ -223,3 +223,31 @@ Lo que se aprendió:
   `tests/salas_n1.py` compara las 25 salas con su arte.
 - **No probado todavía:** enemigos y objetos en salas largas, una consola de verdad, ni música y efectos sonando mientras
   se carga una sala.
+
+## 15. La primera sala en largo: arte trazado y fondo por capas (25 dic 2026, por aprobar)
+
+BODEGA, 100x14 bloques (5x1 pantallas), tercera sala larga del menú de prueba. La bodega de hoy sigue en su sitio.
+
+**De dónde sale el arte.** `tools/largo/bodega.py` arma una sola escena 3D con lo ya aprobado: la estación, el perchero,
+la vitrina, el mostrador, el frente de neón, las columnas y la jardinera de `tools/realista/sala_inicio.py`, y los
+estantes, cajas, ladrillo y maniquíes de `zona_recarga.py`. Se traza a lo largo de 1.600 px.
+
+**Cómo cabe.** Pisos, muros y techos se repiten cada 64 o 112 px, la luz general es pareja y cada lámpara se apaga del
+todo a cierta distancia: lo repetido sale con los mismos tiles. Salían 4.426 tiles; quedan 594, más dos hitos (la
+estación, 169, y el frente de neón, 137). Las dos paletas se eligieron a mano, con los tonos de la bodega aprobada.
+
+**Fondo por capas.** La Genesis tiene dos planos. El plano B se reparte en 14 franjas y cada una se mueve a su velocidad
+(`tools/largo/atrio.py`): nubes de humo que pasan solas (dos velocidades), borde del techo roto, locales de arriba,
+balcón, locales de abajo, jardineras y escaleras, y el piso en líneas de 4 px que dan la perspectiva. Dos letreros
+parpadean con tiles animados. Regla para dibujarlo: cada capa ocupa sus propias filas; dos capas no pueden compartir
+una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el plano A o en sprites.
+
+| Medida (emulador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| DMA por cuadro, máximo | 3.400 bytes | 7.200 |
+| Trabajo de la CPU, máximo | 248 líneas (media 140) | 262 |
+| Tiles | HUD 69, kit 594, hito 240, fondo 204; libres 93 | 1.200 |
+
+El máximo de CPU queda a 14 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
+ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.

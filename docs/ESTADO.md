@@ -177,3 +177,6 @@ Más detalle: `tools/editor/LEEME.md`.
   ROM de 16 MB; falta en una consola.
 - 25 dic 2026: corregido un error del prototipo de salas largas (ROM de los commits 1e7e037 a dd4dd44): 17 de las 25
   salas del nivel 1 se veían con los tiles rotos por falta de RAM. Prueba nueva: `tests/salas_n1.py`.
+- 25 dic 2026: primera sala en largo (BODEGA, 5x1 pantallas), por aprobar: arte trazado con las piezas ya aprobadas y
+  fondo de 14 franjas de scroll con nubes y letreros en movimiento. Se entra por el menú de prueba, detrás de BOMBAS; su
+  salida lleva al piso de ventas de siempre. La bodega actual no cambia. Regla de estilo anotada en DISENO.md.

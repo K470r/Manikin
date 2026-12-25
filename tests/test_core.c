@@ -17,7 +17,7 @@ static void hasta_pared(Jugador *j) { for (int i = 0; i < 30 && !j->choco; i++) 
 /* la colisión de una sala larga (en la Genesis la descomprime src/largo.c) */
 static const uint8_t *col_larga(int id)
 {
-    static uint8_t buf[2][20 * 14 * 16];
+    static uint8_t buf[SALAS_N - SALA_L1][20 * 14 * 16];
     int k = id - SALA_L1;
     char ruta[512];
     snprintf(ruta, sizeof ruta, "%s/res/largo/l%d_col.bin", RAIZ, k + 1);
@@ -641,6 +641,23 @@ int main(void)
             }
         }
         CHECK(solidas > 5000 && libres > 5000, "la prueba de sala_caja no probó de todo: %d y %d", solidas, libres);
+    }
+    /* la primera sala en largo: se despierta sobre el pedestal, se puede llegar a pie y saltando hasta la persiana y la
+       puerta da al piso de ventas de siempre */
+    {
+        static Mundo w;
+        mundo_init(&w, SALA_L3);
+        w.sala.bloques = col_larga(SALA_L3);
+        CHECK(w.sala.w == 200 && w.sala.h == 28, "la bodega larga no es de 5x1 pantallas: %dx%d tiles", w.sala.w, w.sala.h);
+        for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+        CHECK(w.j.en_suelo && w.j.y / SUB == 200, "SERA no despierta sobre el pedestal (y=%d)", (int)(w.j.y / SUB));
+        int n = 0;
+        while (!w.pasar && n < 2000) { mundo_paso(&w, BTN_DER | (n % 60 < 26 ? BTN_SALTO : 0)); n++; }
+        CHECK(w.pasar, "no se llega a la salida de la bodega larga (x=%d)", (int)(w.j.x / SUB));
+        if (w.pasar) {
+            mundo_pasar(&w);
+            CHECK(w.sala_id == SALA_N1_VENTAS, "la bodega larga llevó a la sala %d", w.sala_id);
+        }
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */
     {

@@ -811,7 +811,7 @@ static void entrar_sala(u8 sala)
     cam_y = m.sala.h * 8 - PANTALLA_H;
     if (cam_x < 0) cam_x = 0;
     if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
-    intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA) ? INTRO_T : 0;
+    intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA || sala == SALA_L3) ? INTRO_T : 0;
     particulas_sala(sala);
 }
 

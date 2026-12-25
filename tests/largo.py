@@ -8,6 +8,7 @@ import os
 import re
 import struct
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -63,7 +64,7 @@ class Comparador:
     fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
     def __init__(self):
         self.salas = []
-        for n in ("estacion", "bombas"):
+        for n in ("estacion", "bombas", "bodega"):
             v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
             a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
             self.salas.append((self.niveles(v), a))
@@ -143,10 +144,18 @@ def main():
     for t in range(t1 + 10, fin1 - 12, 12): punto(r, "ARRIBA Y CAE", 0, t)
     rs.append(r)
 
+    # 5. La primera sala: SERA despierta, va hasta la persiana y vuelve; fondo por capas, letreros y nubes en marcha
+    r = Recorrido("bodega", SALA_L1 + 2 - pasos); r.nada(200); punto(r, "DESPIERTA", 2)
+    for k in range(9): corre_saltando(r, "right", 45, 45); punto(r, f"BODEGA {k + 1}", 2)
+    r.nada(120); punto(r, "BODEGA QUIETA", 2)
+    r.menu(ir=3).nada(30); punto(r, "BODEGA: SALIDA", 2)
+    for k in range(13): corre_saltando(r, "left", 60, 60); punto(r, f"BODEGA VUELTA {k + 1}", 2)
+    rs.append(r)
+
     comp, hoja, tabla, fallos = Comparador(), [], [], []
     alturas = set()
-    for r in rs:
-        fotos = r.correr(0)
+    with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
+    for r, fotos in zip(rs, corridas):
         for (im, rot), (t, _, sala) in zip(fotos, r.rams):
             ram = os.path.join(E.OUT, f"{r.nombre}_{t}.ram")
             f = leer(ram, med)
@@ -170,7 +179,7 @@ def main():
             g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
                     f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
         for n, rot, x, y, mal, f in tabla:
-            if rot in ("ANDEN", "BOMBAS: LLEGA"):
+            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA"):
                 g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
                         f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
                         f"RAM libre {f['ram_libre']} bytes\n")
