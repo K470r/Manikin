@@ -77,6 +77,7 @@ static void mover_x(Jugador *j, const Sala *s)
     if (!choca(s, px, py, h)) { j->x = nx; return; }
     int32_t cx = a_px(j->x);
 #define EN_X(v) choca(s, v, py, h)
+    if (px - cx != 1 && px - cx != -1)          /* a un píxel ya se sabe que choca */
     ACERCAR(cx, px, j->vx > 0 ? J_ANCHO / 2 : -(J_ANCHO / 2), EN_X);
     j->x = (cx << 8) | (j->vx > 0 ? 0xFF : 0);
     j->choco = j->vx > 0 ? 1 : 2;
@@ -95,6 +96,7 @@ static void mover_y(Jugador *j, const Sala *s)
     }
     int32_t cy = a_px(j->y);
 #define EN_Y(v) choca(s, px, v, h)
+    if (py - cy != 1 && py - cy != -1)          /* parada en el piso, la gravedad la baja un píxel en cada cuadro */
     ACERCAR(cy, py, j->vy > 0 ? 0 : -h, EN_Y);
     if (j->vy > 0) { j->en_suelo = 1; j->y = (cy << 8) | 0xFF; }
     else j->y = cy << 8;
@@ -632,7 +634,7 @@ static void animar(Jugador *j)
             else if (j->vx > aj.vcamina || j->vx < -aj.vcamina) a = ANIM_CORRE;
             else a = ANIM_CAMINA;
             /* la zancada sigue al suelo: un cuadro cada 4 px caminando, cada 8 px corriendo */
-            c = a == ANIM_CAMINA ? (j->dist >> 10) % sera_cuadros[a] : (j->dist >> 11) % sera_cuadros[a];
+            c = (uint16_t)(j->dist >> (a == ANIM_CAMINA ? 10 : 11)) % (uint16_t)sera_cuadros[a];
             if (a != ANIM_CAMINA) j->corria = 1;
         }
         else {
@@ -695,8 +697,9 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     /* líquidos: sin el traje, el agua y el magma frenan; el magma además quema */
     j->medio = sala_liquido(s, a_px(j->x), a_px(j->y) - J_MEDIO_ALTO);
     j->lento = (j->medio == LIQ_AGUA && !tiene(M_LASTRE)) || (j->medio == LIQ_MAGMA && !tiene(M_REFRIG));
-    Ajustes normal = aj;
+    Ajustes normal;
     if (j->lento) {
+        normal = aj;
         int agua = j->medio == LIQ_AGUA;
         aj.vcamina = (int16_t)((int32_t)aj.vcamina * (agua ? AGUA_CAMINA : MAGMA_CAMINA) >> 8);
         aj.vcorre = (int16_t)((int32_t)aj.vcorre * (agua ? AGUA_CORRE : MAGMA_CORRE) >> 8);
@@ -742,8 +745,7 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (j->estado != E_SOLO && j->estado != E_ASCENSO && j->estado != E_DESACOPLE) j->barra = 0;
     chispas_paso(j, s);
     animar(j);
-    aj = normal;
-    caida_max = J_CAIDA;
+    if (j->lento) { aj = normal; caida_max = J_CAIDA; }
 }
 
 const char *jugador_nombre_estado(const Jugador *j)

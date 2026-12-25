@@ -68,29 +68,25 @@ void mundo_bloqueos(Mundo *m)
     }
 }
 
-/* ¿SERA (el cuerpo) sale por la puerta p? */
-static int sale(const Mundo *m, const Puerta *p)
-{
-    const Jugador *j = &m->j;
-    int32_t x = a_px(j->x), y = a_px(j->y), h = jugador_alto(j);
-    int32_t W = m->sala.w * 8, H = m->sala.h * 8;
-    switch (p->lado) {
-    case LADO_IZQ: return x - J_ANCHO / 2 <= 1 && y > p->r0 * 8 && y <= (p->r1 + 1) * 8;
-    case LADO_DER: return x + J_ANCHO / 2 >= W - 1 && y > p->r0 * 8 && y <= (p->r1 + 1) * 8;
-    case LADO_ARR: return y - h <= 2 && x >= p->c0 * 8 && x < (p->c1 + 1) * 8;
-    default:       return y >= H - 2 && x >= p->c0 * 8 && x < (p->c1 + 1) * 8;
-    }
-}
-
+/* ¿SERA (el cuerpo) sale por una puerta? Casi siempre está lejos de los cuatro bordes, y ahí no hay nada que mirar. */
 static void revisar_puertas(Mundo *m)
 {
     const Jugador *j = &m->j;
     if (m->espera) { m->espera--; return; }
-    if (j->dron.activo || j->estado == E_SOLO || j->estado == E_APAGADO) return;
-    for (uint8_t i = 0; i < m->sala.n_puertas; i++) {
-        const Puerta *p = &m->sala.puertas[i];
-        if (mundo_puerta_cerrada(m, i)) continue;
-        if (sale(m, p)) { m->pasar = i + 1; return; }
+    int16_t x = (int16_t)a_px(j->x), y = (int16_t)a_px(j->y);
+    int16_t W = m->sala.w * 8, H = m->sala.h * 8;
+    uint8_t lados = 0;
+    if (x <= J_ANCHO / 2 + 1) lados |= 1 << LADO_IZQ;
+    if (x >= W - 1 - J_ANCHO / 2) lados |= 1 << LADO_DER;
+    if (y <= J_COLGADO + 2 && y - jugador_alto(j) <= 2) lados |= 1 << LADO_ARR;
+    if (y >= H - 2) lados |= 1 << LADO_ABA;
+    if (!lados || j->dron.activo || j->estado == E_SOLO || j->estado == E_APAGADO) return;
+    const Puerta *p = m->sala.puertas;
+    for (uint8_t i = 0; i < m->sala.n_puertas; i++, p++) {
+        if (!(lados >> p->lado & 1)) continue;
+        int en = p->lado == LADO_IZQ || p->lado == LADO_DER ? y > p->r0 * 8 && y <= (p->r1 + 1) * 8
+                                                            : x >= p->c0 * 8 && x < (p->c1 + 1) * 8;
+        if (en && !mundo_puerta_cerrada(m, i)) { m->pasar = i + 1; return; }
     }
 }
 

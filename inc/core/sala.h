@@ -91,24 +91,33 @@ static inline int sala_solida(const Sala *s, int32_t px, int32_t py)
 static inline int sala_caja(const Sala *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     if (x0 < 0 || y0 < 0) return 1;
-    int16_t c0 = (int16_t)(x0 >> 3), c1 = (int16_t)(x1 >> 3), r0 = (int16_t)(y0 >> 3), r1 = (int16_t)(y1 >> 3);
+    int16_t c0 = (int16_t)x0 >> 3, c1 = (int16_t)x1 >> 3, r0 = (int16_t)y0 >> 3, r1 = (int16_t)y1 >> 3;
     if (c1 >= s->w || r1 >= s->h) return 1;
     if (s->bloques) {
-        int16_t b0 = c0 >> 1, b1 = c1 >> 1, paso = s->w >> 1;
-        const uint8_t *f = s->bloques + (uint16_t)((uint16_t)(r0 >> 1) * (uint16_t)paso);
-        for (int16_t r = r0 >> 1; r <= r1 >> 1; r++, f += paso) {
-            uint8_t fila = 15;
-            if (r << 1 < r0) fila = 12;                     /* solo la mitad de abajo del bloque */
-            if ((r << 1) + 1 > r1) fila &= 3;               /* solo la de arriba */
-            for (int16_t b = b0; b <= b1; b++) {
-                uint8_t v = f[b] & fila;
-                if (!v) continue;
-                if (b << 1 < c0) v &= 10;                   /* solo la mitad derecha */
-                if ((b << 1) + 1 > c1) v &= 5;
-                if (v) return 1;
-            }
+        /* máscaras de los cuartos que toca la caja: en las columnas de los bordes, en la primera fila y en la última.
+         * SERA y casi todo lo demás ocupa uno o dos bloques de ancho: esos casos van aparte, sin nada de más. */
+        int16_t paso = s->w >> 1, n = (c1 >> 1) - (c0 >> 1), filas = (r1 >> 1) - (r0 >> 1);
+        uint8_t izq = c0 & 1 ? 10 : 15, der = c1 & 1 ? 15 : 5, fila = r0 & 1 ? 12 : 15, ult = r1 & 1 ? 15 : 3;
+        const uint8_t *f = s->bloques + (uint16_t)((uint16_t)(r0 >> 1) * (uint16_t)paso) + (c0 >> 1);
+        if (!filas) fila &= ult;
+        if (n == 0) {
+            izq &= der;
+            if (f[0] & izq & fila) return 1;
+            while (--filas > 0) { f += paso; if (*f & izq) return 1; }
+            return filas == 0 && (f[paso] & izq & ult);
         }
-        return 0;
+        if (n == 1) {
+            if (((f[0] & izq) | (f[1] & der)) & fila) return 1;
+            while (--filas > 0) { f += paso; if ((f[0] & izq) | (f[1] & der)) return 1; }
+            return filas == 0 && (((f[paso] & izq) | (f[paso + 1] & der)) & ult);
+        }
+        for (;; filas--, f += paso) {
+            uint8_t v = (f[0] & izq) | (f[n] & der);
+            for (int16_t b = n - 1; b > 0; b--) v |= f[b];
+            if (v & fila) return 1;
+            if (!filas) return 0;
+            fila = filas == 1 ? ult : 15;
+        }
     }
     const uint8_t *f = s->col + (uint32_t)((uint16_t)r0 * (uint16_t)s->w);
     for (int16_t r = r0; r <= r1; r++, f += s->w)
