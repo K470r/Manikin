@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Mide las salas largas en la ROM real (Genesis Plus GX sin pantalla): las recorre como un jugador y lee la
+estructura `medida` (inc/largo.h) del volcado de RAM. Falla si se pasa de los límites de la Genesis.
+
+Uso: python3 tests/largo.py ROM CORE HARNESS SALIDA
+Deja en SALIDA: largo.png (hoja de capturas), largo.txt (la tabla de medidas) y los .ppm."""
+import os
+import re
+import struct
+import sys
+
+import numpy as np
+
+sys.argv = sys.argv[:5]
+import escenas as E          # noqa: E402
+from PIL import Image        # noqa: E402
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
+CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
+          ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
+          ("vram_fin", "H"), ("vram_tope", "H"), ("carga", "H"), ("hito_subidas", "H"), ("hito_sueltas", "H"),
+          ("hito_tarde", "H"), ("redibujos", "H"), ("hito_estado", "h"), ("ram_libre", "H")]
+
+
+def simbolo(nombre):
+    for l in open(os.path.join(os.path.dirname(E.ROM), "release", "symbol.txt")):
+        p = l.split()
+        if len(p) > 2 and (p[2] == nombre or p[2].startswith(nombre + ".")): return int(p[0], 16) & 0xFFFF
+    sys.exit(f"no está el símbolo {nombre}")
+
+
+class Recorrido(E.Escena):
+    def __init__(self, nombre, sala):
+        self.nombre, self.t, self.ord, self.fotos, self.rams = nombre, E.G, [], [], []
+        self.menu(sala=sala).nada(30)
+
+
+def leer(ruta, dir_):
+    d = bytearray(open(ruta, "rb").read()); d[0::2], d[1::2] = d[1::2], d[0::2]
+    return dict(zip([c for c, _ in CAMPOS], struct.unpack(">" + "".join(f for _, f in CAMPOS),
+                                                         d[dir_:dir_ + struct.calcsize(">" + "".join(f for _, f in CAMPOS))])))
+
+
+def kits():
+    """Tiles del kit de cada sala, de inc/largo_gen.h: distinguen una sala de otra en el volcado."""
+    t = open(os.path.join(RAIZ, "inc", "largo_gen.h")).read()
+    return [int(n) for n in re.findall(r"\{ l\d_kit, (\d+),", t)]
+
+
+KITS = kits()
+
+
+def corre_saltando(r, dir_, n, cada=70):
+    """Corre con A y salta cada tanto (así pasa por encima de lo que haya)."""
+    while n > 0:
+        r.junto([dir_, "a"], min(n, cada - 24)); r.junto([dir_, "a", "b"], 24); n -= cada
+    return r
+
+
+class Comparador:
+    """Compara una captura con la vista de la sala (docs/img/largo_*.png) donde dice la cámara: si una columna, una
+    fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
+    def __init__(self):
+        self.salas = []
+        for n in ("estacion", "bombas"):
+            v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
+            a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
+            self.salas.append((self.niveles(v), a))
+        self.cx, self.cy = simbolo("cam_x"), simbolo("cam_y")
+
+    @staticmethod
+    def niveles(v):         # de la vista; las fotos del emulador guardan el nivel en los 3 bits altos
+        return np.round(v.astype(float) / 255 * 7).astype(int)
+
+    def malos(self, foto, ram, sala):
+        d = bytearray(open(ram, "rb").read()); d[0::2], d[1::2] = d[1::2], d[0::2]
+        s32 = lambda a: struct.unpack(">i", d[a:a + 4])[0]
+        x, y = s32(self.cx), max(s32(self.cy), 0)
+        v, a = self.salas[sala]
+        q = np.s_[y:y + 224, x:x + 320]
+        mal = ((np.asarray(foto) >> 5) != v[q]).any(-1) & a[q]
+        mal[:16] = False
+        # SERA (y sus disparos): se quita la caja donde más se junta lo distinto, 72x80
+        c = np.pad(mal.astype(int).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        h, w = 80, 72
+        t = c[h:, w:] - c[:-h, w:] - c[h:, :-w] + c[:-h, :-w]
+        j, i = np.unravel_index(t.argmax(), t.shape)
+        mal[j:j + h, i:i + w] = False
+        self.ultimo = foto, mal
+        return int(mal.sum()), x, y
+
+    def ver(self, ruta):
+        """La captura con lo distinto en magenta (VER=1)."""
+        im = np.asarray(self.ultimo[0]).copy(); im[self.ultimo[1]] = (255, 0, 255)
+        Image.fromarray(im).resize((640, 448), 0).save(ruta)
+
+
+def main():
+    os.makedirs(E.OUT, exist_ok=True)
+    med = simbolo("medida")
+    pasos = E.SALA_N1_BODEGA
+    rs = []
+
+    def punto(r, rotulo, sala, t=None):
+        """Captura y medidas en el cuadro t (o ahora, que gasta dos cuadros). La cámara de la foto es la de t - 1."""
+        if t is None: r.nada(1); t = r.t; r.nada(1)
+        r.ord += [f"ram@{t - 1}", f"ram@{t}"]; r.fotos.append((t, rotulo)); r.rams.append((t, rotulo, sala))
+
+    # 1. De punta a punta corriendo, cruza la puerta, recorre la sala de bombas y vuelve
+    r = Recorrido("larga", SALA_L1 - pasos); punto(r, "ANDEN", 0)
+    for k in range(20): corre_saltando(r, "right", 35, 70); punto(r, f"CORRE {k + 1}", None)
+    rs.append(r)
+    # 2. La puerta, de ida y vuelta
+    r = Recorrido("puerta", SALA_L1 - pasos); r.menu(ir=3).nada(30); punto(r, "JUNTO A LA PUERTA", 0)
+    r.junto(["right"], 70).nada(30); punto(r, "BOMBAS: LLEGA", 1)
+    for k in range(6): corre_saltando(r, "right", 50, 90); punto(r, f"BOMBAS {k + 1}", 1)
+    for k in range(6): corre_saltando(r, "left", 50, 90); punto(r, f"BOMBAS VUELTA {k + 1}", None)
+    r.junto(["left", "a"], 70).nada(60); punto(r, "DE VUELTA EN LA ESTACION", 0)
+    for k in range(4): corre_saltando(r, "left", 70); punto(r, f"ESTACION VUELTA {k + 1}", 0)
+    rs.append(r)
+    # 3. Vagón y turbina: ir y volver para que el lugar de hito cambie de dueño; pausa y salto de cámara
+    r = Recorrido("hitos", SALA_L1 - pasos); r.menu(ir=1).nada(30); punto(r, "VAGON", 0)
+    r.menu(ir=1).nada(30); punto(r, "TURBINA", 0)
+    r.junto(["left", "a"], 90); punto(r, "SE ALEJA DE LA TURBINA", 0)
+    r.pulsa("start", 2, 25).pulsa("start", 2, 25); punto(r, "DESPUES DE LA PAUSA", 0)
+    for k in range(5): corre_saltando(r, "left", 70); punto(r, f"DE VUELTA {k + 1}", 0)
+    rs.append(r)
+    # 4. Al piso de arriba saltando por las pasarelas (ruta buscada con el núcleo en el PC), caminar por él y caer por
+    #    el hueco: la cámara sube y baja las dos pantallas
+    r = Recorrido("subida", SALA_L1 - pasos); r.nada(5)
+    t0 = r.t
+    for q in "D192 S6 DS6 D24 DS6 D6 DS6 IS6 D6 DS6 I12 D6".split():
+        letras, n = q.rstrip("0123456789"), int(q.lstrip("IDS-"))
+        r.junto([{"I": "left", "D": "right", "S": "b"}[c] for c in letras if c != "-"], n)
+    fin = r.t
+    r.nada(20); punto(r, "PISO DE ARRIBA", 0)
+    t1 = r.t
+    r.junto(["left", "a"], 50).junto(["left", "a", "b"], 24).junto(["left"], 40).nada(30); punto(r, "CAMINA ARRIBA", 0)
+    r.junto(["right", "a"], 200); punto(r, "CAYO POR EL HUECO", 0)
+    fin1 = r.t
+    for t in range(t0 + 190, fin, 12): punto(r, "SUBE", 0, t)
+    for t in range(t1 + 10, fin1 - 12, 12): punto(r, "ARRIBA Y CAE", 0, t)
+    rs.append(r)
+
+    comp, hoja, tabla, fallos = Comparador(), [], [], []
+    alturas = set()
+    for r in rs:
+        fotos = r.correr(0)
+        for (im, rot), (t, _, sala) in zip(fotos, r.rams):
+            ram = os.path.join(E.OUT, f"{r.nombre}_{t}.ram")
+            f = leer(ram, med)
+            real = KITS.index(f["vram_kit"])        # en qué sala está de verdad
+            if sala is not None and real != sala: fallos.append(f"{r.nombre}/{rot}: está en la sala {real}, no en la {sala}")
+            n, x, y = comp.malos(im, os.path.join(E.OUT, f"{r.nombre}_{t - 1}.ram"), real)
+            if os.environ.get("VER") and n > 60: comp.ver(os.path.join(E.OUT, f"mal_{r.nombre}_{t}.png"))
+            if real == 0: alturas.add(y)
+            tabla.append((r.nombre, rot, x, y, n, f)); hoja.append((im, rot))
+            if n > 60: fallos.append(f"{r.nombre}/{rot}: {n} px distintos de la sala (cámara {x},{y})")
+            if f["perdidos"]: fallos.append(f"{r.nombre}/{rot}: {f['perdidos']} cuadros perdidos")
+            if f["fin_dma_max"] >= 262: fallos.append(f"{r.nombre}/{rot}: la DMA acaba en la línea {f['fin_dma_max']}")
+            if f["vram_fin"] > f["vram_tope"]: fallos.append(f"{r.nombre}/{rot}: VRAM pasada")
+            if f["hito_tarde"]: fallos.append(f"{r.nombre}/{rot}: un hito se vio antes de estar completo")
+    if min(alturas) > 0 or max(alturas) < 224: fallos.append(f"la cámara no recorrió las dos pantallas de alto: {sorted(alturas)}")
+    E.hoja(hoja, os.path.join(E.OUT, "largo.png"), cols=6)
+    with open(os.path.join(E.OUT, "largo.txt"), "w") as g:
+        g.write("prueba   punto                      camara    distintos cuadros perdidos  dma_max prom  linea_dma  trabajo_max prom  hito\n")
+        for n, rot, x, y, mal, f in tabla:
+            c = max(f["cuadros"], 1)
+            g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
+                    f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
+        for n, rot, x, y, mal, f in tabla:
+            if rot in ("ANDEN", "BOMBAS: LLEGA"):
+                g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
+                        f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
+                        f"RAM libre {f['ram_libre']} bytes\n")
+    print(open(os.path.join(E.OUT, "largo.txt")).read())
+    if fallos: sys.exit("FALLA:\n" + "\n".join(fallos))
+    print(f"PASS: salas largas, {len(tabla)} puntos revisados")
+
+
+if __name__ == "__main__":
+    main()

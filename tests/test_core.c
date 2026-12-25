@@ -14,6 +14,27 @@ static void pasos(Jugador *j, int n, uint8_t b) { for (int i = 0; i < n; i++) ju
 /* empuja hacia la derecha en el aire hasta tocar la pared (o 30 cuadros) */
 static void hasta_pared(Jugador *j) { for (int i = 0; i < 30 && !j->choco; i++) jugador_paso(j, &sala, BTN_DER); }
 
+/* la colisión de una sala larga (en la Genesis la descomprime src/largo.c) */
+static const uint8_t *col_larga(int id)
+{
+    static uint8_t buf[2][20 * 14 * 16];
+    int k = id - SALA_L1;
+    char ruta[512];
+    snprintf(ruta, sizeof ruta, "%s/res/largo/l%d_col.bin", RAIZ, k + 1);
+    FILE *f = fopen(ruta, "rb");
+    if (!f) return NULL;
+    size_t n = fread(buf[k], 1, sizeof buf[k], f);
+    fclose(f);
+    return n >= (size_t)(salas[id].w / 2) * (salas[id].h / 2) ? buf[k] : NULL;
+}
+
+/* la caja revisada punto por punto, como se hacía antes de sala_caja: es la que manda */
+static int caja_por_puntos(const Sala *s, int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    for (int32_t y = y0; y <= y1; y++) for (int32_t x = x0; x <= x1; x++) if (sala_solida(s, x, y)) return 1;
+    return 0;
+}
+
 int main(void)
 {
     Jugador j;
@@ -598,6 +619,53 @@ int main(void)
         CHECK(w.fin, "la salida no terminó el nivel");
         aj.mejoras = mej;
         partida_nueva(&partida);
+    }
+
+    /* sala_caja da lo mismo que mirar todos los puntos, en todas las salas y también en los bordes */
+    {
+        static const int altos[] = { 56, 40, 24, 16, 1 };
+        unsigned azar = 12345;
+        int solidas = 0, libres = 0;
+        for (int id = 0; id < SALAS_N; id++) {
+            Sala s = salas[id];
+            s.n_bloq = 0;
+            if (sala_es_larga(id)) s.bloques = col_larga(id);
+            CHECK(s.bloques || s.col, "sala %d sin colisión", id);
+            if (!s.bloques && !s.col) continue;
+            for (int k = 0; k < 6000; k++) {
+                azar = azar * 1103515245u + 12345u; int32_t x = (int32_t)((azar >> 8) % (unsigned)(s.w * 8 + 40)) - 20;
+                azar = azar * 1103515245u + 12345u; int32_t y = (int32_t)((azar >> 8) % (unsigned)(s.h * 8 + 80)) - 10;
+                int h = altos[k % 5], a = sala_caja(&s, x - 8, y - h, x + 7, y - 1), b = caja_por_puntos(&s, x - 8, y - h, x + 7, y - 1);
+                if (b) solidas++; else libres++;
+                if (a != b) { CHECK(0, "sala_caja: sala %d (%d,%d) alto %d: %d y debía ser %d", id, x, y, h, a, b); break; }
+            }
+        }
+        CHECK(solidas > 5000 && libres > 5000, "la prueba de sala_caja no probó de todo: %d y %d", solidas, libres);
+    }
+    /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */
+    {
+        static Mundo w;
+        mundo_init(&w, SALA_L1);
+        w.sala.bloques = col_larga(SALA_L1);
+        CHECK(w.sala.w == 320 && w.sala.h == 56, "la sala de prueba no es de 8x2 pantallas: %dx%d tiles", w.sala.w, w.sala.h);
+        for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+        CHECK(w.j.en_suelo, "SERA no se apoya en la sala larga");
+        w.j.x = (320 * 8 - 60) * SUB;
+        uint32_t vis = partida.visitadas;
+        int n = 0;
+        while (!w.pasar && n < 200) { mundo_paso(&w, BTN_DER); n++; }
+        CHECK(w.pasar, "la puerta de la sala larga no se activó (x=%d)", (int)(w.j.x / SUB));
+        if (w.pasar) {
+            mundo_pasar(&w);
+            CHECK(w.sala_id == SALA_L2, "la puerta llevó a la sala %d", w.sala_id);
+            w.sala.bloques = col_larga(SALA_L2);
+            CHECK(partida.visitadas == vis, "una sala larga marcó el mapa del nivel 1");
+            CHECK(!sala_caja(&w.sala, w.j.x / SUB - 8, w.j.y / SUB - 56, w.j.x / SUB + 7, w.j.y / SUB - 1), "SERA llegó dentro de la pared");
+            for (int i = 0; i < 20; i++) mundo_paso(&w, 0);
+            CHECK(!w.pasar && w.j.en_suelo, "al llegar a la sala de bombas no quedó apoyada");
+            for (n = 0; !w.pasar && n < 200; n++) mundo_paso(&w, BTN_IZQ);
+            CHECK(w.pasar, "no se puede volver a la estación");
+        }
     }
 
     if (fallos) { printf("%d fallas\n", fallos); return 1; }

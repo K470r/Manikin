@@ -180,3 +180,39 @@ revisarlo por pantalla y no por sala. No está en la fase 1.
 Con kit de 600 e hito de 240, el fondo B y los enemigos se reparten unos 250 tiles. **No caben a la vez el kit de 700 y
 el hito de 250 de la propuesta con un fondo B como los de hoy** (unos 350 a 500 tiles). Lo medido en el prototipo está
 al final de este documento.
+
+## 14. Lo medido en el prototipo (25 dic 2026)
+
+Dos salas: ESTACION, de 160x28 bloques (8x2 pantallas) con dos hitos (vagón y turbina), y BOMBAS, de 60x14 (3x1) con
+uno (caldera). Motor en `src/largo.c`, piezas y salas en `tools/largo/`. Medido en la ROM real con Genesis Plus GX sin
+pantalla (`tests/largo.py`), **no en una consola**: cuatro recorridos corriendo y saltando, 88 puntos.
+
+| Medida | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| DMA por cuadro, máximo | 3.424 bytes (media de 1.100 a 1.260) | 7.200 |
+| Línea en que termina la DMA más cargada | 250 | 262 |
+| Trabajo de la CPU por cuadro, máximo | 226 líneas (media de unas 120) | 262 |
+| Tiles, ESTACION | HUD y acentos 69, kit 600, hito 240, fondo 95; libres 196 | 1.200 |
+| Tiles, BOMBAS | HUD y acentos 69, kit 523, hito 240, fondo 93; libres 275 | 1.200 |
+| Pantalla apagada al cruzar la puerta | 6 cuadros (0,1 s), más los fundidos | |
+| Píxeles distintos entre la captura y la sala | 0 en casi todos los puntos, 28 como mucho | 60 |
+| RAM libre | 22 KB | |
+| ROM de las dos salas | unos 62 KB (24 KB de ellos en LZ4W) | |
+
+La prueba compara cada captura con la vista de la sala en la posición de la cámara, sin contar el HUD, la caja de SERA
+ni lo que deja ver el fondo. Falla si se pierde un cuadro, si la DMA pasa del borrado vertical o si un hito se ve antes
+de estar completo.
+
+Lo que se aprendió:
+
+- **El scroll no era lo caro.** Al principio se perdían cuadros al saltar: `mundo_paso` llegaba a 200 líneas porque la
+  caja de SERA se revisaba punto por punto. `sala_caja` mira cada tile una vez y baja ese máximo a 73; la prueba en PC
+  comprueba que da lo mismo que mirar todos los puntos en todas las salas.
+- **La línea del HUD cuesta unas 45 líneas** cuando cambia. En las salas largas se escribe en un cuadro libre, con 8
+  cuadros de retraso como mucho.
+- **Las salas de hoy también ganan, pero no todas llegan.** Corriendo y saltando 420 cuadros, el estacionamiento (entonces perdía
+  189) pierde 111 y el atrio (perdía 151) pierde 83. Son salas con enemigos: hay que medir enemigos en las salas largas antes
+  de prometer 60 cuadros con ellos.
+- **No probado todavía:** enemigos y objetos en salas largas, una consola de verdad, ni música y efectos sonando mientras
+  se carga una sala.

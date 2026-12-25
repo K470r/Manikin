@@ -21,7 +21,7 @@ CORE_SRCS=(
   "$ROOT/src/core/nivel1_col.c"
 )
 
-"$CC_BIN" -std=c99 -Wall -Wextra -Werror -DHOST_BUILD \
+"$CC_BIN" -std=c99 -Wall -Wextra -Werror -DHOST_BUILD "-DRAIZ=\"$ROOT\"" \
   -I"$ROOT/inc" -I"$ROOT/src" \
   "${CORE_SRCS[@]}" \
   "$ROOT/tests/test_core.c" \

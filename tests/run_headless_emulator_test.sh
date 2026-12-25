@@ -79,4 +79,7 @@ for z in 1 2 3 4 5 6 7 8 9; do
   python3 "$ROOT/tests/check_frames.py" "${fs[0]}" "${fs[-1]}" >/dev/null || { echo "FAIL: vitrina z$z"; exit 1; }
 done
 
+# 9. Salas largas (prototipo): scroll, hitos y puerta comparados con la vista de la sala, y medidas (tests/largo.py).
+python3 "$ROOT/tests/largo.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/largo"
+
 echo "PASS: headless emulator boot + playthrough"
