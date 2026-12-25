@@ -199,3 +199,5 @@ Más detalle: `tools/editor/LEEME.md`.
   qué se abre con cada una y el script lo comprueba. El paso de la ciudad a la zona 6 se llama cuevas inundadas, no metro.
 - 25 dic 2026: atrio en largo, por aprobar (menú de prueba, ATRIO, detrás de VENTAS). La joyería se ve desde el piso 2 y no se
   alcanza sin el doble salto. Una prueba nueva explora la sala con el núcleo y dice a qué puertas se llega con cada habilidad.
+- 25 dic 2026: arreglado el paso por las puertas del piso: al subir, soltar el salto cortaba el impulso y SERA volvía a caer a la
+  sala de abajo. Pasaba en todas; se vio en la rampa que sube al atrio.

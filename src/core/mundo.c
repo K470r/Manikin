@@ -112,7 +112,7 @@ void mundo_pasar(Mundo *m)
     case LADO_IZQ: x = (q->c1 + 1) * 8 + J_ANCHO / 2 + 4; y = (q->r1 + 1) * 8; break;
     case LADO_DER: x = q->c0 * 8 - J_ANCHO / 2 - 4; y = (q->r1 + 1) * 8; break;
     case LADO_ARR: x = (q->c0 + q->c1 + 1) * 4; y = (q->r1 + 1) * 8 + J_ALTO + 2; j.vy = 0; break;
-    default:       x = (q->c0 + q->c1 + 1) * 4; y = q->r0 * 8 + 4; j.vy = -aj.salto; break;
+    default:       x = (q->c0 + q->c1 + 1) * 4; y = q->r0 * 8 + 4; j.vy = -aj.salto; j.impulso = 1; break;
     }
     j.x = j.x0 = x * SUB; j.y = j.y0 = y * SUB;
     if (q->lado == LADO_ARR || q->lado == LADO_ABA) { j.vx = 0; j.en_suelo = 0; m->espera = 24; }

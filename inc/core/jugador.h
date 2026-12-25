@@ -117,6 +117,7 @@ typedef struct {
     uint8_t meta;               /* animación a la que lleva la de paso que se está viendo (255 = ninguna) */
     uint8_t corria;             /* 1 si venía corriendo (para frenar con su animación) */
     uint16_t t_anim;            /* cuadro en el que se avanzó la animación por última vez */
+    uint8_t impulso;            /* sube empujada por una puerta del piso: soltar el salto no lo corta */
     uint8_t gira_aire;          /* salto giratorio: saltó a la carrera; se corta al apuntar, disparar o tocar algo */
     uint8_t dash_usado, doble_usado, bloqueo, choco;   /* choco: 1 = derecha, 2 = izquierda */
     uint16_t t_salto, t_izq, t_der;       /* cuadro en que se pulsó cada botón por última vez (para el rebote) */

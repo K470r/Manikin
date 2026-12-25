@@ -360,7 +360,8 @@ static void paso_normal(Jugador *j, const Sala *s, uint8_t b, uint8_t nuevo)
         j->vy = -aj.salto; j->en_suelo = 0; j->agachado = 0; j->giro = 0; j->aterriza = 0;
         quizas_girar(j);
     }
-    if (!(b & BTN_SALTO) && j->vy < -J_CORTE) j->vy = -J_CORTE;
+    if (j->vy >= 0) j->impulso = 0;
+    if (!(b & BTN_SALTO) && !j->impulso && j->vy < -J_CORTE) j->vy = -J_CORTE;
 
     if (!rebote(j, s, b0, nuevo)) doble_salto(j, nuevo);
 
