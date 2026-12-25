@@ -34,8 +34,8 @@ precalculado, a nivel de SNES o mejor.
 
 - **Cuerpo de SERA:** carcasa crema, uniones negras, visor y núcleo cian, contorno gris. Caja de 16x56, cuadros de
   64x72. Sprite en `res/sprite/sera.png`.
-- **Cartucho: hasta 16 MB**, con el mapeador SSF2 y las salas comprimidas. **El tope no es 2 MB:** eso es solo lo que
-  ocupa la ROM de hoy. Cómo se reparte: [DISENO.md](DISENO.md), "Cartucho y mapeador".
+- **Cartucho: hasta 16 MB**, con el mapeador SSF2 y las salas comprimidas. De los 3,5 MB
+  fijos se usan 1,9; las salas largas van en 24 páginas de 512 KB. Cómo se reparte: [DISENO.md](DISENO.md), "Cartucho y mapeador".
 
 ## 2. Qué está hecho
 
@@ -172,3 +172,6 @@ Más detalle: `tools/editor/LEEME.md`.
   tiempo de CPU. La ROM llega a 2 MB; el cartucho es de 16 MB.
 - 25 dic 2026: corregido el tamaño del cartucho (16 MB, no 2 MB) y anotado que las salas ESTACION y BOMBAS son solo de
   prueba y no son parte de la historia.
+- 25 dic 2026: la ROM ya puede llegar a 16 MB. La SRAM funciona con una ROM grande y las salas largas van en páginas de
+  512 KB a partir de los 4 MB (el archivo mide ahora 4,1 MB, con hueco entre 1,9 y 4). Probado en el emulador con una
+  ROM de 16 MB; falta en una consola.

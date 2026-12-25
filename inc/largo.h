@@ -12,6 +12,7 @@
 typedef struct { u16 bx, by, bw, bh, n; const u32 *tiles; const u16 *celdas; } HitoLargo;    /* en bloques */
 
 typedef struct {
+    u16 pagina;                             /* página del cartucho donde están sus datos (tools/ld/md.ld) */
     const u8 *const *kit; u16 n_kit;        /* tiles, en trozos LZ4W de 128 */
     const u16 *bloques;                     /* 4 atributos por bloque */
     const u8 *mapa, *col;                   /* LZ4W: 1 palabra y 1 byte por casilla */

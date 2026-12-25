@@ -31,6 +31,7 @@
  *   audiostat@<frame>                print the mean |sample| since the previous
  *                                    audiostat (or boot) to stdout:
  *                                    "audiostat@N samples=S avg_energy=E"
+ *   reset@<frame>                    press the console's reset button (SRAM stays)
  * Buttons: up down left right a b c start; prefix "p2." for controller 2
  * (e.g. "100-160:p2.left").
  *
@@ -57,6 +58,7 @@ static Mash mashes[MAX_DIRECTIVES];  static unsigned mashCount;
 static Mark shots[MAX_DIRECTIVES];   static unsigned shotCount;
 static Mark rams[MAX_DIRECTIVES];    static unsigned ramCount;
 static Mark astats[MAX_DIRECTIVES];  static unsigned astatCount;
+static Mark resets[MAX_DIRECTIVES];  static unsigned resetCount;
 
 static unsigned currentFrame;
 static const char *outPrefix;
@@ -122,6 +124,7 @@ static void parse_script(char *s)
         if      (!strncmp(tok, "shot@", 5))       add_mark(shots, &shotCount, tok + 5);
         else if (!strncmp(tok, "ram@", 4))        add_mark(rams, &ramCount, tok + 4);
         else if (!strncmp(tok, "audiostat@", 10)) add_mark(astats, &astatCount, tok + 10);
+        else if (!strncmp(tok, "reset@", 6))      add_mark(resets, &resetCount, tok + 6);
         else if (!strncmp(tok, "mash@", 5))       parse_mash(tok + 5);
         else {
             char btn[24]; unsigned a, b, port;
@@ -311,6 +314,7 @@ int main(int argc, char **argv)
     LOAD(fn_void,        r_init,          "retro_init");
     LOAD(fn_load,        r_load_game,     "retro_load_game");
     LOAD(fn_void,        r_run,           "retro_run");
+    LOAD(fn_void,        r_reset,         "retro_reset");
     LOAD(fn_set_ctrl,    set_ctrl,        "retro_set_controller_port_device");
     LOAD(fn_mem_data,    mem_data,        "retro_get_memory_data");
     LOAD(fn_mem_size,    mem_size,        "retro_get_memory_size");
@@ -350,6 +354,7 @@ int main(int argc, char **argv)
     }
 
     for (currentFrame = 0; currentFrame < total; currentFrame++) {
+        for (unsigned i = 0; i < resetCount; i++) if (resets[i].frame == currentFrame) r_reset();
         r_run();
         for (unsigned i = 0; i < shotCount; i++)  if (shots[i].frame == currentFrame)  write_ppm(currentFrame);
         for (unsigned i = 0; i < ramCount; i++)   if (rams[i].frame == currentFrame)   write_ram(currentFrame);

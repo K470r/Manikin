@@ -4,6 +4,7 @@
  * uno de margen a cada lado (23 de ancho); de alto, los 16 del plano: así una columna siempre llena el plano de
  * arriba abajo y se sube en una sola DMA. */
 #include "largo.h"
+#include "cartucho.h"
 
 #define VEN_W   23
 #define PLANO_W 32              /* en bloques */
@@ -32,6 +33,7 @@ const u8 *largo_abrir(const SalaLarga *s)
 {
     if ((u32)s->bw * s->bh > LARGO_BLOQUES_MAX || s->n_hitos > LARGO_HITOS_MAX) SYS_die("SALA LARGA: NO CABE EN RAM");
     sl = s;
+    cartucho_pagina(s->pagina);
     lz4w_unpack(s->mapa, (u8 *)mapa);
     lz4w_unpack(s->col, col);
     hito = -1;

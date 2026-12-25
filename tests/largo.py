@@ -45,7 +45,7 @@ def leer(ruta, dir_):
 def kits():
     """Tiles del kit de cada sala, de inc/largo_gen.h: distinguen una sala de otra en el volcado."""
     t = open(os.path.join(RAIZ, "inc", "largo_gen.h")).read()
-    return [int(n) for n in re.findall(r"\{ l\d_kit, (\d+),", t)]
+    return [int(n) for n in re.findall(r"\{ \d+, l\d_kit, (\d+),", t)]
 
 
 KITS = kits()

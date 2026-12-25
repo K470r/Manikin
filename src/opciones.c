@@ -1,6 +1,7 @@
 /* Opciones: idioma (español o inglés) y botones de correr/disparar, saltar y elegir habilidad. */
 #include "opciones.h"
 #include "textos.h"
+#include "cartucho.h"
 #include "core/jugador.h"
 
 Config cfg;
@@ -14,14 +15,6 @@ void config_defecto(void)
     cfg.boton[ACC_SALTO] = FIS_B;
     cfg.boton[ACC_HABILIDAD] = FIS_C;
 }
-
-/* Mientras la ROM no pase de 2 MB, la SRAM está siempre en $200000 y no hace falta el registro $A130F1
- * (Genesis Plus GX se cuelga si se escribe ahí con el encabezado "SEGA SSF"). Cuando la ROM pase de 2 MB la SRAM
- * comparte la ventana con la ROM: entonces hay que activar el registro y correr este código desde la RAM.
- * Ver docs/NOTAS.md. */
-#define ROM_GRANDE 0
-static void sram_on(bool escribir) { if (ROM_GRANDE) { if (escribir) SRAM_enable(); else SRAM_enableRO(); } }
-static void sram_off(void) { if (ROM_GRANDE) SRAM_disable(); }
 
 /* SRAM: "SERA", versión, idioma, 3 botones, suma */
 #define SRAM_OPC   0
@@ -42,9 +35,7 @@ void config_cargar(void)
     cfg.idioma = IDIOMA_ES;
     config_defecto();
     u8 b[SRAM_LARGO];
-    sram_on(FALSE);
-    for (u16 i = 0; i < SRAM_LARGO; i++) b[i] = SRAM_readByte(SRAM_OPC + i);
-    sram_off();
+    sram_leer(SRAM_OPC, b, SRAM_LARGO);
     bool ok = b[0] == 'S' && b[1] == 'E' && b[2] == 'R' && b[3] == 'A' && b[4] == SRAM_VER && b[9] == suma(b, 9)
               && b[5] < IDIOMAS;
     for (u16 i = 0; ok && i < ACCIONES; i++) {
@@ -63,9 +54,7 @@ void config_guardar(void)
     u8 b[SRAM_LARGO];
     cfg.idioma = idioma;
     serializar(b);
-    sram_on(TRUE);
-    for (u16 i = 0; i < SRAM_LARGO; i++) SRAM_writeByte(SRAM_OPC + i, b[i]);
-    sram_off();
+    sram_escribir(SRAM_OPC, b, SRAM_LARGO);
 }
 
 u8 config_botones(u16 p)

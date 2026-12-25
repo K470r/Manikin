@@ -41,3 +41,7 @@ include $(GDK)/makefile.gen
 # - --build-id=none: Linux-target binutils emit .note.gnu.build-id at address 0,
 #   colliding with the 68000 vector table. Harmless with a real m68k-elf toolchain.
 LIBGCC := $(GDK)/lib/libgcc.a -Wl,--build-id=none
+
+# Mapa del cartucho propio (tools/ld/md.ld), con las páginas de 512 KB del mapeador SSF2. makefile.gen enlaza con
+# $(GDK)/md.ld: solo en ese paso, GDK es la carpeta del nuestro.
+%/rom.out: private GDK := $(CURDIR)/tools/ld

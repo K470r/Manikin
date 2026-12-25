@@ -219,8 +219,8 @@ cian de las hojas de Edwin.
 - Pruebas: `tests/escenas.py` primero pasa a la sala de prueba por el menú y espera 30 cuadros (cambiar de sala
   recarga gráficos y se come el START siguiente). La lista de `run_headless_emulator_test.sh` usa "rebote" (la escena
   "pared" ya no existe).
-- Mapeador SSF2: cabecera `SEGA SSF` y SGDK con `ENABLE_BANK_SWITCH 1` (setup.sh lo pone y recompila la librería;
-  marca `.manikin_lib_ssf`). Todas las pruebas pasan con la ROM así.
+- Mapeador SSF2 (la cabecera cambió el 25 dic: ver DISENO.md, "Cartucho y mapeador"): SGDK con
+  `ENABLE_BANK_SWITCH 1` (setup.sh lo pone y recompila la librería; marca `.manikin_lib_ssf`). Todas las pruebas pasan con la ROM así.
 - Estilo realista (`tools/realista/`): `trazador.py` (rayos con grupos de 10 objetos para ir rápido: el centro
   comercial tarda ~80 s), `relieve.py`, `materiales.py`, `ruido.py`, `conv.py`, una `zona_*.py` por zona y
   `muestra.py` (hoja y GIF; `--cache` reusa /tmp/zN*.npy). Lecciones: la Genesis no tiene detalle por debajo del
@@ -484,10 +484,8 @@ Edwin (15:35): una sola dificultad; el menú de opciones sirve para elegir ingl�
 - Textos: src/textos.c, todos en español e inglés. src/textos.c dibuja UTF-8 con tildes, ñ, ¿ y ¡
   (res/gfx/acentos.png, lo hace tools/art/acentos.py desde la fuente).
 - Botones del juego: src/opciones.c (config_botones) traduce el mando según lo elegido.
-- SRAM: 10 bytes en la dirección 0 ("SERA", versión, idioma, 3 botones, suma). Mientras la ROM no pase de 2 MB se lee
-  y escribe sin tocar el registro $A130F1: Genesis Plus GX se cuelga si se escribe ahí con el encabezado "SEGA SSF"
-  (el código que corre queda fuera del mapa). Cuando la ROM pase de 2 MB: activar ROM_GRANDE en src/opciones.c y
-  correr el acceso a la SRAM desde la RAM, y probarlo en ese momento.
+- SRAM: 10 bytes en la dirección 0 ("SERA", versión, idioma, 3 botones, suma). Se lee y se escribe con
+  `sram_leer` y `sram_escribir` (src/cartucho.c), que valen para cualquier tamaño de ROM.
 - Pruebas: tests/run_all.sh pasa; la prueba del emblema exige que el fondo del título sea el color 1 del emblema.
 - Imagen: docs/img/menu_opciones.png.
 

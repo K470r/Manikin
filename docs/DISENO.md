@@ -290,12 +290,22 @@ bueno (SERA levanta el campo de fuerza, aguanta la explosión y sale a la superf
 - Hasta **16 MB** con el mapeador **SSF2** (el de Super Street Fighter II, que leen los emuladores y las flash
   carts): la ROM se ve en 8 ventanas de 512 KB; las ventanas 1 a 7 ($080000–$3FFFFF) se eligen escribiendo el
   número de banco en $A130F3, $A130F5 … $A130FF. La ventana 0 (código, tablas y lo que se usa siempre) no cambia.
-- En el proyecto: la cabecera dice `SEGA SSF` (src/rom_header.c) y `tools/setup/setup.sh` compila SGDK con
-  `ENABLE_BANK_SWITCH 1`, así SGDK cambia de banco solo al leer datos marcados como "far" (`FAR()` /
-  `SYS_getFarData`). Regla: un bloque de datos no cruza un borde de 512 KB, y lo que se lee en cada cuadro
-  (mapa de la sala, tiles de la sala actual) se copia a RAM o VRAM al entrar a la sala, no se lee del banco a
-  cada rato.
-- La SRAM de las partidas está en $200000 y el mapeador la muestra con $A130F1 (como SGDK ya hace).
+- **Reparto** (`tools/ld/md.ld`, desde el 25 dic):
+
+  | En el cartucho | Se lee en | Qué lleva |
+  |---|---|---|
+  | 0 a 3,5 MB | $000000–$37FFFF, siempre a la vista | Código, tablas, SERA, enemigos, sonido, HUD, intro y las salas de hoy |
+  | 4 a 16 MB: 24 páginas de 512 KB, de la 8 a la 31 | $380000–$3FFFFF (ventana 7), una a la vez | Salas largas: kit, mapa, colisión, fondo e hitos |
+
+- Al abrir una sala larga se pone su página (`cartucho_pagina`, `inc/cartucho.h`) y queda puesta mientras dure la sala;
+  sus datos se leen como cualquier otro, también por DMA. Una sala no puede repartir sus datos en dos páginas. El kit y
+  los mapas van comprimidos (LZ4W) y se descomprimen con la pantalla en negro de la puerta.
+- El sonido va siempre en la parte fija: el Z80 no sabe qué página está puesta.
+- La cabecera es la normal, `SEGA MEGA DRIVE`. Con `SEGA SSF` (el mapeador ampliado de EverDrive) $A130F1 deja de
+  encender la SRAM: en Genesis Plus GX cambiaba de sitio el código y el juego se colgaba.
+- La SRAM está en $200000 y tapa la ROM mientras está encendida: en una consola, los 2 MB de arriba. Solo se toca con
+  `sram_leer` y `sram_escribir` (`src/cartucho.c`), que paran las interrupciones y el Z80 mientras tanto.
+- `tests/cartucho.py` lo comprueba con una ROM de 16 MB y los datos en la página 31. **Falta probarlo en una consola.**
 
 ## Estilo realista precalculado [aprobado el 16 dic; las 9 zonas y la sala de recarga hechas]
 

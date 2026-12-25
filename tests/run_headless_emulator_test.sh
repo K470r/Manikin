@@ -82,4 +82,7 @@ done
 # 9. Salas largas (prototipo): scroll, hitos y puerta comparados con la vista de la sala, y medidas (tests/largo.py).
 python3 "$ROOT/tests/largo.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/largo"
 
+# 10. Cartucho: ROM de 16 MB con los datos en la última página, y la SRAM después de un RESET (tests/cartucho.py).
+python3 "$ROOT/tests/cartucho.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/cartucho"
+
 echo "PASS: headless emulator boot + playthrough"

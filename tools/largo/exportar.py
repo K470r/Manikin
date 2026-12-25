@@ -33,6 +33,7 @@ HITO_MAX = 240       # el lugar de hito en la VRAM
 FONDO_MAX = 200
 TROZO = 128          # tiles por trozo comprimido (4 KB: lo que cabe en el búfer del motor)
 CARGA, SUELTA = 10, 14   # bloques fuera de la pantalla a los que un hito se carga y se suelta (igual en src/largo.c)
+PAGINA = 8           # página del cartucho de res/largo_res.res (tools/ld/md.ld)
 FUERZA = 0.045       # trama
 RES = os.path.join(ROOT, "res", "largo")
 AVISO = "Generado por tools/largo/exportar.py: no editar a mano."
@@ -250,7 +251,7 @@ def main():
                 f".b_mapa = {n}_fondo_m, .pal_b = {n}_pal1, .pal_a = {n}_pal0, .bandas = {n}_bandas, .n_bandas = 1 }};",
                 f"static const u8 *const {n}_kit[] = {{ {', '.join(f'{n}_kit{k}' for k in range(ntr))} }};",
                 f"static const HitoLargo {n}_hitos[] = {{"] + hs + ["};", ""]
-        tabla.append(f"    {{ {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
+        tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
                      f"{n}_hitos, {len(hs)}, &{n}_fondo }},")
         print(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
               f"fondo {len(fb.tiles)} (salían {antes_b})")
