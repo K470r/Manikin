@@ -2,7 +2,7 @@
 TILESET ts_sala    "gfx/sala_prueba.png" BEST ALL
 MAP     map_sala   "gfx/sala_prueba.png" ts_sala BEST 0
 IMAGE   img_ciudad "gfx/ciudad.png" BEST ALL
-SPRITE  spr_sera   "sprite/sera.png" 8 9 FAST 0
+SPRITE  spr_sera   "sprite/sera.png" 8 9 NONE 0
 SPRITE  spr_chispa "sprite/chispa.png" 1 1 NONE 3
 SPRITE  spr_dron       "sprite/dron.png" 2 2 FAST 0
 SPRITE  spr_cable      "sprite/cable.png" 1 1 NONE 0

@@ -205,3 +205,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 25 dic 2026: cada sala pide solo sus sprites; humo y HUD más baratos. Medidor de CPU por etapas: tests/perfil.py.
 - 25 dic 2026: choques y puertas más baratos en el núcleo, con el mismo resultado (tests/test_core.c).
 - 25 dic 2026: el desplazamiento del fondo va en una sola DMA y solo si cambió.
+- 25 dic 2026: SERA va sin comprimir (43 KB más de ROM). La CPU baja de 252 a 166 líneas de 262 en el peor cuadro de las salas largas.

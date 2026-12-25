@@ -251,11 +251,10 @@ una fila en el mismo plano. Lo que tape a otra capa en la misma fila va en el pl
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 2.680 bytes | 7.200 |
-| Trabajo de la CPU, máximo (con humo) | 251 líneas (media hasta 153) | 262 |
+| Trabajo de la CPU, máximo (con humo) | 251 líneas (media hasta 153); desde el 25 dic, 156 (105), ver la sección 20 | 262 |
 | Tiles | HUD 69, kit 573, hito 91, fondo 204, humo 64; libres 199 | 1.200 |
 
-El máximo de CPU queda a 11 líneas del límite: con enemigos en la sala habrá que bajar antes otra cosa (el HUD, por
-ejemplo). Las franjas costaban un cuadro perdido hasta que sus multiplicaciones pasaron de 32 a 16 bits.
+La CPU se aligeró después (sección 20): ya caben enemigos.
 
 ## 16. Lo aprendido de Megametroid: conversores y rutinas del 68000 (25 dic 2026)
 
@@ -346,7 +345,7 @@ llevan a ella. La anterior queda en el menú de prueba y en el editor.
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 3.920 bytes | 7.200 |
-| Trabajo de la CPU, máximo | 250 líneas (media hasta 158) | 262 |
+| Trabajo de la CPU, máximo | 250 líneas (media hasta 158); desde el 25 dic, 166 (108), ver la sección 20 | 262 |
 | Tiles libres | 41 | |
 
 **Choques más baratos.** Las puertas cerradas de la sala costaban 22 cuadros perdidos: cada choque probaba hasta 24 puntos
@@ -381,7 +380,34 @@ ATRIO, 40x70 bloques (2x5 pantallas), en `tools/largo/atrio_sala.py`. Es la prim
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | DMA por cuadro, máximo | 2.544 bytes | 7.200 |
-| Trabajo de la CPU, máximo | 252 líneas (media hasta 152) | 262 |
+| Trabajo de la CPU, máximo | 252 líneas (media hasta 152); después de aligerar, 154 (93), ver la sección 20 | 262 |
 | Tiles libres | 178 | |
 
-**Falta:** los 4 enemigos de la sala de siempre. Con 10 líneas de margen primero hay que aligerar la CPU.
+**Falta:** los 4 enemigos de la sala de siempre.
+
+## 20. Aligerar la CPU (25 dic 2026)
+
+Líneas de CPU por cuadro, de 262, en las mismas pruebas (`tests/largo.py`):
+
+| Sala | Peor cuadro, antes | Peor cuadro, ahora | Media más alta, antes | Media más alta, ahora |
+|---|---|---|---|---|
+| Bodega | 251 | 156 | 153 | 105 |
+| Ventas | 250 | 166 | 158 | 108 |
+| Atrio | 252 | 154 | 152 | 93 |
+
+Quedan unas 95 líneas libres en el peor caso. En qué se iba el tiempo:
+
+- **Sprites escondidos.** `SPR_update` recorre todos los sprites que existen, se vean o no. El cable de datos, los blancos y
+  los cables eléctricos de la sala de prueba existían en todas las salas. Ahora cada sala pide solo los suyos: al añadir un
+  sprite nuevo hay que pedirlo al cargar la sala que lo usa y devolverlo al salir.
+- **SERA sin comprimir.** Descomprimir sus tiles costaba unas 25 líneas en cada cambio de cuadro de animación. Sin comprimir
+  ocupa 43 KB más de ROM y se lee directo.
+- **Fondo.** Los dos planos van en una sola tabla de 224 palabras largas y una sola DMA. Si nada se movió, no se escribe.
+- **Choques.** `sala_caja` tiene un camino corto para cajas de uno o dos bloques de ancho, y ya no se repite la prueba de un
+  píxel que se sabe que choca (parada en el piso pasaba en cada cuadro).
+- **Puertas.** Solo se miran si SERA está junto a un borde de la sala.
+- **HUD.** La línea de estado se arma sin llamar a una función por letra: de 37 líneas a 18.
+- **Cuentas.** `mulu`, `muls`, `divu` y `modu` de SGDK en vez de las de 32 bits, que en la 68000 son llamadas a función.
+
+**Medir otra vez.** `make clean`, `make EXTRA_FLAGS=-DPERFIL` y `python3 tests/perfil.py ROM CORE HARNESS SALIDA` dicen cuántas
+líneas gasta cada etapa, de media y en el peor cuadro. Después hay que volver a compilar sin PERFIL.
