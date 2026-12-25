@@ -51,6 +51,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Primera sala en largo | Bodega de 5 pantallas, continúa donde termina el prólogo; humo por zonas. Ahí empieza el juego | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), secciones 15 y 17 |
 | Piso de ventas en largo | 5 pantallas a escala. Es la sala 3 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 18 |
 | Atrio en largo | 2x5 pantallas. Es la sala 6 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 19 |
+| Electrónica en largo | 3 pantallas, por aprobar. Es la sala 5 del juego: la Chispa se toma saltando el hueco y llega el rastreador; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 22 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -209,3 +210,6 @@ Más detalle: `tools/editor/LEEME.md`.
   esperan quietos) y 2 rastreadores y 2 roedores en el atrio. Sin animar. Peor cuadro: 204 líneas de 262, ninguno perdido.
 - 25 dic 2026: los 6 enemigos del nivel 1 animados, 98 cuadros. Edwin aprobó las animaciones. El maniquí poseído camina y dispara con las poses
   de SERA; los bichos usan sus modelos aprobados. Ningún cuadro perdido peleando. Detalle: [enemigos/nivel1.md](enemigos/nivel1.md).
+- 25 dic 2026: electrónica en largo, por aprobar. Edwin pidió que se viera prerenderizada y realista, no dibujada: materiales
+  gastados, luz de los televisores y grises de la bodega. Televisores animados. 173 líneas de CPU de 262, ningún cuadro perdido.
+- 25 dic 2026: README al día con lo que se juega hoy.

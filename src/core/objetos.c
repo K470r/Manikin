@@ -307,8 +307,12 @@ static void tomar(Mundo *m, Obj *o)
     switch (o->tipo) {
     case COSA_CHISPA:
         aj.mejoras |= M_CHISPA; partida.mejoras |= M_CHISPA; avisar(m, OAV_CHISPA, 0);
-        for (uint8_t i = 0; i < m->n_obj; i++)        /* la alarma: entra el rastreador */
-            if (m->obj[i].tipo == COSA_RASTREADOR && m->obj[i].extra == 1) { m->obj[i].activo = 1; m->alarma = 120; }
+        for (uint8_t i = 0; i < m->n_obj; i++) {      /* la alarma: el rastreador viene a donde sonó */
+            Obj *r = &m->obj[i];
+            if (r->tipo != COSA_RASTREADOR || r->extra != 1) continue;
+            r->activo = 1; m->alarma = 120;
+            r->x0 = a_px(j->x) - 96; r->x1 = a_px(j->x) + 96; r->dir = j->x > r->x ? 1 : -1;
+        }
         break;
     case COSA_BARRIDA: aj.mejoras |= M_BARRIDA; partida.mejoras |= M_BARRIDA; avisar(m, OAV_BARRIDA, 0); break;
     case COSA_CELDA:

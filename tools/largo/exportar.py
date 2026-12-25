@@ -16,8 +16,10 @@ Formato (propio, explicado en docs/TECNICA_MUNDOS.md):
   hito     tiles sin comprimir (van por DMA desde el cartucho) y sus atributos en orden de lectura; 0 = se ve el kit
 
 Uso: python3 tools/largo/exportar.py"""
+import hashlib
 import multiprocessing as mp
 import os
+import pickle
 import re
 import sys
 import numpy as np
@@ -32,6 +34,8 @@ import salas as S    # noqa: E402
 import bodega        # noqa: E402
 import ventas        # noqa: E402
 import atrio_sala    # noqa: E402
+import electronica   # noqa: E402
+import arte          # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
 HITO_MAX = 240       # el lugar de hito en la VRAM
@@ -230,7 +234,29 @@ def como(nombre, puertas):
     return ", ".join("{ " + ", ".join(f[:6] + [str(p[k]) for k in ("r0", "r1", "c0", "c1")]) + " }" for f, p in zip(filas, puertas))
 
 
+def huella(n, *mas):
+    """De qué salió y cómo quedaron los datos de una sala: si nada cambió, no se vuelve a convertir."""
+    h = hashlib.sha1(b"".join(mas))
+    for f in sorted(f for f in os.listdir(RES) if f.startswith(n + "_")): h.update(f.encode() + open(os.path.join(RES, f), "rb").read())
+    return h.hexdigest()
+
+
 def una(par):
+    i, s, ntot = par
+    if s.nombre in ("ESTACION", "BOMBAS"): return convertir(par)
+    fuente = pickle.dumps((i, ntot, sorted(vars(s).items(), key=lambda q: q[0]))) + b"".join(open(f, "rb").read() for f in (__file__, conv.__file__, os.path.join(ROOT, "src", "core", "nivel1_col.c")))
+    vistas = [os.path.join(ROOT, d, f"largo_{s.nombre.lower()}{q}.png") for d, q in (("docs/img", ""), ("tests/datos", "_a"), ("tests/datos", "_s"))]
+    ruta = os.path.join(arte.CACHE, f"exportada_{s.nombre.lower()}.pkl")
+    ve = lambda: huella(f"l{i + 1}", fuente, *(open(v, "rb").read() for v in vistas if os.path.exists(v)))
+    if os.path.exists(ruta):
+        k, sale = pickle.load(open(ruta, "rb"))
+        if k == ve(): return sale
+    sale = convertir(par)
+    pickle.dump((ve(), sale), open(ruta, "wb"))
+    return sale
+
+
+def convertir(par):
     """Convierte una sala (cada una en su proceso). Devuelve lo que aporta a cada archivo generado."""
     i, s, ntot = par
     res, gen, inc, tabla, dice = [], [], [], [], []
@@ -249,6 +275,25 @@ def una(par):
         cel = celdas(s.img, s.al, kit)
         dest, antes = kit.reduce(KIT_MAX)
         cel = aplica(cel, dest)
+    # tiles del kit que cambian (los televisores): van al final del kit, justo antes de los del fondo
+    fichas, pasos, vivos = [], b"", np.zeros(cel.shape, bool)
+    anim_kit = getattr(s, "anim_kit", [])
+    assert not (anim_kit and s.hitos), "entre el kit y el fondo estaría el lugar de hito"
+    faltan = sum(c.shape[1] * c.shape[2] // 64 for c, _ in anim_kit)
+    for cuadros, lugares in anim_kit:
+        base = len(kit.tiles); nc, ah, aw = cuadros.shape[:3]; nt = ah * aw // 64
+        q, pt = animado(cuadros, pals)
+        fichas.append(f"{{0, {-faltan}, {nt}, {nc}, 4, {len(pasos)}}}"); faltan -= nt
+        for k in range(nc):
+            for y in range(0, ah, 8):
+                for x in range(0, aw, 8):
+                    tt = q[k, y:y + 8, x:x + 8]
+                    if k == 0: kit.tiles.append(tt)
+                    pasos += ((tt[:, 0::2] << 4) | tt[:, 1::2]).astype(np.uint8).tobytes()
+        for f, c in lugares:
+            for y in range(ah // 8):
+                for x in range(aw // 8):
+                    cel[f + y, c + x] = (base + y * (aw // 8) + x) | int(pt[y, x]) << 13; vivos[f + y, c + x] = True
     sombra = getattr(s, "sombra", None)                    # tiles en sombra; con humo, los demás llevan prioridad
     if sombra is not None: cel = cel | np.where(sombra, 0, 0x8000)
     lista, mapa = bloques(cel)
@@ -269,7 +314,6 @@ def una(par):
         fb = Banco(pals)
         cb = celdas(lj[0], lj[1], fb); db, antes_b = fb.reduce(FONDO_MAX); cb = aplica(cb, db)
     cb = np.tile(cb, (1, 64 // cb.shape[1]))
-    fichas, pasos = [], b""                                # tiles animados: van seguidos, detrás de los demás
     for cuadros, lugares in anim:
         base = len(fb.tiles); nc, ah, aw = cuadros.shape[:3]
         q, pt = animado(cuadros, pals)
@@ -283,7 +327,7 @@ def una(par):
         for f, c in lugares:
             for y in range(ah // 8):
                 for x in range(aw // 8): cb[f + y, c + x] = (base + y * (aw // 8) + x) | int(pt[y, x]) << 13
-    if anim: bin_(f"{n}_fondo_a", pasos); res.append(f'BIN {n}_fondo_a "largo/{n}_fondo_a.bin" 2 2 0 NONE')
+    if anim or anim_kit: bin_(f"{n}_fondo_a", pasos); res.append(f'BIN {n}_fondo_a "largo/{n}_fondo_a.bin" 2 2 0 NONE')
     bin_(f"{n}_fondo_t", fb.datos()); bin_(f"{n}_fondo_m", palabras(cb))
     res += [f'BIN {n}_fondo_t "largo/{n}_fondo_t.bin" 2 2 0 NONE', f'BIN {n}_fondo_m "largo/{n}_fondo_m.bin" 2 2 0 NONE']
     # hitos: con lo que tienen detrás ya puesto; donde no tapan nada queda el kit
@@ -319,7 +363,7 @@ def una(par):
     Image.fromarray(conv.png(out)).save(os.path.join(ROOT, "docs", "img", f"largo_{s.nombre.lower()}.png"))
     # dónde se ve el plano A: con la vista, sirve para comprobar las capturas de la ROM (tests/largo.py)
     os.makedirs(os.path.join(ROOT, "tests", "datos"), exist_ok=True)
-    Image.fromarray((va > 0).astype(np.uint8) * 255).convert("1").save(
+    Image.fromarray(((va > 0) & ~np.kron(vivos, np.ones((8, 8), bool))).astype(np.uint8) * 255).convert("1").save(
         os.path.join(ROOT, "tests", "datos", f"largo_{s.nombre.lower()}_a.png"))
     if sombra is not None:
         Image.fromarray(np.kron(sombra, np.ones((8, 8), np.uint8)).astype(np.uint8) * 255).convert("1").save(
@@ -365,7 +409,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

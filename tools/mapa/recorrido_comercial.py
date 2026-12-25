@@ -18,7 +18,7 @@ P = {1: (0, 6, 5, 1), 3: (5, 6, 5, 1), 6: (10, 2, 2, 5), 15: (12, 6, 8, 1), 16: 
      18: (21, 3, 3, 2), 19: (24, 4, 3, 1), 24: (3, 7, 7, 2), 21: (10, 7, 2, 1), 22: (12, 7, 8, 1), 23: (20, 7, 3, 1),
      25: (15, 8, 1, 3)}
 NUEVAS = [(8, 5, "una_via"), (14, 15, "una_via")]          # atajos nuevos: se cae y ya no hay que dar la vuelta
-HECHAS = (1, 3)
+HECHAS = (1, 3, 5, 6)
 CORTO = {2: "Ducto", 4: "Trasera", 9: "Antesala", 13: "Oficina", 14: "Cámaras", 16: "Escalera", 21: "Rampa", 25: "Montacargas"}
 CAMINO = [1, 3, 6, 5, 6, 11, 12, 16, 15, 6, 8, 9, 10, 9, 8, 6, 11, 13, 11, 6, 21, 22, 23]
 GRUPO = {"camino": (58, 74, 112), "vuelta": (92, 62, 104), "hecha": (46, 104, 78)}

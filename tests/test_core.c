@@ -811,7 +811,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA || s == SALA_N1_ATRIO) continue;
+                if (salas[s].puertas[i].destino != SALA_VENTAS_L || s == SALA_N1_VENTAS || s == SALA_N1_BODEGA || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 const Puerta *p = &w.sala.puertas[salas[s].puertas[i].pareja];
                 CHECK(w.sala_id == SALA_VENTAS_L && p->destino == s, "de la sala %d se llega a la %d y se vuelve a la %d", s, w.sala_id, p->destino);
@@ -823,6 +823,51 @@ int main(void)
             for (int i = 0; i < salas[s].n_puertas; i++)
                 CHECK(salas[s].puertas[i].destino != SALA_N1_VENTAS && salas[s].puertas[i].destino != SALA_N1_BODEGA && salas[s].puertas[i].destino != SALA_N1_ATRIO,
                       "la sala %d todavía lleva a una sala vieja", s);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* electrónica en largo: la Chispa se toma cruzando el hueco de un salto, entra el rastreador, y por el hueco se cae a ventas */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        int alto;
+        unsigned a = explorar(SALA_ELECTRONICA_L, 0, 0, 900, 200, &alto);
+        CHECK(a == 3 && alto == 112, "en electrónica llega a las puertas %x y pisa a %d", a, alto);
+        aj.mejoras = 0;
+        for (int corre = 0; corre < 2; corre++) for (int lado = 0; lado < 2; lado++) {      /* de los dos lados, caminando o corriendo */
+            aj.mejoras = 0;
+            mundo_init(&w, SALA_ELECTRONICA_L); w.sala.bloques = col_larga(SALA_ELECTRONICA_L);
+            int ras = -1;
+            for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_RASTREADOR) ras = i;
+            CHECK(ras >= 0 && !w.obj[ras].activo, "el rastreador está antes de la alarma");
+            uint8_t d = lado ? BTN_DER : BTN_IZQ;
+            w.j.x = (lado ? 230 : 410) * SUB; w.j.y = 200 * SUB;
+            for (int n = 0; n < 160 && !w.pasar; n++) {
+                int x = w.j.x / SUB, borde = lado ? x > 272 : x < 368;
+                mundo_paso(&w, (n > 2 ? d : 0) | (corre ? BTN_DISPARO : 0) | (borde ? BTN_SALTO : 0));
+                if (w.j.en_suelo && (lado ? x > 370 : x < 270)) break;
+            }
+            CHECK((aj.mejoras & M_CHISPA) && !w.pasar, "saltando el hueco (%s, %s) no toma la Chispa o se cae (puerta %d, x=%d)",
+                  lado ? "a la derecha" : "a la izquierda", corre ? "corriendo" : "caminando", w.pasar, (int)(w.j.x / SUB));
+            CHECK(w.obj[ras].activo && w.alarma, "al tomar la Chispa no entra el rastreador");
+            int cerca = 999;
+            for (int n = 0; n < 700; n++) {
+                mundo_paso(&w, 0);
+                int d = absi_((int)((w.obj[ras].x - w.j.x) / SUB));
+                if (d < cerca) cerca = d;
+            }
+            CHECK(cerca < 60, "el rastreador de la alarma no viene (se quedó a %d px)", cerca);
+        }
+        w.j.x = 320 * SUB; w.j.y = 180 * SUB; w.j.vx = w.j.vy = 0; w.pasar = 0;
+        for (int n = 0; n < 90 && !w.pasar; n++) mundo_paso(&w, 0);
+        CHECK(w.pasar == 1, "por el hueco no se cae (puerta %d)", w.pasar);
+        cruzar(&w);
+        CHECK(w.sala_id == SALA_VENTAS_L && w.j.x / SUB > 900 && w.j.x / SUB < 1020, "cayó en la sala %d, x=%d", w.sala_id, (int)(w.j.x / SUB));
+        for (int n = 0; n < 150; n++) mundo_paso(&w, 0);
+        CHECK(!w.pasar && w.j.en_suelo, "no queda de pie en el piso de ventas");
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++)
+                CHECK(salas[s].puertas[i].destino != SALA_N1_ELECTRONICA, "la sala %d todavía lleva a la electrónica vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
     /* el atrio en largo: las ocho puertas de la sala 6. Sin habilidades se llega a las seis libres y a ninguna parte más;
@@ -855,7 +900,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO) continue;
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 int k = salas[s].puertas[i].pareja;
                 CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);

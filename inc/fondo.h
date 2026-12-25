@@ -5,7 +5,8 @@
 #include <genesis.h>
 
 typedef struct { u16 y0, y1; u16 factor; s16 deriva; } FondoBanda;   /* filas del plano B; 1/256 */
-typedef struct { u8 plano; u16 base, n_tiles; u8 n_cuadros, cada; u16 off; } FondoAnim;   /* plano 0 = B */
+/* base negativa: tiles del kit de una sala larga, que van justo antes de los del fondo */
+typedef struct { u8 plano; s16 base; u16 n_tiles; u8 n_cuadros, cada; u16 off; } FondoAnim;   /* plano 0 = B */
 typedef struct { u8 plano; u8 idx, cada, n; const u16 *cols; } FondoCiclo;
 typedef struct { u8 planos; u16 y0, y1; s16 amp16; u16 frec, vel; } FondoOnda;   /* planos: 1 = A, 2 = B */
 

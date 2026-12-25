@@ -715,7 +715,7 @@ static bool n1_hay;             /* la sala tiene cosas que dibujar */
 static void n1_sprites(void)
 {
     n1_soltar();
-    bool con = sala_es_n1(m.sala_id) || m.sala_id == SALA_VENTAS_L || m.sala_id == SALA_ATRIO_L;      /* en la bodega larga no hay nada que dibujar */
+    bool con = sala_es_n1(m.sala_id) || (sala_es_larga(m.sala_id) && sala_es_juego(m.sala_id) && m.sala_id != SALA_INICIO);      /* en la bodega larga no hay nada que dibujar */
     n1_hay = con;
     PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
     if (!con) return;

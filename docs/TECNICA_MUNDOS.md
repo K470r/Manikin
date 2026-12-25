@@ -434,3 +434,31 @@ Son los de siempre; sus animaciones están en `docs/enemigos/nivel1.md`. Se pone
 | Cuadros perdidos | 0 | 0 | 0 |
 | Trabajo de la CPU, máximo | 190 líneas | 204 líneas | 262 |
 | DMA por cuadro, máximo | 3.248 bytes | 2.616 bytes | 7.200 |
+
+## 22. Electrónica en largo (25 dic 2026, por aprobar)
+
+ELECTRONICA, 60x14 bloques (3 pantallas), en `tools/largo/electronica.py`. Es la sala 5 del juego (`SALA_ELECTRONICA_L`) y está
+justo encima del techo roto de ventas: la vitrina de la Chispa es la que se ve desde abajo.
+
+| Tramo (px) | Qué hay |
+|---|---|
+| 16 a 272 | Muro de televisores, sofá y parlantes (se sube a ellos) |
+| 288 a 352 | El hueco que cae a ventas; encima flota la Chispa |
+| 352 a 704 | Cable pelado, repisas, lavadoras y el altillo sobre las neveras |
+| 704 a 960 | Mostrador de celulares, escaparate y salida al atrio |
+
+- **La Chispa** se toma cruzando el hueco de un salto, desde cualquier lado. Suena la alarma y el rastreador viene volando.
+  Quien cae sin ella vuelve por el atrio.
+- **Que no parezca dibujada.** La primera versión tenía cajas de un solo color. Ahora cada pieza lleva `usado()` (borde
+  redondeado, reflejo, rayones y mugre), los tubos dan sombra blanda (`suave()`) y las pantallas iluminan lo que tienen cerca.
+- **Una sola gama para paredes y techo** (`s.fija`): con dos paletas parecidas la pared salía a manchas azules y moradas.
+- **Televisores.** Los del mismo tipo comparten tiles. La nieve y las barras son tiles del kit que cambian cada 4 cuadros
+  (`s.anim_kit`): van al final del kit y su base en `FondoAnim` es negativa, contada desde el fondo. No sirve con hitos.
+- **Exportar.** `exportar.py` guarda las salas convertidas y solo rehace las que cambiaron.
+
+| Medida (emulador, con el rastreador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 173 líneas | 262 |
+| DMA por cuadro, máximo | 3.488 bytes | 7.200 |
+| Tiles libres | 121 | |
