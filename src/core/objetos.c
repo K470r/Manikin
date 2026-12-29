@@ -152,6 +152,32 @@ static int ve(const Mundo *m, const Obj *o, int32_t dist, int32_t alto, int ambo
     return ambos || (dx > 0) == (o->dir > 0);
 }
 
+/* ¿hay algo sólido entre dos puntos? Una muestra cada 8 px del eje más largo: ninguna losa es más delgada */
+static int despejado(const Sala *s, int32_t x, int32_t y, int32_t x1, int32_t y1)
+{
+    int16_t dx = (int16_t)(x1 - x), dy = (int16_t)(y1 - y), ax = absi(dx), ay = absi(dy);
+    int16_t n = (int16_t)((ax > ay ? ax : ay) >> 3);
+    if (!n) return 1;
+    int32_t px = x * SUB, py = y * SUB, vx = (int32_t)dx * SUB / n, vy = (int32_t)dy * SUB / n;
+    while (n-- > 0) {
+        if (sala_solida(s, a_px(px), a_px(py))) return 0;
+        px += vx; py += vy;
+    }
+    return 1;
+}
+
+/* Nadie dispara sin ver a SERA (Edwin, 29 dic): tiene que estar delante de sus ojos, dentro de un cono de unos 60 grados
+ * hacia arriba y hacia abajo, y sin paredes ni pisos en medio de su cabeza o su pecho. ojo: px sobre o->y */
+static int mira(const Mundo *m, const Obj *o, int32_t dist, int32_t alto, int16_t ojo)
+{
+    if (!ve(m, o, dist, alto, 0)) return 0;
+    const Jugador *j = &m->j;
+    int32_t x = a_px(o->x) + o->dir * 8, y = a_px(o->y) - ojo, jx = a_px(j->x), jy = a_px(j->y), h = jugador_alto(j);
+    int32_t frente = (jx - x) * o->dir, dy = jy - h / 2 - y;
+    if (frente <= 0 || absi(dy) > 2 * frente) return 0;
+    return despejado(&m->sala, x, y, jx, jy - h / 2) || despejado(&m->sala, x, y, jx, jy - h + 6);
+}
+
 static Tiro *disparar(Mundo *m, int32_t x, int32_t y, int16_t vx, int16_t vy, uint8_t dano)
 {
     for (int i = 0; i < TIRO_MAX; i++) {
@@ -292,16 +318,17 @@ static void paso_maniqui(Mundo *m, Obj *o, uint8_t k)
         if (o->t > 50) { o->dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1; cambiar(o, OE_VA); }
         break;
     case OE_VA:                         /* va hacia SERA, recto; no se da vuelta en seguida si ella lo pasa */
-        if (andar(s, o, o->dir * 200, 1)) { cambiar(o, ve(m, o, 224, 40, 0) ? OE_DISPARA : OE_PARA); break; }     /* algo le corta el paso */
+        if (andar(s, o, o->dir * 200, 1)) { cambiar(o, mira(m, o, 224, 40, MANIQUI_OJO) ? OE_DISPARA : OE_PARA); break; }     /* algo le corta el paso */
         if (o->t > 70) {
             int dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1;
             if (dir != o->dir || !ve(m, o, 256, 96, 1)) cambiar(o, ve(m, o, 256, 96, 1) ? OE_MIRA : OE_ANDA);
-            else if (ve(m, o, 224, 40, 0)) cambiar(o, OE_DISPARA);
+            else if (mira(m, o, 224, 40, MANIQUI_OJO)) cambiar(o, OE_DISPARA);
             else o->t = 40;
         }
         if (!(azar(m, k) & 255)) cambiar(o, OE_TROPIEZA);
         break;
     case OE_DISPARA:                    /* se planta, tarda en apuntar y tira una vez, siempre recto */
+        if (o->t == MANIQUI_TIRA && !mira(m, o, 256, 96, MANIQUI_OJO)) { cambiar(o, OE_MIRA); break; }      /* se le fue: baja el arma */
         if (o->t == MANIQUI_TIRA) disparar(m, a_px(o->x) + o->dir * 34, a_px(o->y) - 44, o->dir * 512, 0, 8);
         if (o->t > MANIQUI_BAJA) cambiar(o, OE_MIRA);
         break;
@@ -313,8 +340,11 @@ static void paso_maniqui(Mundo *m, Obj *o, uint8_t k)
 
 static void paso_vaina(Mundo *m, Obj *o)
 {
-    o->t++;
-    if (o->t >= VAINA_TIRA && ve(m, o, 208, 120, 1)) {
+    /* respira hasta que ve a SERA delante; entonces carga (se nota) y escupe. Si la pierde de vista, no escupe */
+    if (o->t < VAINA_CARGA_T - 1) { o->t++; return; }
+    if (o->t == VAINA_CARGA_T - 1) { if (!(m->t & 3) && mira(m, o, 208, 120, 0)) o->t++; return; }
+    if (++o->t >= VAINA_TIRA) {
+        if (!mira(m, o, 208, 120, 0)) { o->t = VAINA_CARGA_T - 1; return; }
         int32_t px = a_px(o->x) + o->dir * 14, py = a_px(o->y);
         int32_t dx = a_px(m->j.x) - px, dy = a_px(m->j.y) - 28 - py;
         int32_t ax = absi(dx), ay = absi(dy), mx = ax > ay ? ax : ay;
@@ -335,22 +365,24 @@ static void paso_soldado(Mundo *m, Obj *o)
     int32_t dx = a_px(m->j.x) - a_px(o->x);
     switch (o->estado) {
     case OE_DISPARA:
-        o->dir = dx > 0 ? 1 : -1;
-        if (o->t == 20 || o->t == 30 || o->t == 40)
+        if (o->t == 20 || o->t == 30 || o->t == 40) {       /* no gira en plena ráfaga: si la pierde de vista, la corta */
+            if (!mira(m, o, 256, 96, SOLDADO_OJO)) { cambiar(o, OE_VA); break; }
             disparar(m, a_px(o->x) + o->dir * 30, a_px(o->y) - 52, o->dir * 768, 0, 10);
+        }
         if (o->t > 70) cambiar(o, ve(m, o, SOLDADO_SIGUE, 96, 1) ? OE_VA : OE_ANDA);
         break;
     case OE_VA: {
         int quieto = 1;
-        if (absi(dx) > 88) { o->dir = dx > 0 ? 1 : -1; quieto = andar(s, o, o->dir * 192, 0); }      /* guarda distancia y no se cae */
+        o->dir = dx > 0 ? 1 : -1;
+        if (absi(dx) > 88) { quieto = andar(s, o, o->dir * 192, 0); }      /* guarda distancia y no se cae */
         if (o->t > 60 || (quieto && o->t > 30)) {
-            if (ve(m, o, 224, 64, 1)) cambiar(o, OE_DISPARA);
+            if (mira(m, o, 224, 64, SOLDADO_OJO)) cambiar(o, OE_DISPARA);
             else if (quieto || !ve(m, o, SOLDADO_SIGUE, 96, 1)) cambiar(o, OE_ANDA);
         }
         break; }
     default:
         if (andar(s, o, o->dir * 128, 0)) o->dir = -o->dir;
-        if (ve(m, o, 224, 64, 0)) cambiar(o, OE_DISPARA);
+        if (mira(m, o, 224, 64, SOLDADO_OJO)) cambiar(o, OE_DISPARA);
         break;
     }
 }

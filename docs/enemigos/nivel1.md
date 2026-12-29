@@ -98,3 +98,15 @@ patas, y poses para todos "sin relentizar el juego". Hoja: `docs/img/enemigos_an
 - **VRAM.** Los cuadros están en el cartucho y se suben al cambiar. Cada enemigo tiene su lugar si cabe; si no, los iguales
   comparten uno y hacen lo mismo que el primero que se ve. Solo cambia uno por cuadro de pantalla (`vestir`, en `src/main.c`).
 - **Prueba.** `tests/salas_n1.py` falla si en alguna de las 25 salas un enemigo se queda sin VRAM.
+
+## Nadie dispara sin ver a SERA (pedido de Edwin, 29 dic) [por aprobar en el juego]
+
+"Siempre que un enemigo dispare, debe ser porque vio físicamente a SERA." Vale para todos los que disparan, los de ahora y
+los que vengan: usan `mira()` en `src/core/objetos.c`. Ve a SERA si está delante de sus ojos, dentro de un cono de unos 60
+grados hacia arriba y hacia abajo, y sin paredes ni pisos entre los ojos y su cabeza o su pecho.
+
+- **Vaina centinela:** antes escupía a los dos lados. Ahora respira hasta que la ve, carga (se nota) y escupe; si SERA se pone
+  detrás mientras carga, no escupe.
+- **Soldado:** ya no gira en plena ráfaga; si la pierde de vista la corta, se da vuelta y tiene que volver a apuntar.
+- **Maniquí poseído:** si SERA se le va mientras apunta, baja el arma.
+- **Prueba** (`tests/test_core.c`): cada tiro de cada enemigo, en todas las salas, sale hacia SERA y con la vista libre.

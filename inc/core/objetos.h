@@ -45,6 +45,8 @@ enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, 
 #define VAINA_CARGA_T 84
 #define MANIQUI_TIRA  30
 #define MANIQUI_BAJA  56
+#define MANIQUI_OJO   50         /* altura de los ojos sobre los pies */
+#define SOLDADO_OJO   72
 #define ROEDOR_PICA_T 24
 #define ROEDOR_CALMA 40         /* cuadros sin volver a picar: lo que tarda en pasar de largo */
 #define PICADA 48                /* px que baja el rastreador en el medio de su ronda */

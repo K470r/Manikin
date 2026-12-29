@@ -1,3 +1,4 @@
+#include <string.h>
 /* Pruebas del núcleo en el PC: física de SERA contra la sala de prueba. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -1088,6 +1089,65 @@ int main(void)
                 CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en el pasillo", s);
             }
         partida = antes; aj.mejoras = mejoras;
+    }
+    /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
+    {
+        static Mundo w;
+        static uint8_t muro[160 * 14];
+        uint16_t mejoras = aj.mejoras; aj.mejoras |= M_CHISPA;
+        /* la vaina del pasillo que mira a la derecha: por delante escupe, por detrás nunca, y a través de una pared tampoco */
+        for (int caso = 0; caso < 3; caso++) {
+            mundo_init(&w, SALA_PASILLO_L); w.sala.bloques = col_larga(SALA_PASILLO_L);
+            int v = 0; while (w.obj[v].tipo != COSA_VAINA) v++;
+            CHECK(w.obj[v].dir == 1, "la primera vaina del pasillo no mira a la derecha");
+            w.obj[0] = w.obj[v]; w.n_obj = 1;
+            int vx = w.obj[0].x / SUB, tiros = 0;
+            if (caso == 2) {
+                memcpy(muro, w.sala.bloques, sizeof muro);
+                for (int f = 0; f < 14; f++) muro[f * 160 + (vx + 56) / 16] = 15;
+                w.sala.bloques = muro;
+            }
+            for (int n = 0; n < 900; n++) {
+                w.j.x = (vx + (caso == 1 ? -100 : 100)) * SUB; w.j.y = 200 * SUB; w.j.energia = 99;
+                mundo_paso(&w, 0);
+                for (int i = 0; i < TIRO_MAX; i++) tiros += w.tiro[i].vida >= 149;
+            }
+            CHECK(caso ? !tiros : tiros >= 5, "vaina con SERA %s: %d tiros", caso == 0 ? "delante" : caso == 1 ? "detrás" : "tras una pared", tiros);
+        }
+        /* en todas las salas, con SERA pasando y saltando entre los enemigos: cada tiro sale hacia ella y con la vista libre */
+        int total = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int e = 0; e < salas[s].n_cosas; e++) {
+                const Cosa *c = &salas[s].cosas[e];
+                if (c->tipo != COSA_VAINA && c->tipo != COSA_SOLDADO && c->tipo != COSA_MANIQUI) continue;
+                mundo_init(&w, s); if (sala_es_larga(s)) w.sala.bloques = col_larga(s);
+                w.j.x = c->x * SUB; w.j.y = c->y * SUB;
+                for (int q = 0; q < 90 && sala_caja(&w.sala, c->x - J_ANCHO / 2, w.j.y / SUB - J_ALTO, c->x + J_ANCHO / 2 - 1, w.j.y / SUB - 1); q++) w.j.y -= SUB;
+                for (int n = 0; n < 1500 && !w.pasar; n++) {
+                    uint8_t antes[TIRO_MAX];
+                    for (int i = 0; i < TIRO_MAX; i++) antes[i] = w.tiro[i].vida;
+                    int jx = w.j.x / SUB, jy = w.j.y / SUB, h = jugador_alto(&w.j);
+                    w.j.energia = 99;
+                    mundo_paso(&w, (n / 110 & 1 ? BTN_IZQ : BTN_DER) | (n % 70 < 24 ? BTN_SALTO : 0));
+                    for (int i = 0; i < TIRO_MAX; i++) {
+                        const Tiro *t = &w.tiro[i];
+                        if (!t->vida || t->vida <= antes[i]) continue;
+                        total++;
+                        int tx = (t->x - t->vx) / SUB, ty = (t->y - t->vy) / SUB, libre = 0;
+                        CHECK((t->vx > 0) == (w.j.x > t->x - t->vx - 34 * SUB * (t->vx > 0 ? 1 : -1)), "sala %d: un tiro sale de espaldas a SERA", s);
+                        for (int ojo = -28; ojo <= 0 && !libre; ojo += 2)
+                            for (int p = 0; p < 2 && !libre; p++) {
+                                int by = p ? jy - h + 6 : jy - h / 2, k = 0;
+                                while (k < 64 && !sala_solida(&w.sala, tx + (jx - tx) * k / 64, ty + ojo + (by - ty - ojo) * k / 64)) k++;
+                                libre = k == 64;
+                            }
+                        CHECK(libre, "sala %d: un tiro desde %d,%d a SERA en %d,%d con algo en medio", s, tx, ty, jx, jy);
+                    }
+                }
+            }
+        CHECK(total > 60, "los enemigos casi no disparan: %d tiros en todas las salas", total);
+        printf("tiros revisados: %d\n", total);
+        aj.mejoras = mejoras;
     }
     /* al entrar a una sala larga por cualquier puerta, dos segundos quieta sin que nada la toque. De las salas viejas no lo
      * cumplen 2, 7, 21, 22 y 24: se arregla al rehacerlas en largo */

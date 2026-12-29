@@ -237,3 +237,5 @@ Más detalle: `tools/editor/LEEME.md`.
   calle en cuatro capas de scroll; tres vainas y dos maniquíes poseídos. Falta la caída desde la sala de cámaras (atajo del
   mapa aprobado): se abre cuando se rehaga esa sala.
 - 29 dic 2026: Edwin aprobó el pasillo de vitrinas en largo. Pidió que ningún enemigo dispare sin ver físicamente a SERA.
+- 29 dic 2026: ningún enemigo dispara sin ver físicamente a SERA (vaina, soldado y maniquí poseído), por aprobar. Detalle en
+  [enemigos/nivel1.md](enemigos/nivel1.md).
