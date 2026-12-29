@@ -580,17 +580,17 @@ int main(void)
         partida.jefe1 = 1; mundo_bloqueos(&w);
         CHECK(!mundo_puerta_cerrada(&w, 7), "tras el jefe la escotilla sigue cerrada");
         /* una vía: de la ferretería a la escalera; desde la escalera no se abre hasta pasar */
-        mundo_init(&w, SALA_N1_ESCALERA);
+        mundo_init(&w, SALA_ESCALERA_L);
         int una = -1;
         for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_FERRETERIA_L) una = i;
         CHECK(una >= 0 && mundo_puerta_cerrada(&w, una), "la puerta de la escalera a la ferretería no está cerrada");
         mundo_init(&w, SALA_FERRETERIA_L);
-        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_ESCALERA) w.pasar = i + 1;
+        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_ESCALERA_L) w.pasar = i + 1;
         cruzar(&w);
-        CHECK(w.sala_id == SALA_N1_ESCALERA && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
+        CHECK(w.sala_id == SALA_ESCALERA_L && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
         w.n_obj = 0;                                    /* aquí se mira la puerta, no a los roedores */
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
-        CHECK(q->en_suelo && (q->y >> 8) == 53 * 8, "en la escalera no quedó en el descanso (y %ld)", (long)(q->y >> 8));
+        CHECK(q->en_suelo && (q->y >> 8) == 872, "en la escalera no quedó en el descanso (y %ld)", (long)(q->y >> 8));
         /* sin la Chispa no dispara */
         aj.mejoras &= ~M_CHISPA;
         for (int i = 0; i < 20; i++) mundo_paso(&w, i == 2 ? BTN_DISPARO : 0);
@@ -1037,8 +1037,37 @@ int main(void)
         CHECK(!cerca && llega < 80, "roedores que salen a la vista: %d; el que más se acercó, a %d px", cerca, llega);
         partida = antes; aj.mejoras = mejoras;
     }
+    /* la escalera en largo: se sube y se baja entera sin habilidades; el cine pide la luz y la azotea solo se abre desde afuera */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        partida.puertas |= 1u << 2;                     /* la de la ferretería, que se abre al pasar */
+        int alto;
+        static const int desde[][2] = { { 40, 872 }, { 40, 1320 }, { 280, 1320 }, { 280, 200 }, { 280, 648 } };
+        for (int k = 0; k < 5; k++) {
+            unsigned a = explorar(SALA_ESCALERA_L, 0, 0, desde[k][0], desde[k][1], &alto);
+            CHECK(a == 0x23 && alto == 200, "en la escalera, desde %d,%d llega a las puertas %x y pisa a %d", desde[k][0], desde[k][1], a, alto);
+        }
+        partida.jefe1 = 1;
+        unsigned a = explorar(SALA_ESCALERA_L, 0, 0, 40, 872, &alto);
+        CHECK(a == 0x3B, "con la luz, en la escalera llega a las puertas %x", a);
+        partida.jefe1 = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_ESCALERA, "la sala %d todavía lleva a la escalera vieja", s);
+                if (salas[s].puertas[i].destino != SALA_ESCALERA_L) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(w.sala_id == SALA_ESCALERA_L && !sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega mal a la escalera (%d,%d)", s, x, y);
+                w.n_obj = 0;
+                for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+                CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en la escalera", s);
+            }
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* al entrar a una sala larga por cualquier puerta, dos segundos quieta sin que nada la toque. De las salas viejas no lo
-     * cumplen 2, 7, 16, 21, 22 y 24: se arregla al rehacerlas en largo */
+     * cumplen 2, 7, 21, 22 y 24: se arregla al rehacerlas en largo */
     {
         static Mundo w;
         Partida antes = partida; uint16_t mejoras = aj.mejoras;

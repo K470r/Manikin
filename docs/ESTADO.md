@@ -1,6 +1,6 @@
 # SERA - Manikin: estado del juego
 
-**Última actualización: 25 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
+**Última actualización: 29 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
 cosa. No repite el detalle: enlaza a los documentos que lo tienen. Toda tarea que cambie el juego lo actualiza en el
 mismo commit (regla anotada en [NOTAS.md](NOTAS.md)).
 
@@ -54,6 +54,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Electrónica en largo | 3 pantallas. Es la sala 5 del juego: la Chispa se toma saltando el hueco y llega el rastreador; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 22 |
 | Patio de comidas en largo | 3x2 pantallas. Es la sala 11 del juego y la primera de combate: el rastreador llama oleadas de roedores; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 23 |
 | Ferretería en largo | 5 pantallas. Es la sala 12 del juego: aquí se toma la Barrida y se estrena para salir a la escalera; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 24 |
+| Escalera de emergencia en largo | 6 pantallas de alto, por aprobar. Es la sala 16 del juego y une ferretería, pasillo, cine, azotea y entrada; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 25 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -227,3 +228,6 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: prueba nueva: al entrar a una sala larga nada toca a SERA en dos segundos. En las salas viejas 2, 7, 16, 21, 22
   y 24 algún enemigo sí la golpea al llegar; se corrige al rehacer cada una.
 - 29 dic 2026: Edwin aprobó la ferretería en largo y las rondas de los enemigos. Sigue la escalera de emergencia.
+- 29 dic 2026: escalera de emergencia en largo, por aprobar. Pozo de seis pisos con luces rojas; se sube y se baja sin
+  habilidades. Ningún enemigo toca a SERA al entrar (en la anterior sí). Al elegir una sala larga en el menú, la cámara
+  ya empieza sobre SERA: antes bajaba desde el pie de la sala y en esta torre costaba 6 cuadros.

@@ -1015,6 +1015,8 @@ static void cargar_graficos(void)
     medir_sala(l ? l->n_kit : g->ts->numTile, nb, l ? largo_lugar_hito() : 0);
 }
 
+static void camara_a_sera(void);
+
 static void entrar_sala(u8 sala)
 {
     /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
@@ -1027,6 +1029,7 @@ static void entrar_sala(u8 sala)
     if (cam_x < 0) cam_x = 0;
     if (cam_x > m.sala.w * 8 - PANTALLA_W) cam_x = m.sala.w * 8 - PANTALLA_W;
     intro = (sala == SALA_RECARGA || sala == SALA_N1_BODEGA || sala == SALA_INICIO) ? INTRO_T : 0;
+    if (larga() && !intro) camara_a_sera();     /* en una sala alta, bajar hasta SERA costaría cuadros */
     particulas_sala(sala);
 }
 

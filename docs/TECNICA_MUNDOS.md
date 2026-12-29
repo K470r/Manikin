@@ -518,3 +518,33 @@ FERRETERIA, 100x14 bloques (5x1 pantallas), en `tools/largo/ferreteria.py`. Es l
 | Trabajo de la CPU, máximo | 211 líneas | 262 |
 | DMA por cuadro, máximo | 3.920 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 205 | |
+
+## 25. Escalera de emergencia en largo (29 dic 2026, por aprobar)
+
+ESCALERA, 20x84 bloques (1x6 pantallas), en `tools/largo/escalera.py`. Es la sala 16 del juego (`SALA_ESCALERA_L`).
+
+| Piso | Izquierda | Derecha | Enemigos |
+|---|---|---|---|
+| 5 | | Azotea: solo se abre desde afuera | |
+| 4 | | | Roedor; un rastreador ronda el pozo |
+| 3 | | Cine de arriba: pide la luz | |
+| 2 | Ferretería | Cine de abajo: pide la luz | |
+| 1 | | | Roedor y vaina centinela |
+| Planta baja | Pasillo de vitrinas | Entrada principal | |
+
+- **Subir:** los tramos se cayeron y quedan los descansos, a 72 y 144 px de cada piso. Se sube sin habilidades. Para bajar
+  basta dejarse caer por el hueco, de 136 px, que cambia de lado en cada piso.
+- **Enemigos:** lejos de las puertas y en los tramos anchos. En un descanso colgado (64 px) un roedor taparía la subida.
+- **Arte:** todos los pisos son el mismo, uno sí y uno no en espejo, para compartir tiles.
+- **Fondo:** el otro lado del pozo, que sube a la mitad de la velocidad, con una lámpara roja que late. La sala mide 320 px
+  de ancho: no hay scroll horizontal.
+- **Paleta:** la segunda es propia (`PAL_POZO`: noche violeta y el rojo de la lámpara) y el fondo la usa entero
+  (`s.fija_fondo`); si cada tile elige, salen parches rojos.
+- **Pruebas:** desde cada puerta se llega a las demás y al piso 5, con luz y sin ella; las vecinas llegan bien.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 201 líneas | 262 |
+| DMA por cuadro, máximo | 3.288 bytes | 7.200 |
+| Tiles libres, sin contar enemigos | 205 | |

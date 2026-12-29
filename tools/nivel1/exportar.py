@@ -46,9 +46,10 @@ def ident(n):
 
 
 def destino(n):
-    """A dónde lleva una puerta. Las salas 1, 3, 5, 6, 11 y 12 se juegan en su versión larga (tools/largo/)."""
+    """A dónde lleva una puerta. Las salas 1, 3, 5, 6, 11, 12 y 16 se juegan en su versión larga (tools/largo/)."""
     return {"BODEGA": "SALA_INICIO", "VENTAS": "SALA_VENTAS_L", "ATRIO": "SALA_ATRIO_L",
-            "ELECTRONICA": "SALA_ELECTRONICA_L", "PATIO": "SALA_PATIO_L", "FERRETERIA": "SALA_FERRETERIA_L"}.get(SALAS[n][1]) or ident(n)
+            "ELECTRONICA": "SALA_ELECTRONICA_L", "PATIO": "SALA_PATIO_L", "FERRETERIA": "SALA_FERRETERIA_L",
+            "ESCALERA": "SALA_ESCALERA_L"}.get(SALAS[n][1]) or ident(n)
 
 
 def bit_de_conexion():
