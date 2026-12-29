@@ -32,11 +32,13 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 6 Atrio colapsado | 2 x 5 | Aprobada |
 | 5 Electrónica | 3 x 1 | Aprobada |
 | 11 Patio de comidas | 3 x 2 | Aprobada |
+| 12 Ferretería | 5 x 1 | Por aprobar |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
 ![Electrónica](docs/img/largo_electronica.png)
 ![Patio de comidas](docs/img/largo_patio.png)
+![Ferretería](docs/img/largo_ferreteria.png)
 
 **Camino para probar:** bodega, piso de ventas, atrio, y en el piso 1 a la izquierda, electrónica. Ahí está la Chispa, el
 primer disparo; al volver a ventas despiertan los maniquíes poseídos. A la derecha del atrio, en los pisos 1 y 2, el patio de comidas.

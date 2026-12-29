@@ -473,7 +473,7 @@ const unsigned char n1_patio_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_patio_puertas[4] = { {LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 4, 1, 255, 15, 24, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 5, 1, 255, 43, 52, 0, 1}, {LADO_DER, CERR_LIBRE, SALA_N1_FERRETERIA, 0, 1, 255, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_OFICINA, 0, 1, 255, 43, 52, 38, 39} };
+const Puerta n1_patio_puertas[4] = { {LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 4, 1, 255, 15, 24, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 5, 1, 255, 43, 52, 0, 1}, {LADO_DER, CERR_LIBRE, SALA_FERRETERIA_L, 0, 1, 255, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_OFICINA, 0, 1, 255, 43, 52, 38, 39} };
 const Cosa n1_patio_cosas[4] = { {COSA_RASTREADOR, 2, 160, 300}, {COSA_MANIQUI, 0, 64, 424}, {COSA_MANIQUI, 0, 260, 424}, {COSA_CABLE_PELADO, 88, 40, 424} };
 
 const unsigned char n1_ferreteria_col[2240] = {
@@ -722,7 +722,7 @@ const unsigned char n1_escalera_col[4480] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_escalera_puertas[6] = { {LADO_IZQ, CERR_UNA_VIA, SALA_N1_FERRETERIA, 1, 0, 2, 43, 52, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_N1_PASILLO, 1, 1, 255, 99, 108, 0, 1}, {LADO_DER, CERR_UNA_VIA, SALA_N1_AZOTEA, 0, 0, 3, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 0, 1, 255, 43, 52, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 1, 1, 255, 71, 80, 38, 39}, {LADO_DER, CERR_LIBRE, SALA_N1_ENTRADA, 0, 1, 255, 99, 108, 38, 39} };
+const Puerta n1_escalera_puertas[6] = { {LADO_IZQ, CERR_UNA_VIA, SALA_FERRETERIA_L, 1, 0, 2, 43, 52, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_N1_PASILLO, 1, 1, 255, 99, 108, 0, 1}, {LADO_DER, CERR_UNA_VIA, SALA_N1_AZOTEA, 0, 0, 3, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 0, 1, 255, 43, 52, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 1, 1, 255, 71, 80, 38, 39}, {LADO_DER, CERR_LIBRE, SALA_N1_ENTRADA, 0, 1, 255, 99, 108, 38, 39} };
 const Cosa n1_escalera_cosas[3] = { {COSA_VAINA, 0, 296, 600}, {COSA_ROEDOR, 0, 96, 416}, {COSA_ROEDOR, 0, 200, 640} };
 
 const unsigned char n1_azotea_col[2240] = {

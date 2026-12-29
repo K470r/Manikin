@@ -490,3 +490,31 @@ PATIO, 60x28 bloques (3x2 pantallas), en `tools/largo/patio.py`. Es la sala 11 d
 | Tiles libres, sin contar enemigos | 246 | |
 
 Al caer SERA y reaparecer lejos se redibuja la pantalla entera y se pierden 2 cuadros; pasa en todas las salas largas.
+
+## 24. Ferretería en largo (29 dic 2026, por aprobar)
+
+FERRETERIA, 100x14 bloques (5x1 pantallas), en `tools/largo/ferreteria.py`. Es la sala 12 del juego (`SALA_FERRETERIA_L`).
+
+| Tramo (px) | Qué hay |
+|---|---|
+| 0 a 336 | Mostrador y tableros de herramientas; a la izquierda, el patio de comidas |
+| 336 a 848 | Estantes volcados: se cruza por el piso o por arriba, por cajas y repisas a 72 y 104 px |
+| 848 a 1136 | Taller de maderas: cable pelado y sierra de banco |
+| 1136 a 1328 | El banco con la **Barrida**, delante del plano de las piernas de SERA |
+| 1328 a 1424 | Un estante caído que deja 32 px: agachada (34) no cabe, con la Barrida (26) sí |
+| 1424 a 1600 | Salida de emergencia a la escalera; se abre desde aquí y queda abierta |
+
+- **La Barrida se aprende usándola:** se toma a dos pasos del único lugar que la pide para seguir.
+- **Fondo** (plano B propio): techo con cerchas y lámparas, estantes lejanos y pasillo de en medio, a 28, 60 y 104 de 256.
+  Se ve por encima de los tableros y entre las cajas de los estantes de adelante. Una lámpara lejana parpadea.
+- **Tamaños:** un martillo mide 11 px (35 cm), un estante 132 (4 m). Tableros cada 64 px y estantes cada 128, para compartir tiles.
+- **Paleta:** en 9 bits el concreto cálido sale rosa u oliva; los grises van neutros y el calor lo ponen cartón, madera y naranja.
+- **Enemigos:** tres roedores y un rastreador con ronda fija, y un maniquí poseído junto al banco.
+- **Prueba** (`tests/test_core.c`): sin la Barrida no se llega a la salida, ni con doble salto; con ella se pasa de ida y de vuelta.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 211 líneas | 262 |
+| DMA por cuadro, máximo | 3.920 bytes | 7.200 |
+| Tiles libres, sin contar enemigos | 205 | |

@@ -19,7 +19,7 @@ import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HUMO = (2, 3, 4, 5, 6)       # las salas que tienen humo: todas menos las dos de prueba
+HUMO = (2, 3, 4, 5, 6, 7)       # las salas que tienen humo: todas menos las dos de prueba
 SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
 CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
           ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
@@ -88,7 +88,7 @@ class Comparador:
     fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
     def __init__(self):
         self.salas = []
-        for n in ("estacion", "bombas", "bodega", "ventas", "atrio", "electronica", "patio"):
+        for n in ("estacion", "bombas", "bodega", "ventas", "atrio", "electronica", "patio", "ferreteria"):
             v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
             a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
             f = os.path.join(RAIZ, "tests", "datos", f"largo_{n}_s.png")
@@ -228,13 +228,21 @@ def main():
     for k in range(5): corre_saltando(r, "left", 45, 60); punto(r, f"PATIO ABAJO {k + 1}", 6)
     rs.append(r)
 
+    # 10. La ferretería: por el piso y por las repisas hasta el banco, y sale por debajo del estante caído con la Barrida
+    r = Recorrido("ferrete", SALA_L1 + 7 - pasos); r.nada(120); punto(r, "FERRETERIA: ENTRA", 7)
+    for k in range(6): corre_saltando(r, "right", 45, 45); punto(r, f"FERRETERIA {k + 1}", 7)
+    for l in ("SIERRA", "BANCO", "SALIDA"):
+        r.menu(ir=1).nada(60); punto(r, f"FERRETERIA: {l}", 7)
+    for k in range(3): corre_saltando(r, "left", 30, 45); punto(r, f"FERRETERIA FONDO {k + 1}", 7)
+    rs.append(r)
+
     # Hasta aquí se mira el dibujo de la sala: sin enemigos, que taparían el arte y empujarían a SERA fuera de la ruta
     sin = campo("n_obj")
     for r in rs:
-        if r.nombre in ("ventas", "atrio", "electron", "patio"): r.ord.append(f"poke@0-{r.t}:{sin:x}=0")
-    # 10 a 13. Con enemigos: solo cuenta el tiempo. TODO POR DEFECTO da la Chispa, que en ventas despierta a los maniquíes
+        if r.nombre in ("ventas", "atrio", "electron", "patio", "ferrete"): r.ord.append(f"poke@0-{r.t}:{sin:x}=0")
+    # 11 a 15. Con enemigos: solo cuenta el tiempo. TODO POR DEFECTO da la Chispa, que en ventas despierta a los maniquíes
     # (hay que volver a entrar a la sala), y SERA pelea
-    for nombre, sala in (("ventasen", 3), ("atrioen", 4), ("electroen", 5), ("patioen", 6)):
+    for nombre, sala in (("ventasen", 3), ("atrioen", 4), ("electroen", 5), ("patioen", 6), ("ferreen", 7)):
         r = Recorrido(nombre, SALA_L1 + sala - pasos); r.menu(defecto=1, sala=-1).nada(20).menu(sala=1).nada(60)
         punto(r, "ENEMIGOS: ENTRA", sala)
         if sala == 6: r.ord.append(f"poke@{r.t}-{r.t + 1300}:{campo('j.energia'):x}=99")      # que no caiga: al reaparecer se redibuja todo
@@ -243,6 +251,8 @@ def main():
             if sala == 3 and k == 0: r.menu(ir=1)
             if sala == 5 and k == 0: r.menu(ir=2)
             if sala == 6 and k == 0: r.menu(ir=2).nada(10)
+            if sala == 7 and k in (0, 6): r.menu(ir=1).nada(10)
+            if sala == 7: r.junto(["left"] if k % 6 < 4 else ["right"], 30)
             if sala == 6: r.junto(["right"] if k % 6 < 3 else ["left"], 14)
             if sala == 5: r.junto(["right"] if k % 6 < 4 else ["left"], 20)
             if sala == 3: r.junto(["right"] if k % 6 < 4 else ["left"], 26)
@@ -280,7 +290,7 @@ def main():
             g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
                     f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
         for n, rot, x, y, mal, f in tabla:
-            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA", "ATRIO: ENTRA", "ELECTRONICA: ENTRA", "PATIO: ENTRA"):
+            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA", "ATRIO: ENTRA", "ELECTRONICA: ENTRA", "PATIO: ENTRA", "FERRETERIA: ENTRA"):
                 g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
                         f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
                         f"RAM libre {f['ram_libre']} bytes\n")

@@ -582,9 +582,9 @@ int main(void)
         /* una vía: de la ferretería a la escalera; desde la escalera no se abre hasta pasar */
         mundo_init(&w, SALA_N1_ESCALERA);
         int una = -1;
-        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_FERRETERIA) una = i;
+        for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_FERRETERIA_L) una = i;
         CHECK(una >= 0 && mundo_puerta_cerrada(&w, una), "la puerta de la escalera a la ferretería no está cerrada");
-        mundo_init(&w, SALA_N1_FERRETERIA);
+        mundo_init(&w, SALA_FERRETERIA_L);
         for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_ESCALERA) w.pasar = i + 1;
         cruzar(&w);
         CHECK(w.sala_id == SALA_N1_ESCALERA && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
@@ -1035,6 +1035,63 @@ int main(void)
         }
         CHECK(ras >= 0 && w.obj[ras].oleadas == OLEADAS && sale >= OLEADAS && sale <= 2 * OLEADAS, "salieron %d roedores en %d oleadas", sale, w.obj[ras].oleadas);
         CHECK(!cerca && llega < 80, "roedores que salen a la vista: %d; el que más se acercó, a %d px", cerca, llega);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* al entrar a una sala larga por cualquier puerta, dos segundos quieta sin que nada la toque. De las salas viejas no lo
+     * cumplen 2, 7, 16, 21, 22 y 24: se arregla al rehacerlas en largo */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        for (int s = 0; s < SALAS_N; s++) for (int i = 0; sala_es_juego(s) && i < salas[s].n_puertas; i++) {
+            partida_nueva(&partida); aj.mejoras = M_CHISPA;
+            mundo_init(&w, s); w.pasar = i + 1; cruzar(&w);
+            int id = w.sala_id, e0 = w.j.energia, golpe = -1;
+            if (!sala_es_larga(id)) continue;
+            for (int n = 0; n < 120 && golpe < 0 && !w.pasar; n++) { mundo_paso(&w, 0); if (w.j.energia < e0) golpe = n; }
+            CHECK(golpe < 0, "de la sala %d a la %d (puerta %d): la golpean a los %d cuadros", s, id, i, golpe);
+        }
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* la ferretería en largo: sin la Barrida no se llega a la salida de emergencia; se toma en el banco, y con ella se pasa por
+       debajo del estante caído, de ida y de vuelta */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        int alto;
+        for (int k = 0; k < 2; k++) {
+            unsigned a = explorar(SALA_FERRETERIA_L, k ? M_CHISPA | M_DOBLE : 0, k, 60, 200, &alto);
+            CHECK(a == 1 && alto == 96, "en la ferretería, sin la Barrida%s llega a las puertas %x y pisa a %d", k ? " y con doble salto" : "", a, alto);
+        }
+        aj.mejoras = 0;
+        mundo_init(&w, SALA_FERRETERIA_L); w.sala.bloques = col_larga(SALA_FERRETERIA_L);
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo != COSA_BARRIDA) w.obj[i].activo = 0;
+        jugador_init(&w.j, 1160, 200);
+        for (int n = 0; n < 160; n++) mundo_paso(&w, (n < 20 || (n > 30 && w.j.x / SUB < 1222) ? BTN_DER : 0) | (n > 24 && n < 34 ? BTN_SALTO : 0));     /* se sube y camina hasta ella */
+        CHECK(aj.mejoras & M_BARRIDA, "saltando al banco no toma la Barrida (x=%d y=%d)", (int)(w.j.x / SUB), (int)(w.j.y / SUB));
+        for (int vuelta = 0; vuelta < 2; vuelta++) for (int con = 0; con < 2; con++) {
+            uint8_t d = vuelta ? BTN_IZQ : BTN_DER;
+            aj.mejoras = con ? M_BARRIDA : 0;
+            mundo_init(&w, SALA_FERRETERIA_L); w.sala.bloques = col_larga(SALA_FERRETERIA_L); w.n_obj = 0;
+            jugador_init(&w.j, vuelta ? 1530 : 1272, 200);
+            for (int n = 0; n < 260; n++) {
+                int x = w.j.x / SUB, ya = vuelta ? x < 1446 : x > 1306;
+                mundo_paso(&w, d | BTN_DISPARO | (ya && n % 2 ? BTN_ABAJO : 0));
+                if (w.pasar || (vuelta && w.j.x / SUB < 1300)) break;
+            }
+            int x = w.j.x / SUB, paso = vuelta ? x < 1320 : x > 1432;
+            CHECK(paso == con, "%s la Barrida, %s: queda en x=%d", con ? "con" : "sin", vuelta ? "de vuelta" : "de ida", x);
+        }
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_FERRETERIA, "la sala %d todavía lleva a la ferretería vieja", s);
+                if (salas[s].puertas[i].destino != SALA_FERRETERIA_L) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(w.sala_id == SALA_FERRETERIA_L && !sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega mal a la ferretería (%d,%d)", s, x, y);
+                for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+                CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == 200, "de la sala %d no queda de pie en la ferretería", s);
+            }
         partida = antes; aj.mejoras = mejoras;
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */
