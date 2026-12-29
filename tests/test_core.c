@@ -588,6 +588,7 @@ int main(void)
         for (int i = 0; i < w.sala.n_puertas; i++) if (w.sala.puertas[i].destino == SALA_N1_ESCALERA) w.pasar = i + 1;
         cruzar(&w);
         CHECK(w.sala_id == SALA_N1_ESCALERA && !mundo_puerta_cerrada(&w, una), "pasó y la una vía siguió cerrada");
+        w.n_obj = 0;                                    /* aquí se mira la puerta, no a los roedores */
         for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
         CHECK(q->en_suelo && (q->y >> 8) == 53 * 8, "en la escalera no quedó en el descanso (y %ld)", (long)(q->y >> 8));
         /* sin la Chispa no dispara */
@@ -630,6 +631,48 @@ int main(void)
             w.j.x = w.obj[c].x; w.j.y = w.obj[c].y;
             mundo_paso(&w, 0);
             CHECK((aj.mejoras & M_CHISPA) && w.obj[r].activo && w.alarma, "la Chispa no dio la mejora o no entró el rastreador");
+        }
+        /* los voladores, los roedores y el terrestre hacen la misma ronda esté donde esté SERA; el maniquí y el soldado van por ella */
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++) {
+            static int32_t rx[900], ry[900];
+            mundo_init(&w, s);
+            for (int i = 0, n_obj = w.n_obj; i < n_obj; i++) {
+                int tipo = 0, x0 = 0, x1 = 0, distinto = 0, fuera = 0, vueltas = 0, ida[2][2] = { { 9999, 0 }, { 9999, 0 } };
+                for (int caso = 0; caso < 4; caso++) {              /* lejos, pegada por la izquierda, por la derecha, y plantada en medio de su camino */
+                    mundo_init(&w, s); if (sala_es_larga(s)) w.sala.bloques = col_larga(s);
+                    w.obj[0] = w.obj[i]; w.n_obj = 1;
+                    Obj *o = &w.obj[0]; tipo = o->tipo; o->activo = 1; o->extra = 0;
+                    if (tipo != COSA_RASTREADOR && tipo != COSA_ROEDOR && tipo != COSA_TERRESTRE) break;
+                    x0 = o->x0; x1 = o->x1;
+                    int dir = o->dir;
+                    for (int n = 0; n < 900; n++) {
+                        w.j.estado = E_NORMAL; w.j.energia = 90; w.pasar = 0;
+                        w.j.x = o->x + (caso == 0 ? 390 : caso == 1 ? -70 : 70) * SUB; w.j.y = o->y;
+                        if (caso == 3) w.j.x = (x0 + x1) / 2 * SUB;
+                        objetos_paso(&w); w.t++;
+                        int x = o->x / SUB;
+                        if (caso == 0) { rx[n] = o->x; ry[n] = o->y; }
+                        else if (caso < 3 && tipo != COSA_TERRESTRE && (rx[n] != o->x || ry[n] != o->y)) distinto = 1;
+                        if (x < x0 - 4 || x > x1 + 4) fuera = 1;
+                        if (caso == 0 || caso == 3) { int *q = ida[caso == 3]; if (x < q[0]) q[0] = x; if (x > q[1]) q[1] = x; }
+                        if (o->dir != dir) { vueltas++; dir = o->dir; }
+                    }
+                }
+                if (tipo != COSA_RASTREADOR && tipo != COSA_ROEDOR && tipo != COSA_TERRESTRE) continue;
+                CHECK(absi_(ida[0][0] - ida[1][0]) < 5 && absi_(ida[0][1] - ida[1][1]) < 5, "sala %d, enemigo %d: con SERA en medio va de %d a %d, no de %d a %d", s, tipo, ida[1][0], ida[1][1], ida[0][0], ida[0][1]);
+                CHECK(!distinto && !fuera && vueltas >= 6, "sala %d, enemigo %d: %s%s, %d vueltas", s, tipo, distinto ? "cambia de camino por SERA " : "", fuera ? "se sale de su ronda" : "", vueltas);
+            }
+        }
+        mundo_init(&w, SALA_N1_ESTACIONAMIENTO);
+        for (int lado = -1; lado <= 1; lado += 2) {                 /* el soldado: de 210 px se acerca, y guarda distancia */
+            mundo_init(&w, SALA_N1_ESTACIONAMIENTO);
+            int sol = 0;
+            while (w.obj[sol].tipo != COSA_SOLDADO) sol++;
+            w.obj[0] = w.obj[sol]; w.n_obj = 1; w.obj[0].dir = lado; w.obj[0].x = 560 * SUB;      /* sin autos cerca */
+            int32_t jx = w.obj[0].x + lado * 210 * SUB, jy = w.obj[0].y;
+            for (int n = 0; n < 700; n++) { w.j.estado = E_NORMAL; w.j.energia = 90; w.j.x = jx; w.j.y = jy; objetos_paso(&w); w.t++; }
+            int d = absi_((int)((w.obj[0].x - jx) / SUB));
+            CHECK(d >= 80 && d < 100, "el soldado no va por SERA: quedó a %d px", d);
         }
         /* el soldado dispara si ve a SERA, y el tiro le quita energía */
         aj.mejoras = mej;
@@ -850,13 +893,14 @@ int main(void)
             CHECK((aj.mejoras & M_CHISPA) && !w.pasar, "saltando el hueco (%s, %s) no toma la Chispa o se cae (puerta %d, x=%d)",
                   lado ? "a la derecha" : "a la izquierda", corre ? "corriendo" : "caminando", w.pasar, (int)(w.j.x / SUB));
             CHECK(w.obj[ras].activo && w.alarma, "al tomar la Chispa no entra el rastreador");
-            int cerca = 999;
+            int xa = 999, xb = 0;                       /* su ronda va de donde entra hasta donde estaba la Chispa */
             for (int n = 0; n < 700; n++) {
                 mundo_paso(&w, 0);
-                int d = absi_((int)((w.obj[ras].x - w.j.x) / SUB));
-                if (d < cerca) cerca = d;
+                int x = w.obj[ras].x / SUB;
+                if (x < xa) xa = x;
+                if (x > xb) xb = x;
             }
-            CHECK(cerca < 60, "el rastreador de la alarma no viene (se quedó a %d px)", cerca);
+            CHECK(xa >= 316 && xa <= 330 && xb >= 556 && xb <= 572, "el rastreador de la alarma ronda de %d a %d", xa, xb);
         }
         w.j.x = 320 * SUB; w.j.y = 180 * SUB; w.j.vx = w.j.vy = 0; w.pasar = 0;
         for (int n = 0; n < 90 && !w.pasar; n++) mundo_paso(&w, 0);

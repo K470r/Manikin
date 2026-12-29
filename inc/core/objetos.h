@@ -2,14 +2,15 @@
  * tools/nivel1/salas.py). Código portable: compila en el PC y en la Genesis.
  *
  * Enemigos (imágenes fijas aprobadas por Edwin el 17 dic; docs/enemigos/nivel1.md):
- *   rastreador  vuela y patrulla; si ve a SERA la persigue despacio por el aire.
- *   terrestre   camina por el piso y se da vuelta en paredes y bordes; si ve a SERA se queda quieto, da la alarma
- *               y va hacia ella.
- *   roedor      corre rápido por el piso; se muere de un disparo.
+ *   rastreador  vuela siempre la misma ronda, con una picada en el medio; si ve a SERA da la alarma y sigue.
+ *   terrestre   ronda fija por el piso, que acortan paredes y bordes; si ve a SERA se queda quieto, da la alarma
+ *               y sigue su ronda.
+ *   roedor      corre rápido por su ronda; se muere de un disparo.
  *   maniquí     poseído, torpe (pedido de Edwin): camina recto hasta chocar y tarda en darse vuelta, ve a SERA
  *               con retraso, a veces se tropieza y se queda quieto, no salta y se cae por los bordes. Aguanta mucho.
  *   vaina       pegada a la pared; escupe esporas hacia SERA cuando la tiene cerca.
- *   soldado     camina; si ve a SERA se planta y dispara ráfagas de tres tiros.
+ *   soldado     camina; si ve a SERA dispara ráfagas de tres tiros y avanza hacia ella entre una y otra.
+ * Solo el maniquí y el soldado van por SERA; los demás no cambian su camino por ella.
  * Objetos: Chispa y Barrida (mejoras), celdas (más energía), fragmentos de código, pedestal (recarga y guarda),
  * directorio (el mapa), terminal (abre la persiana del estacionamiento) y la salida (fin del nivel).
  * Peligros: cable pelado en el piso y chorros de vapor. */
@@ -45,6 +46,10 @@ enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, 
 #define MANIQUI_TIRA  30
 #define MANIQUI_BAJA  56
 #define ROEDOR_PICA_T 24
+#define ROEDOR_CALMA 40         /* cuadros sin volver a picar: lo que tarda en pasar de largo */
+#define PICADA 48                /* px que baja el rastreador en el medio de su ronda */
+#define TERRESTRE_CALLA 150      /* cuadros sin volver a dar la alarma */
+#define SOLDADO_SIGUE 320        /* hasta dónde va por SERA */
 
 /* patio de comidas: extra del rastreador que llama y de los roedores que le hacen caso */
 #define LLAMA    2

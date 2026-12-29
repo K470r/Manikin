@@ -179,6 +179,7 @@ static int entrar_en(Mundo *m, Obj *r, int32_t x)
         if (sala_solida(s, x - 24, y - 4) || sala_solida(s, x, y - 4) || sala_solida(s, x + 24, y - 4)) continue;
         r->x = x * SUB; r->y = y * SUB; r->vy = 0; r->golpe = 0;
         r->vida = DATOS[COSA_ROEDOR].vida; r->dir = a_px(m->j.x) > x ? 1 : -1; r->activo = 1;
+        r->x0 = 0; r->x1 = s->w * 8;     /* entra corriendo y sigue de largo: su ronda es todo el piso */
         cambiar(r, OE_ANDA);
         return 1;
     }
@@ -207,51 +208,48 @@ static void llamar(Mundo *m, Obj *o)
 }
 
 /* --- cada enemigo ---------------------------------------------------------------------------------------------- */
+/* Los que vuelan y los bichos del piso hacen siempre la misma ronda, esté donde esté SERA (Edwin, 29 dic): así se aprende y
+ * se esquiva. Solo el maniquí poseído y el soldado van por ella. */
+
+/* el rastreador va y viene de x0 a x1: en las puntas vuela a su altura y en el medio baja PICADA px */
 static void paso_rastreador(Mundo *m, Obj *o)
 {
-    const Jugador *j = &m->j;
-    int32_t px = a_px(o->x), sx = a_px(j->x);
-    if (ve(m, o, 176, 140, 1)) {
+    const Sala *s = &m->sala;
+    if (ve(m, o, 176, 140, 1)) {        /* la vio: ojo encendido y alarma, pero no deja su ronda */
         if (o->estado != OE_VA) { cambiar(o, OE_VA); m->alarma = 90; }
         if (o->extra == LLAMA) llamar(m, o);
-        o->dir = sx > px ? 1 : -1;
-        if (absi(sx - px) > 8) o->x += o->dir * 224;
-        int32_t meta = a_px(j->y) - 40, py = a_px(o->y);       /* baja hasta la cabeza de SERA */
-        int32_t sube = o->extra == LLAMA ? 110 : 48;            /* el del patio alcanza los dos pisos */
-        if (meta < o->y0 - sube) meta = o->y0 - sube;
-        if (meta > o->y0 + sube) meta = o->y0 + sube;
-        if (py < meta) o->y += 128; else if (py > meta) o->y -= 128;
-    } else {
-        if (o->estado == OE_VA) cambiar(o, OE_ANDA);
-        o->x += o->dir * 160;
-        if (a_px(o->x) >= o->x1) o->dir = -1;
-        if (a_px(o->x) <= o->x0) o->dir = 1;
-        int32_t py = a_px(o->y);
-        if (py < o->y0) o->y += 64; else if (py > o->y0) o->y -= 64;
-    }
-    /* que no se meta en las paredes */
-    int16_t mw = DATOS[COSA_RASTREADOR].mw;
-    if (sala_solida(&m->sala, a_px(o->x) + o->dir * mw, a_px(o->y))) { o->x -= o->dir * 256; o->dir = -o->dir; }
+    } else if (o->estado == OE_VA) cambiar(o, OE_ANDA);
+    int32_t px = a_px(o->x);
+    if (px >= o->x1) o->dir = -1; else if (px <= o->x0) o->dir = 1;
+    if (sala_solida(s, px + o->dir * DATOS[COSA_RASTREADOR].mw, a_px(o->y))) o->dir = -o->dir;     /* una pared acorta la ronda */
+    o->x += o->dir * 192;
+    int16_t media = (int16_t)((o->x1 - o->x0) >> 1), d = (int16_t)(a_px(o->x) - o->x0 - media);
+    if (d < 0) d = -d;
+    int32_t meta = o->y0;
+    if (d < media) { int16_t q = (int16_t)(((int32_t)d << 6) / media); meta += PICADA - ((PICADA * q * q) >> 12); }
+    int32_t dy = meta * SUB - o->y;     /* hasta tomar su curva, sin saltos */
+    o->y += dy > 320 ? 320 : dy < -320 ? -320 : dy;
+}
+
+/* la ronda de los del piso: de x0 a x1, y antes si hay pared o borde */
+static void ronda(const Sala *s, Obj *o, int16_t v)
+{
+    int32_t px = a_px(o->x);
+    if (px >= o->x1) o->dir = -1; else if (px <= o->x0) o->dir = 1;
+    if (andar(s, o, o->dir * v, 0)) o->dir = -o->dir;
 }
 
 static void paso_terrestre(Mundo *m, Obj *o)
 {
     const Sala *s = &m->sala;
     caer(s, o);
-    switch (o->estado) {
-    case OE_ANDA:
-        if (andar(s, o, o->dir * 128, 0)) o->dir = -o->dir;
-        if (ve(m, o, 160, 48, 0)) { cambiar(o, OE_MIRA); m->alarma = 90; }
-        break;
-    case OE_MIRA:                       /* se planta, barre con el ojo y pita */
-        if (++o->t > 36) cambiar(o, OE_VA);
-        break;
-    default:
-        o->dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1;
-        andar(s, o, o->dir * 256, 0);
-        if (!ve(m, o, 240, 80, 1) && ++o->t > 60) cambiar(o, OE_ANDA);
-        break;
+    o->t++;
+    if (o->estado == OE_MIRA) {         /* se planta, barre con el ojo y pita; después sigue su ronda */
+        if (o->t > 36) cambiar(o, OE_ANDA);
+        return;
     }
+    ronda(s, o, 160);
+    if (o->t > TERRESTRE_CALLA && ve(m, o, 160, 48, 0)) { cambiar(o, OE_MIRA); m->alarma = 90; }
 }
 
 static void paso_roedor(Mundo *m, Obj *o)
@@ -266,8 +264,7 @@ static void paso_roedor(Mundo *m, Obj *o)
         if (++o->t > ROEDOR_PICA_T) cambiar(o, OE_ANDA);
         return;
     }
-    int v = ve(m, o, 96, 32, 1) ? 448 : 352;
-    if (andar(s, o, o->dir * v, 0)) o->dir = -o->dir;
+    ronda(s, o, 352);
     if (++o->t > 120 && !(azar(m, o->tipo) & 3)) cambiar(o, OE_PARA);
 }
 
@@ -329,20 +326,33 @@ static void paso_vaina(Mundo *m, Obj *o)
     }
 }
 
+/* patrulla; si ve a SERA dispara una ráfaga, avanza hacia ella y vuelve a disparar */
 static void paso_soldado(Mundo *m, Obj *o)
 {
     const Sala *s = &m->sala;
     caer(s, o);
     o->t++;
-    if (o->estado == OE_DISPARA) {
-        o->dir = a_px(m->j.x) > a_px(o->x) ? 1 : -1;
+    int32_t dx = a_px(m->j.x) - a_px(o->x);
+    switch (o->estado) {
+    case OE_DISPARA:
+        o->dir = dx > 0 ? 1 : -1;
         if (o->t == 20 || o->t == 30 || o->t == 40)
             disparar(m, a_px(o->x) + o->dir * 30, a_px(o->y) - 52, o->dir * 768, 0, 10);
-        if (o->t > 100) cambiar(o, ve(m, o, 224, 64, 1) ? OE_DISPARA : OE_ANDA);
-        return;
+        if (o->t > 70) cambiar(o, ve(m, o, SOLDADO_SIGUE, 96, 1) ? OE_VA : OE_ANDA);
+        break;
+    case OE_VA: {
+        int quieto = 1;
+        if (absi(dx) > 88) { o->dir = dx > 0 ? 1 : -1; quieto = andar(s, o, o->dir * 192, 0); }      /* guarda distancia y no se cae */
+        if (o->t > 60 || (quieto && o->t > 30)) {
+            if (ve(m, o, 224, 64, 1)) cambiar(o, OE_DISPARA);
+            else if (quieto || !ve(m, o, SOLDADO_SIGUE, 96, 1)) cambiar(o, OE_ANDA);
+        }
+        break; }
+    default:
+        if (andar(s, o, o->dir * 128, 0)) o->dir = -o->dir;
+        if (ve(m, o, 224, 64, 0)) cambiar(o, OE_DISPARA);
+        break;
     }
-    if (andar(s, o, o->dir * 128, 0)) o->dir = -o->dir;
-    if (ve(m, o, 224, 64, 0)) cambiar(o, OE_DISPARA);
 }
 
 /* --- objetos y peligros ------------------------------------------------------------------------------------------ */
@@ -352,11 +362,12 @@ static void tomar(Mundo *m, Obj *o)
     switch (o->tipo) {
     case COSA_CHISPA:
         aj.mejoras |= M_CHISPA; partida.mejoras |= M_CHISPA; avisar(m, OAV_CHISPA, 0);
-        for (uint8_t i = 0; i < m->n_obj; i++) {      /* la alarma: el rastreador viene a donde sonó */
+        for (uint8_t i = 0; i < m->n_obj; i++) {      /* la alarma: entra el rastreador */
             Obj *r = &m->obj[i];
             if (r->tipo != COSA_RASTREADOR || r->extra != 1) continue;
             r->activo = 1; m->alarma = 120;
-            r->x0 = a_px(j->x) - 96; r->x1 = a_px(j->x) + 96; r->dir = j->x > r->x ? 1 : -1;
+            int32_t a = a_px(o->x), b = a_px(r->x);       /* su ronda: de donde entra hasta donde estaba la Chispa */
+            r->x0 = a < b ? a : b; r->x1 = a < b ? b : a; r->dir = a > b ? 1 : -1;
         }
         break;
     case COSA_BARRIDA: aj.mejoras |= M_BARRIDA; partida.mejoras |= M_BARRIDA; avisar(m, OAV_BARRIDA, 0); break;
@@ -482,7 +493,8 @@ void objetos_paso(Mundo *m)
         if (o->estado == OE_MUERE) continue;
         if (toca_sera(j, ox, mw - 2, y0 + 2, y1)) {
             golpear(j, DATOS[o->tipo].dano, o->x);
-            if (o->tipo == COSA_ROEDOR && o->estado != OE_DISPARA) { o->dir = a_px(j->x) > ox ? 1 : -1; cambiar(o, OE_DISPARA); }
+            /* el roedor pica si la tiene delante y después sigue de largo: no se da vuelta por ella */
+            if (o->tipo == COSA_ROEDOR && o->estado == OE_ANDA && o->t > ROEDOR_CALMA && (a_px(j->x) > ox) == (o->dir > 0)) cambiar(o, OE_DISPARA);
         }
         /* Guardia II: el cuerpo solo dispara a lo que se acerca */
         if (aj.guardia >= 2 && j->estado == E_SOLO && !j->dron.volviendo) {
