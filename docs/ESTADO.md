@@ -55,7 +55,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Patio de comidas en largo | 3x2 pantallas. Es la sala 11 del juego y la primera de combate: el rastreador llama oleadas de roedores; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 23 |
 | Ferretería en largo | 5 pantallas. Es la sala 12 del juego: aquí se toma la Barrida y se estrena para salir a la escalera; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 24 |
 | Escalera de emergencia en largo | 6 pantallas de alto. Es la sala 16 del juego y une ferretería, pasillo, cine, azotea y entrada; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 25 |
-| Pasillo de vitrinas en largo | 8 pantallas, por aprobar. Es la sala 15 del juego y une la escalera con el atrio; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 26 |
+| Pasillo de vitrinas en largo | 8 pantallas. Es la sala 15 del juego y une la escalera con el atrio; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 26 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -236,3 +236,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: pasillo de vitrinas en largo, por aprobar. Diez tramos de 240 px con locales, persianas y ventanales a la
   calle en cuatro capas de scroll; tres vainas y dos maniquíes poseídos. Falta la caída desde la sala de cámaras (atajo del
   mapa aprobado): se abre cuando se rehaga esa sala.
+- 29 dic 2026: Edwin aprobó el pasillo de vitrinas en largo. Pidió que ningún enemigo dispare sin ver físicamente a SERA.

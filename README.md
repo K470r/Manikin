@@ -34,7 +34,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 11 Patio de comidas | 3 x 2 | Aprobada |
 | 12 Ferretería | 5 x 1 | Aprobada |
 | 16 Escalera de emergencia | 1 x 6 | Aprobada |
-| 15 Pasillo de vitrinas | 8 x 1 | Por aprobar |
+| 15 Pasillo de vitrinas | 8 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)

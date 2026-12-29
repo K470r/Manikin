@@ -549,7 +549,7 @@ ESCALERA, 20x84 bloques (1x6 pantallas), en `tools/largo/escalera.py`. Es la sal
 | DMA por cuadro, máximo | 3.288 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 205 | |
 
-## 26. Pasillo de vitrinas en largo (29 dic 2026, por aprobar)
+## 26. Pasillo de vitrinas en largo (29 dic 2026, aprobada)
 
 PASILLO, 160x14 bloques (8x1 pantallas), en `tools/largo/pasillo.py`. Es la sala 15 del juego (`SALA_PASILLO_L`).
 Diez tramos de 240 px entre el atrio (izquierda) y la escalera (derecha):
