@@ -52,7 +52,7 @@ tono de PAL1 elegido a mano, en el mismo orden de claro a oscuro, así cabe en l
 con el ojo ámbar; si ve a SERA, la luz roja de arriba parpadea, pita y llama refuerzos como el volador. Se le dispara al
 ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
 
-## Quién va por SERA y quién no (pedido de Edwin, 29 dic) [por aprobar en el juego]
+## Quién va por SERA y quién no (pedido de Edwin, 29 dic) [aprobado el 29 dic]
 
 Los voladores, los escorpiones y similares hacen una rutina de ir y volver; los soldados y los maniquíes poseídos van por SERA.
 

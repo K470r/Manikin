@@ -491,7 +491,7 @@ PATIO, 60x28 bloques (3x2 pantallas), en `tools/largo/patio.py`. Es la sala 11 d
 
 Al caer SERA y reaparecer lejos se redibuja la pantalla entera y se pierden 2 cuadros; pasa en todas las salas largas.
 
-## 24. Ferretería en largo (29 dic 2026, por aprobar)
+## 24. Ferretería en largo (29 dic 2026, aprobada)
 
 FERRETERIA, 100x14 bloques (5x1 pantallas), en `tools/largo/ferreteria.py`. Es la sala 12 del juego (`SALA_FERRETERIA_L`).
 

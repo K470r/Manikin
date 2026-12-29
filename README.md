@@ -32,7 +32,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 6 Atrio colapsado | 2 x 5 | Aprobada |
 | 5 Electrónica | 3 x 1 | Aprobada |
 | 11 Patio de comidas | 3 x 2 | Aprobada |
-| 12 Ferretería | 5 x 1 | Por aprobar |
+| 12 Ferretería | 5 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
