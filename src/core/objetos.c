@@ -427,7 +427,7 @@ void objetos_paso(Mundo *m)
             Chispa *c = &j->chispa[k];
             if (!c->vida) continue;
             int32_t cx = a_px(c->x), cy = a_px(c->y);
-            if (cx >= ox - mw && cx < ox + mw && cy >= y0 && cy < y1) {
+            if (cx >= ox - mw && cx < ox + mw && cy >= y0 - (o->tipo == COSA_ROEDOR ? 14 : 0) && cy < y1) {      /* al roedor, también en la cola: agachada, SERA le acierta */
                 c->vida = 0; o->golpe = 6;
                 if (o->vida) o->vida--;
                 if (!o->vida) { cambiar(o, OE_MUERE); break; }

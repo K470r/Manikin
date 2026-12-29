@@ -214,3 +214,4 @@ Más detalle: `tools/editor/LEEME.md`.
   gastados, luz de los televisores y grises de la bodega. Televisores animados. 173 líneas de CPU de 262, ningún cuadro perdido.
 - 25 dic 2026: README al día con lo que se juega hoy.
 - 29 dic 2026: Edwin aprobó la electrónica en largo. Sigue el patio de comidas.
+- 29 dic 2026: a los roedores también se les da en la cola: los disparos de SERA agachada les pasaban por encima.
