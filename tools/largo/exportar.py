@@ -39,6 +39,7 @@ import patio         # noqa: E402
 import ferreteria    # noqa: E402
 import escalera      # noqa: E402
 import juguetes
+import antesala      # noqa: E402
 import pasillo       # noqa: E402
 import arte          # noqa: E402
 
@@ -421,7 +422,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

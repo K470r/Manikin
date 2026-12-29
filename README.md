@@ -36,6 +36,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 16 Escalera de emergencia | 1 x 6 | Aprobada |
 | 15 Pasillo de vitrinas | 8 x 1 | Aprobada |
 | 8 Juguetes y deportes | 5 x 2 | Aprobada |
+| 9 Antesala del jefe | 1 x 1 | Por aprobar |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
@@ -48,6 +49,8 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 ![Pasillo de vitrinas](docs/img/largo_pasillo.png)
 
 ![Juguetes y deportes](docs/img/largo_juguetes.png)
+
+![Antesala del jefe](docs/img/largo_antesala.png)
 
 **Camino para probar:** bodega, piso de ventas, atrio, y en el piso 1 a la izquierda, electrónica. Ahí está la Chispa, el
 primer disparo; al volver a ventas despiertan los maniquíes poseídos. A la derecha del atrio, en los pisos 1 y 2, el patio de comidas.

@@ -57,6 +57,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Escalera de emergencia en largo | 6 pantallas de alto. Es la sala 16 del juego y une ferretería, pasillo, cine, azotea y entrada; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 25 |
 | Pasillo de vitrinas en largo | 8 pantallas. Es la sala 15 del juego y une la escalera con el atrio; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 26 |
 | Juguetes y deportes en largo | 5x2 pantallas. Es la sala 8 del juego: del atrio a la persiana de la antesala, con el atajo que cae a electrónica; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 27 |
+| Antesala del jefe en largo | 1x1 pantalla, por aprobar. Es la sala 9 del juego; la puerta roja lleva todavía a la vitrina anterior, sin jefe | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -244,3 +245,5 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: juguetes y deportes en largo, por aprobar. Dos pisos, castillo de juegos, puentes colgantes y un parque de
   diversiones apagado al fondo. Abierto el atajo a electrónica: quien caiga por ahí sin la Chispa la toma al caer.
 - 29 dic 2026: Edwin aprobó juguetes y deportes, con el atajo a electrónica así. Siguen la antesala y el jefe.
+- 29 dic 2026: antesala del jefe rehecha, por aprobar. Probadores con telón y espejo roto, el pedestal, y el androide aprobado
+  esperando a oscuras detrás del vidrio.

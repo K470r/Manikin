@@ -318,7 +318,7 @@ const unsigned char n1_juguetes_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_juguetes_puertas[2] = { {LADO_DER, CERR_LIBRE, SALA_ATRIO_L, 2, 1, 255, 15, 24, 78, 79}, {LADO_IZQ, CERR_BARRIDA, SALA_N1_ANTESALA, 0, 1, 255, 15, 24, 0, 1} };
+const Puerta n1_juguetes_puertas[2] = { {LADO_DER, CERR_LIBRE, SALA_ATRIO_L, 2, 1, 255, 15, 24, 78, 79}, {LADO_IZQ, CERR_BARRIDA, SALA_ANTESALA_L, 0, 1, 255, 15, 24, 0, 1} };
 const Cosa n1_juguetes_cosas[2] = { {COSA_MANIQUI, 0, 200, 200}, {COSA_MANIQUI, 0, 440, 200} };
 
 const unsigned char n1_antesala_col[1120] = {
@@ -412,7 +412,7 @@ const unsigned char n1_vitrina_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_vitrina_puertas[1] = { {LADO_DER, CERR_JEFE, SALA_N1_ANTESALA, 1, 1, 255, 43, 52, 38, 39} };
+const Puerta n1_vitrina_puertas[1] = { {LADO_DER, CERR_JEFE, SALA_ANTESALA_L, 1, 1, 255, 43, 52, 38, 39} };
 const Cosa n1_vitrina_cosas[1] = { {COSA_JEFE, 0, 160, 424} };
 
 const unsigned char n1_patio_col[2240] = {

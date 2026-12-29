@@ -1134,6 +1134,31 @@ int main(void)
             }
         partida = antes; aj.mejoras = mejoras;
     }
+    /* antesala en largo: por la persiana se vuelve a juguetes solo con la Barrida; la puerta roja da a la vitrina; el pedestal guarda */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida);
+        for (int b = 0; b < 2; b++) {
+            aj.mejoras = b ? M_CHISPA | M_BARRIDA : M_CHISPA;
+            mundo_init(&w, SALA_ANTESALA_L); w.sala.bloques = col_larga(SALA_ANTESALA_L);
+            jugador_init(&w.j, 150, 200);
+            for (int n = 0; n < 200 && !w.pasar; n++) mundo_paso(&w, BTN_DER | BTN_DISPARO | (n == 32 ? BTN_ABAJO : 0));
+            CHECK(w.pasar == (b ? 1 : 0), "la persiana de la antesala %s la Barrida: pasa por %d (x %d)", b ? "con" : "sin", w.pasar, (int)(w.j.x / SUB));
+        }
+        mundo_init(&w, SALA_ANTESALA_L); w.sala.bloques = col_larga(SALA_ANTESALA_L);
+        for (int n = 0; n < 300 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ);
+        CHECK(w.pasar == 2, "la puerta roja de la antesala no pasa (%d)", w.pasar);
+        cruzar(&w); CHECK(w.sala_id == SALA_N1_VITRINA, "la puerta roja lleva a la sala %d", w.sala_id);
+        w.pasar = 1; cruzar(&w); CHECK(w.sala_id == SALA_ANTESALA_L && w.j.x < 80 * SUB, "de la vitrina no se vuelve a la antesala");
+        mundo_init(&w, SALA_ANTESALA_L); w.sala.bloques = col_larga(SALA_ANTESALA_L);
+        jugador_init(&w.j, 160, 200); w.j.energia = 10;
+        for (int i = 0; i < 30; i++) mundo_paso(&w, 0);
+        CHECK(w.guardar && w.j.energia == partida.energia_max && partida.sala_guardado == SALA_ANTESALA_L, "el pedestal de la antesala no recargó o no guardó");
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) CHECK(salas[s].puertas[i].destino != SALA_N1_ANTESALA, "la sala %d todavía lleva a la antesala vieja", s);
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
     {
         static Mundo w;

@@ -603,3 +603,22 @@ JUGUETES, 100x28 bloques (5x2 pantallas), en `tools/largo/juguetes.py`. Es la sa
 | Trabajo de la CPU, máximo | 191 líneas | 262 |
 | DMA por cuadro, máximo | 3.288 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 127 | |
+
+## 28. Antesala del jefe (29 dic 2026, por aprobar)
+
+ANTESALA, 20x14 bloques (una pantalla), en `tools/largo/antesala.py`. Es la sala 9 del juego (`SALA_ANTESALA_L`).
+
+- **Recorrido:** se entra barriendo bajo la persiana de juguetes; en medio, el pedestal que recarga y guarda; a la izquierda, la
+  puerta roja de la vitrina. Sin enemigos, a propósito.
+- **El jefe, en el plano B:** sale de `docs/img/jefe_centro_planos.png` (la imagen aprobada), a su tamaño real, con luz fría y en
+  tonos exactos de su paleta. La trama va solo en el aire de atrás, para que se lea la silueta. El visor late: 8 tiles animados.
+- **Ahorro de tiles:** los del fondo que lo de adelante tapa enteros (telón, pedestal, marco) van vacíos. Así el jefe conserva
+  todos los que se ven. Si el kit y el fondo crecen más, el humo se queda sin VRAM y el juego se detiene con un aviso.
+- **Limpieza del gris:** `limpia()` deja neutro lo casi gris y suaviza el grano del concreto; sin eso sale lleno de motas pardas.
+
+| Medida (emulador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 116 líneas | 262 |
+| DMA por cuadro, máximo | 1.080 bytes | 7.200 |
+| Tiles libres | 155 | |
