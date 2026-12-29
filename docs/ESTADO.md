@@ -52,7 +52,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Piso de ventas en largo | 5 pantallas a escala. Es la sala 3 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 18 |
 | Atrio en largo | 2x5 pantallas. Es la sala 6 del juego; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 19 |
 | Electrónica en largo | 3 pantallas. Es la sala 5 del juego: la Chispa se toma saltando el hueco y llega el rastreador; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 22 |
-| Patio de comidas en largo | 3x2 pantallas, por aprobar. Es la sala 11 del juego y la primera de combate: el rastreador llama oleadas de roedores; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 23 |
+| Patio de comidas en largo | 3x2 pantallas. Es la sala 11 del juego y la primera de combate: el rastreador llama oleadas de roedores; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 23 |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -218,3 +218,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: a los roedores también se les da en la cola: los disparos de SERA agachada les pasaban por encima.
 - 29 dic 2026: patio de comidas en largo, por aprobar. Ocho locales, ventanal con la ciudad en cuatro capas, y oleadas de
   roedores. 221 líneas de CPU de 262 peleando, ningún cuadro perdido.
+- 29 dic 2026: Edwin aprobó el patio de comidas en largo. Sigue la ferretería.

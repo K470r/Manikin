@@ -463,7 +463,7 @@ justo encima del techo roto de ventas: la vitrina de la Chispa es la que se ve d
 | DMA por cuadro, máximo | 3.488 bytes | 7.200 |
 | Tiles libres | 121 | |
 
-## 23. Patio de comidas en largo (29 dic 2026, por aprobar)
+## 23. Patio de comidas en largo (29 dic 2026, aprobado)
 
 PATIO, 60x28 bloques (3x2 pantallas), en `tools/largo/patio.py`. Es la sala 11 del juego (`SALA_PATIO_L`).
 
