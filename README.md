@@ -30,7 +30,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 1 Bodega de recarga | 5 x 1 | Aprobada |
 | 3 Piso de ventas | 5 x 1 | Aprobada |
 | 6 Atrio colapsado | 2 x 5 | Aprobada |
-| 5 Electrónica | 3 x 1 | Por aprobar |
+| 5 Electrónica | 3 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)

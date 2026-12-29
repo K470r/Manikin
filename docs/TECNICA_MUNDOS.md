@@ -435,7 +435,7 @@ Son los de siempre; sus animaciones están en `docs/enemigos/nivel1.md`. Se pone
 | Trabajo de la CPU, máximo | 190 líneas | 204 líneas | 262 |
 | DMA por cuadro, máximo | 3.248 bytes | 2.616 bytes | 7.200 |
 
-## 22. Electrónica en largo (25 dic 2026, por aprobar)
+## 22. Electrónica en largo (25 dic 2026, aprobada)
 
 ELECTRONICA, 60x14 bloques (3 pantallas), en `tools/largo/electronica.py`. Es la sala 5 del juego (`SALA_ELECTRONICA_L`) y está
 justo encima del techo roto de ventas: la vitrina de la Chispa es la que se ve desde abajo.
