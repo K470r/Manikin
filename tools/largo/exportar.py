@@ -38,6 +38,7 @@ import electronica   # noqa: E402
 import patio         # noqa: E402
 import ferreteria    # noqa: E402
 import escalera      # noqa: E402
+import pasillo       # noqa: E402
 import arte          # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
@@ -272,6 +273,12 @@ def convertir(par):
     traz = getattr(s, "trazada", False)
     quietos = np.zeros((s.bh * 2, s.bw * 2), bool)
     for x0, x1, y0, y1 in getattr(s, "nitido", []): quietos[y0 // 8:-(-y1 // 8), x0 // 8:-(-x1 // 8)] = True
+    if getattr(s, "repetidos", 0):      # lo que se repite exacto (o es igual a algo nítido) cuesta un solo tile: tampoco se toca
+        q = np.concatenate([s.img * s.al[..., None], s.al[..., None]], 2).round(4)
+        q = q.reshape(s.bh * 2, 8, s.bw * 2, 8, 4).swapaxes(1, 2).reshape(quietos.size, -1)
+        _, cual, veces = np.unique(q, axis=0, return_inverse=True, return_counts=True); cual = cual.reshape(-1)
+        nit = np.zeros(len(veces), bool); nit[cual[quietos.reshape(-1)]] = True
+        quietos |= (nit | (veces >= s.repetidos))[cual].reshape(quietos.shape)
     if traz: cel, kit, antes = trazado(s.img, s.al, pals, getattr(s, "kit_max", KIT_MAX), quietos, getattr(s, "fija", None))
     else:
         kit = Banco(pals)
@@ -412,7 +419,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

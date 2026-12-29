@@ -548,3 +548,32 @@ ESCALERA, 20x84 bloques (1x6 pantallas), en `tools/largo/escalera.py`. Es la sal
 | Trabajo de la CPU, máximo | 201 líneas | 262 |
 | DMA por cuadro, máximo | 3.288 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 205 | |
+
+## 26. Pasillo de vitrinas en largo (29 dic 2026, por aprobar)
+
+PASILLO, 160x14 bloques (8x1 pantallas), en `tools/largo/pasillo.py`. Es la sala 15 del juego (`SALA_PASILLO_L`).
+Diez tramos de 240 px entre el atrio (izquierda) y la escalera (derecha):
+
+| Tramo | Qué hay | Peligro |
+|---|---|---|
+| 0 | Moda | |
+| 1, 4 y 8 | Ventanal a la calle y letreros caídos que se pisan (72 y 104 px) | Cable pelado y vaina en el 4 |
+| 2, 6 y 9 | Locales cerrados; carrito de venta en el 2 y el 6 | Vaina en el 2 y en el 6 |
+| 3 y 7 | Zapatos y libros | |
+| 5 | Moda, con el vidrio roto desde adentro y dos pedestales vacíos | De ahí salieron los dos maniquíes poseídos |
+
+- **Fondo:** nubes que se mueven solas, ciudad, acera de enfrente y carros quemados, a 10, 28, 60 y 104 de 256. Se ve por los
+  ventanales y por la ventana alta que corre encima de todos los locales.
+- **Repetir exacto** (`iguala()` y `s.repetidos`): la luz hace distintos a dos módulos iguales y el agrupador de tiles los
+  emborrona. Aquí se copian píxel a píxel de un tramo modelo (pilar, dintel, persiana, estantes, techo, piso), y lo que se
+  repite cuatro veces o más queda intacto y cuesta un solo tile. Lo ahorrado va a letreros, maniquíes y mercancía.
+- **Trazado:** cada franja usa solo los objetos y luces cercanos; el borrador bajó de más de 2 minutos a 16 segundos.
+- **Paleta:** grises neutros con rojo y ámbar para las vitrinas; la segunda (`PAL_CALLE`) es la noche violeta.
+- **Pruebas:** de punta a punta en los dos sentidos sin habilidades; las salas vecinas llegan bien.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 187 líneas | 262 |
+| DMA por cuadro, máximo | 3.152 bytes | 7.200 |
+| Tiles libres, sin contar enemigos | 143 | |

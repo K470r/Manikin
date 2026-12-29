@@ -944,7 +944,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO) continue;
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO || s == SALA_N1_PASILLO) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 int k = salas[s].puertas[i].pareja;
                 CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);
@@ -1063,6 +1063,29 @@ int main(void)
                 w.n_obj = 0;
                 for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
                 CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en la escalera", s);
+            }
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* el pasillo en largo: de punta a punta en los dos sentidos, sin habilidades, y por arriba hasta los letreros caídos */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        int alto;
+        for (int k = 0; k < 2; k++) {
+            unsigned a = explorar(SALA_PASILLO_L, 0, 0, k ? 60 : 2500, 200, &alto);
+            CHECK(a == 3 && alto == 96, "en el pasillo llega a las puertas %x y pisa a %d", a, alto);
+        }
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_PASILLO, "la sala %d todavía lleva al pasillo viejo", s);
+                if (salas[s].puertas[i].destino != SALA_PASILLO_L) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(w.sala_id == SALA_PASILLO_L && !sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega mal al pasillo (%d,%d)", s, x, y);
+                w.n_obj = 0;
+                for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+                CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en el pasillo", s);
             }
         partida = antes; aj.mejoras = mejoras;
     }
