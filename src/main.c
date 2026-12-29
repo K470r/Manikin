@@ -715,6 +715,15 @@ static void vestir(u8 i, u16 pose)
     SPR_setAnimAndFrame(spr_obj[i], l->anim, l->img);
 }
 
+/* en una sala a oscuras, un enemigo sin prioridad se ve en sombra (humo.h). Va normal cuando toca un claro, porque los tiles
+ * con luz lo taparían, y en el fogonazo de sus disparos */
+static bool a_la_luz(const SalaLarga *g, const Obj *o, s16 x, s16 medio)
+{
+    if (o->golpe || (o->tipo == COSA_SOLDADO && o->estado == OE_DISPARA && o->t >= 20 && o->t < 46)) return TRUE;
+    for (u16 i = 0; i < g->n_claros; i++) if (x + medio > g->claros[i][0] && x - medio < g->claros[i][1]) return TRUE;
+    return FALSE;
+}
+
 static bool n1_hay;             /* la sala tiene cosas que dibujar */
 
 /* al entrar a una sala del nivel 1: un sprite por cosa que se ve; los enemigos iguales comparten los tiles */
@@ -772,6 +781,8 @@ static void n1_ocultar(void)
 static void n1_dibujar(void)
 {
     u8 orbes = 0;
+    const SalaLarga *g = larga();
+    if (g && !g->n_claros) g = NULL;
     lug_subido = FALSE;
     if (lug_espera != 0xFF && !lug[lug_espera].visto) lug_espera = 0xFF;    /* el que esperaba ya no se ve */
     for (u8 k = 0; k < n_lug; k++) lug[k].visto = FALSE;
@@ -798,6 +809,7 @@ static void n1_dibujar(void)
             vestir(i, pose_de(o, &ancla));
             y -= ancla;
             SPR_setHFlip(s, o->dir < 0);
+            if (g) SPR_setPriority(s, a_la_luz(g, o, x, w / 2));
             if (o->estado == OE_MUERE ? (o->t > 9 && (m.t & 2)) : (o->golpe & 2)) si = FALSE;      /* parpadea */
         } else switch (o->tipo) {
         case COSA_VAPOR: si = o->estado; y -= h; SPR_setFrame(s, (m.t >> 2) & 1); break;

@@ -104,6 +104,7 @@ void objetos_init(Mundo *m)
         if (ES_ENEMIGO(c->tipo)) o->vida = DATOS[c->tipo].vida;
         if (c->tipo == COSA_CABLE_PELADO) { o->x0 = c->x; o->x1 = c->extra; }
         if (c->tipo == COSA_MANIQUI && c->extra == 1) o->estado = OE_DUERME;    /* quieto entre los de la vitrina */
+        if (c->tipo == COSA_SOLDADO && c->extra) o->dir = -o->dir;      /* empieza la patrulla hacia el otro lado */
         if (c->tipo == COSA_VAINA) { o->dir = c->x < s->w * 4 ? 1 : -1; o->t = 20; }     /* no empieza escupiendo */
         /* el rastreador de la alarma de electrónica entra al tomar la Chispa */
         if (c->tipo == COSA_RASTREADOR && c->extra == 1 && !(aj.mejoras & M_CHISPA)) o->activo = 0;
@@ -113,7 +114,15 @@ void objetos_init(Mundo *m)
 }
 
 /* --- movimiento de los que caminan ------------------------------------------------------------------------------ */
-static int en_piso(const Sala *s, int32_t x, int32_t y) { return sala_solida(s, x, y); }
+static int en_piso(const Sala *s, int32_t x, int32_t y)
+{
+    if (sala_solida(s, x, y)) return 1;
+    for (uint8_t i = 0; i < s->n_bloq; i++) {           /* una escotilla cerrada también se pisa */
+        const Bloqueo *b = &s->bloq[i];
+        if (x >= b->x0 && x < b->x1 && y >= b->y0 && y < b->y1) return 1;
+    }
+    return 0;
+}
 
 /* un paso horizontal de v (1/256 px) por el piso; devuelve 1 si chocó o llegó a un borde (y no se cae) */
 static int andar(const Sala *s, Obj *o, int32_t v, int caer_bordes)

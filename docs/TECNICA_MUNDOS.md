@@ -668,3 +668,26 @@ RAMPA, 40x14 bloques (2x1 pantallas), en `tools/largo/rampa.py`. Es la sala 21 d
 | Trabajo de la CPU, máximo | 155 líneas | 262 |
 | DMA por cuadro, máximo | 2.672 bytes | 7.200 |
 | Tiles libres | 69 | |
+
+## 31. Estacionamiento en largo, a oscuras (29 dic 2026, por aprobar)
+
+ESTACIONA, 160x14 bloques (8x1 pantallas), en `tools/largo/estacionamiento.py`. Es la sala 22 del juego (`SALA_ESTACIONA_L`).
+
+- **Recorrido:** persiana de la rampa, dos carros, jaula y escotilla del montacargas (piden el cable), el taxi con la alarma, la
+  pasarela de servicio, el techo caído, otro carro, y la barrera junto a la salida. Se cruza en los dos sentidos sin habilidades.
+- **Oscuridad:** es el modo Shadow del VDP. Los tiles sin prioridad se ven a la mitad de su brillo, así que se guardan al doble. Con
+  prioridad van solo los que tienen luz: la entrada, el haz de los faros y el taxi, y la salida. No se marca con luz un tile que deje
+  ver el fondo, porque su prioridad también aclara lo que hay detrás.
+- **Enemigos:** `SalaLarga.claros` da los tramos con luz. Fuera de ellos el sprite va sin prioridad, en sombra; `a_la_luz()` en
+  `src/main.c` se la devuelve al tocar un claro (si no, los tiles con luz lo taparían), al disparar y al recibir un golpe.
+- **Cubrirse:** los carros son sólidos. Agachada detrás de uno ningún soldado ve a SERA; de pie, la bala va alta y agachada le pasa por encima.
+- **Tres soldados y un rastreador.** El primero patrulla hacia SERA (`extra` = 1 en su ficha). `en_piso()` cuenta las
+  escotillas cerradas como piso para los que caminan.
+- **Tiles:** diez tramos de 8 m que comparten dibujo (`iguala`): 745 en el kit. Las direccionales del taxi son tiles animados con huecos (NaN en `anim_kit`).
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 192 líneas | 262 |
+| DMA por cuadro, máximo | 3.960 bytes | 7.200 |
+| Tiles libres | 156 | |

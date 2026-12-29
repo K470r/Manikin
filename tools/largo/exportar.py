@@ -42,6 +42,7 @@ import juguetes
 import antesala      # noqa: E402
 import pasillo       # noqa: E402
 import rampa         # noqa: E402
+import estacionamiento   # noqa: E402
 import arte          # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
@@ -295,7 +296,7 @@ def convertir(par):
     faltan = sum(c.shape[1] * c.shape[2] // 64 for c, _ in anim_kit)
     for cuadros, lugares in anim_kit:
         base = len(kit.tiles); nc, ah, aw = cuadros.shape[:3]; nt = ah * aw // 64
-        q, pt = animado(cuadros, pals)
+        hueco = np.isnan(cuadros[..., 0]); q, pt = animado(np.nan_to_num(cuadros), pals); q[hueco] = 0      # NaN: se ve el fondo
         fichas.append(f"{{0, {-faltan}, {nt}, {nc}, 4, {len(pasos)}}}"); faltan -= nt
         for k in range(nc):
             for y in range(0, ah, 8):
@@ -398,8 +399,10 @@ def convertir(par):
         gen[-1:] = [f"static const HumoZona {n}_humo_z[] = {{{', '.join('{%d, %d}' % z for z in humo['zonas'])}}};",
                     f"static const s16 {n}_humo_b[][2] = {{{', '.join('{%d, %d}' % b for b in humo['bocas'])}}};",
                     f"static const HumoSala {n}_humo = {{ {n}_humo_z, {n}_humo_b, {len(humo['bocas'])}, {humo['y0']}, {humo['y1']}, {humo.get('alta', 0)} }};", ""]
+    claros = getattr(s, "claros", ())
+    if claros: gen.append(f"static const s16 {n}_claros[][2] = {{{', '.join('{%d, %d}' % c for c in claros)}}};")
     tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
-                 f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'}, {getattr(s, 'vfactor', 0)} }},")
+                 f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'}, {getattr(s, 'vfactor', 0)}, {f'{n}_claros, {len(claros)}' if claros else 'NULL, 0'} }},")
     dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
           f"fondo {len(fb.tiles)} (salían {antes_b})")
     # lógica
@@ -423,7 +426,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala(), estacionamiento.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

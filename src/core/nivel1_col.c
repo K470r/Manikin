@@ -915,7 +915,7 @@ const unsigned char n1_rampa_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_rampa_puertas[3] = { {LADO_ARR, CERR_LUZ, SALA_ATRIO_L, 7, 1, 255, 0, 2, 12, 19}, {LADO_DER, CERR_TERMINAL, SALA_N1_ESTACIONAMIENTO, 0, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_UNA_VIA, SALA_N1_CALDERAS, 1, 0, 4, 9, 18, 0, 1} };
+const Puerta n1_rampa_puertas[3] = { {LADO_ARR, CERR_LUZ, SALA_ATRIO_L, 7, 1, 255, 0, 2, 12, 19}, {LADO_DER, CERR_TERMINAL, SALA_ESTACIONA_L, 0, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_UNA_VIA, SALA_N1_CALDERAS, 1, 0, 4, 9, 18, 0, 1} };
 const Cosa n1_rampa_cosas[1] = { {COSA_RASTREADOR, 0, 200, 120} };
 
 const unsigned char n1_estacionamiento_col[4480] = {
@@ -981,7 +981,7 @@ const unsigned char n1_salida_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_salida_puertas[1] = { {LADO_IZQ, CERR_LIBRE, SALA_N1_ESTACIONAMIENTO, 1, 1, 255, 15, 24, 0, 1} };
+const Puerta n1_salida_puertas[1] = { {LADO_IZQ, CERR_LIBRE, SALA_ESTACIONA_L, 1, 1, 255, 15, 24, 0, 1} };
 const Cosa n1_salida_cosas[2] = { {COSA_SALIDA, 0, 580, 152}, {COSA_SOLDADO, 0, 200, 200} };
 
 const unsigned char n1_calderas_col[4480] = {
@@ -1047,6 +1047,6 @@ const unsigned char n1_montacargas_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_montacargas_puertas[1] = { {LADO_ARR, CERR_CABLE, SALA_N1_ESTACIONAMIENTO, 2, 1, 255, 0, 2, 16, 23} };
+const Puerta n1_montacargas_puertas[1] = { {LADO_ARR, CERR_CABLE, SALA_ESTACIONA_L, 2, 1, 255, 0, 2, 16, 23} };
 const Cosa n1_montacargas_cosas[1] = { {0} };
 

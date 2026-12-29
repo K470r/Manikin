@@ -1363,6 +1363,49 @@ int main(void)
             for (int i = 0; i < salas[s].n_puertas; i++) CHECK(salas[s].puertas[i].destino != SALA_N1_RAMPA, "la sala %d todavía lleva a la rampa vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
+    /* el estacionamiento en largo: se cruza en los dos sentidos sin habilidades; las tres puertas; los carros cubren */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = 0;
+        for (int vuelta = 0; vuelta < 2; vuelta++) {
+            partida.terminal = 1;
+            mundo_init(&w, SALA_ESTACIONA_L); w.sala.bloques = col_larga(SALA_ESTACIONA_L); w.n_obj = 0;
+            jugador_init(&w.j, vuelta ? 2500 : 60, 200);
+            int n = 0, quieta = 0, x = 0;
+            for (; n < 3000 && !w.pasar; n++) {
+                quieta = a_px(w.j.x) == x ? quieta + 1 : 0; x = a_px(w.j.x);
+                mundo_paso(&w, (vuelta ? BTN_IZQ : BTN_DER) | (quieta > 3 && w.j.en_suelo ? BTN_SALTO : w.j.en_suelo ? 0 : BTN_SALTO));
+            }
+            CHECK(w.pasar == (vuelta ? 1 : 2), "estacionamiento, %s: sale por %d en %d cuadros (x %d)", vuelta ? "de vuelta" : "de ida", w.pasar, n, a_px(w.j.x));
+            if (w.pasar) { cruzar(&w); CHECK(w.sala_id == (vuelta ? SALA_RAMPA_L : SALA_N1_SALIDA), "del estacionamiento se llega a la sala %d", w.sala_id); }
+        }
+        /* se llega apoyada desde las tres vecinas */
+        partida.terminal = 1;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++) for (int i = 0; i < salas[s].n_puertas; i++) {
+            CHECK(salas[s].puertas[i].destino != SALA_N1_ESTACIONAMIENTO, "la sala %d todavía lleva al estacionamiento viejo", s);
+            if (salas[s].puertas[i].destino != SALA_ESTACIONA_L) continue;
+            mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); w.n_obj = 0;
+            for (int n = 0; n < 120 && !w.pasar; n++) mundo_paso(&w, salas[s].puertas[i].pareja == 2 ? BTN_DER : 0);
+            CHECK(w.sala_id == SALA_ESTACIONA_L && !w.pasar && w.j.en_suelo, "de la sala %d no queda de pie en el estacionamiento (x %d, y %d)", s, a_px(w.j.x), a_px(w.j.y));
+        }
+        /* la escotilla del montacargas está cerrada: el soldado le pasa por encima */
+        {
+            mundo_init(&w, SALA_ESTACIONA_L); w.sala.bloques = col_larga(SALA_ESTACIONA_L);
+            int cruza = 0;
+            for (int n = 0; n < 1200; n++) { w.j.estado = E_APAGADO; w.j.t_estado = 0; w.j.x = w.obj[1].x; mundo_paso(&w, 0); cruza |= a_px(w.obj[1].x) < 1090; }
+            CHECK(cruza && a_px(w.obj[1].y) == 200, "el soldado no cruza la escotilla (x %d, y %d)", a_px(w.obj[1].x), a_px(w.obj[1].y));
+        }
+        /* agachada detrás de un carro ningún soldado la ve; de pie sobre el capó, sí */
+        for (int alto = 0; alto < 2; alto++) {
+            mundo_init(&w, SALA_ESTACIONA_L); w.sala.bloques = col_larga(SALA_ESTACIONA_L);
+            jugador_init(&w.j, alto ? 690 : 540, alto ? 168 : 200);
+            int e = w.j.energia, tiros = 0;
+            for (int n = 0; n < 900; n++) { mundo_paso(&w, alto ? 0 : BTN_ABAJO); for (int i = 0; i < TIRO_MAX; i++) tiros += w.tiro[i].vida != 0; }
+            CHECK(alto ? tiros > 0 && w.j.energia < e : !tiros && w.j.energia == e, "%s: %d tiros, energía %d de %d", alto ? "sobre el capó" : "detrás del carro", tiros, w.j.energia, e);
+        }
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
     {
         static Mundo w;

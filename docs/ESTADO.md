@@ -59,6 +59,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Juguetes y deportes en largo | 5x2 pantallas. Es la sala 8 del juego: del atrio a la persiana de la antesala, con el atajo que cae a electrónica; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 27 |
 | Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva a la pelea | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
 | Rampa del sótano en largo | 2x1 pantallas. Es la sala 21 del juego, detrás de la compuerta del atrio. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 30 |
+| Estacionamiento en largo, a oscuras (por aprobar) | 8x1 pantallas. Es la sala 22 del juego. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 31 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -67,7 +68,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 ## 3. Qué falta y qué está abierto
 
 **Trabajo pendiente**
-- **Sótano del centro comercial** (rampa, estacionamiento, salida) y las salas fuera del camino: se juegan en su versión corta.
+- **Sótano del centro comercial** (falta la salida) y las salas fuera del camino: se juegan en su versión corta.
 - **Continuar:** el pedestal marca la sala de guardado, pero la partida todavía no se escribe en la SRAM y el título
   no tiene "Continuar". Plan: 3 ranuras.
 - **Mejoras sobre el sprite de SERA** (hombreras, arma más grande, cuchillas en el giro, suciedad por nivel): cada una
@@ -264,3 +265,6 @@ Más detalle: `tools/editor/LEEME.md`.
   franjas de seguridad van pintadas en el suelo, con su perspectiva (pedido de Edwin). El rastreador ya no golpea a SERA al entrar.
   155 líneas de CPU de 262, ningún cuadro perdido. La ROM pasa a 4,5 MB y su cabecera se ajustó.
 - 29 dic 2026: Edwin aprobó la rampa del sótano. Sigue el estacionamiento.
+- 29 dic 2026: estacionamiento en largo, por aprobar. Primera sala a oscuras: casi todo va en sombra y los soldados solo se ven bien
+  al cruzar la luz o al disparar. Agachada detrás de un carro, SERA queda cubierta. Una escotilla cerrada ahora también es piso
+  para los enemigos. 192 líneas de CPU de 262, ningún cuadro perdido.

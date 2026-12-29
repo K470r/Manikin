@@ -165,5 +165,17 @@ extern const u8 l13_col[98];
 extern const u8 l13_fondo_a[4608];
 extern const u8 l13_fondo_t[6688];
 extern const u8 l13_fondo_m[4096];
+extern const u8 l14_kit0[1688];
+extern const u8 l14_kit1[2202];
+extern const u8 l14_kit2[2034];
+extern const u8 l14_kit3[2334];
+extern const u8 l14_kit4[2420];
+extern const u8 l14_kit5[1566];
+extern const u8 l14_blq[7016];
+extern const u8 l14_mapa[2402];
+extern const u8 l14_col[228];
+extern const u8 l14_fondo_a[7680];
+extern const u8 l14_fondo_t[5280];
+extern const u8 l14_fondo_m[4096];
 
 #endif // _RES_LARGO_RES_H_

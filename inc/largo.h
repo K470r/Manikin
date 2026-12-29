@@ -21,6 +21,7 @@ typedef struct {
     const Fondo *fondo;
     const HumoSala *humo;                   /* NULL: sin humo, y sin Shadow/Highlight */
     u16 fondo_v;                            /* fondo_vertical (inc/fondo.h): 0 en las salas bajas */
+    const s16 (*claros)[2]; u16 n_claros;   /* sala a oscuras: los tramos con luz (x0, x1). Fuera de ellos los enemigos van en sombra */
 } SalaLarga;
 
 /* Descomprime el mapa y la colisión en RAM. Devuelve la colisión, para Sala.bloques. */
