@@ -3,7 +3,7 @@
 #include "core/partida.h"
 
 #define VIDA_CODO   14
-#define VIDA_VISOR  22
+#define VIDA_VISOR  40
 #define VIDA_NUCLEO 18
 
 static uint16_t azar(Jefe *q) { q->semilla = (uint16_t)(q->semilla * 25173u + 13849u); return q->semilla >> 5; }

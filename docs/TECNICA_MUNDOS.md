@@ -632,7 +632,7 @@ Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en
 - **Planos:** el atrio en el A y el cuerpo en el B, por delante. El cuerpo se balancea con el desplazamiento por línea: los pies
   quedan quietos y la cabeza se mueve más. Romperle la cabeza o abrirle el pecho cambia solo unas decenas de tiles.
 - **Antebrazos:** sprites girados desde el codo, un dibujo cada 4 grados, y se sube uno por cuadro. Traslapan con el codo.
-- **Vidas:** 14 cada codo, 22 el visor y 18 el núcleo. Los antebrazos y la cabeza se sueltan en cualquier orden.
+- **Vidas:** 14 cada codo, 40 el visor (eran 22; Edwin pidió que la cabeza aguantara más) y 18 el núcleo. Los antebrazos y la cabeza se sueltan en cualquier orden.
 - **Al caer** se hunde y se borra fila por fila: si no, daría la vuelta al plano y saldría por arriba.
 - **320 px de sprites por línea:** durante la pelea solo se ve en el piso la última parte caída, y al final se ven todas. El polvo
   va al final de la lista: si en una línea no cabe todo, falta polvo y no un pedazo del jefe.
@@ -643,6 +643,6 @@ Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en
 |---|---|---|
 | Cuadros perdidos | 0 | 0 |
 | Trabajo de la CPU, máximo | 185 líneas | 262 |
-| DMA por cuadro, máximo | 4.360 bytes | 7.200 |
+| DMA por cuadro, máximo | 4.344 bytes | 7.200 |
 | Tiles de VRAM | 1.159 | 1.200 |
 | Sprites por línea / en total, máximo | 15 / 34 | 20 / 80 |

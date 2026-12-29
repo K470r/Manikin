@@ -252,3 +252,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: pelea con el jefe del centro comercial, por aprobar (sala 10, detrás de la puerta roja). Si SERA cae, la pelea
   vuelve a empezar con la energía llena. Peor cuadro: 185 líneas de CPU de 262, ninguno perdido. Prueba nueva, `tests/jefe.py`:
   juega la pelea entera en la ROM.
+- 29 dic 2026: pedido de Edwin: la cabeza del jefe aguanta más daño, 40 en vez de 22. Lo demás de la pelea queda igual.

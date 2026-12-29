@@ -31,6 +31,13 @@ def pelea(descuido):
     return [tuple(map(int, l.split())) for l in open(f)]
 
 
+def descuidada():
+    """Una pelea ganada por alguien que cada tanto se queda quieto. Si cambia la dificultad, puede ser otra: se busca."""
+    for d in range(70, 200, 10):
+        if pelea(d)[-1][1] == 4: return d
+    sys.exit("FALLA: jugando con descuidos no se gana ninguna pelea")
+
+
 def entra(nombre, v):
     r = L.Recorrido(nombre, -1); r.menu(defecto=1, sala=1).nada(20).menu(defecto=1, sala=JEFE - E.SALA_INICIO).nada(20)
     t0 = r.t
@@ -94,13 +101,16 @@ def pausa():
     k = next(i for i, q in enumerate(v) if q[2] == 7) + 60
     r.ord = [o for o in r.ord if int(o.split("-")[0].split("@")[-1]) < t0 + k - 10]; r.t = t0 + k
     r.pulsa("start", 2, 40).pulsa("start", 2, 0)
-    pre = corre("pausa", r, [], [t0 + k - 2, r.t + 60])
-    a, b = (np.asarray(Image.open(f"{pre}{t}.ppm").convert("RGB")).astype(int) for t in (t0 + k - 2, r.t + 60))
-    fondo, cuerpo = cambia(a, b)
+    pre = corre("pausa", r, [], [t0 + k - 2 - d for d in range(0, 40, 6)] + [r.t + 60])
+    # varias fotos de antes y la más parecida: en alguna, el estallido de un disparo tapa el pecho
+    foto = lambda f: np.asarray(Image.open(f).convert("RGB")).astype(int)
+    antes_ = [foto(f"{pre}{t0 + k - 2 - d}.ppm") for d in range(0, 40, 6)]; b = foto(f"{pre}{r.t + 60}.ppm")
+    fondo, cuerpo = (min(q) for q in zip(*(cambia(a, b) for a in antes_)))
     if fondo > 0.02 or cuerpo > 0.08: fallos.append(f"después de la pausa la arena cambió (fondo {fondo:.3f}, cuerpo {cuerpo:.3f})")
     # que la comparación sirva: el jefe entero, antes de perder nada, tiene que salir distinto
     antes = corre("entero", entra("entero", v)[0], [], [t0 + next(i for i, q in enumerate(v) if q[1] == 2) + 20])
-    otro = cambia(a, np.asarray(Image.open(f"{antes}{t0 + next(i for i, q in enumerate(v) if q[1] == 2) + 20}.ppm").convert("RGB")).astype(int))[1]
+    otro = foto(f"{antes}{t0 + next(i for i, q in enumerate(v) if q[1] == 2) + 20}.ppm")
+    otro = min(cambia(a, otro)[1] for a in antes_)
     if otro < 0.16: fallos.append(f"la comparación no distingue el pecho abierto del cerrado ({otro:.3f})")
     print(f"pausa: fondo {fondo:.3f}, cuerpo {cuerpo:.3f} (con el pecho cerrado daría {otro:.3f})")
     return fallos, [(Image.open(f"{pre}{t}.ppm").convert("RGB"), n) for t, n in ((t0 + k - 2, "ANTES DE LA PAUSA"), (r.t + 60, "DESPUES"))]
@@ -136,7 +146,8 @@ def vueltas():
 def main():
     os.makedirs(E.OUT, exist_ok=True)
     for c in ("jefe.estado", "jefe.perdidas", "sala_id", "j.energia"): L.campo(c)
-    with ThreadPoolExecutor(3) as ex: res = list(ex.map(lambda f: f(), (lambda: entera(0), lambda: entera(70), pausa, vueltas)))
+    d = descuidada()
+    with ThreadPoolExecutor(3) as ex: res = list(ex.map(lambda f: f(), (lambda: entera(0), lambda: entera(d), pausa, vueltas)))
     E.hoja([q for _, h in res for q in h], os.path.join(E.OUT, "jefe.png"), cols=6)
     fallos = [f for q, _ in res for f in q]
     if fallos: sys.exit("FALLA:\n" + "\n".join(fallos))
