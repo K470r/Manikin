@@ -269,6 +269,6 @@ Más detalle: `tools/editor/LEEME.md`.
   al cruzar la luz o al disparar. Agachada detrás de un carro, SERA queda cubierta. Una escotilla cerrada ahora también es piso
   para los enemigos. 192 líneas de CPU de 262, ningún cuadro perdido.
 - 29 dic 2026: Edwin aprobó el estacionamiento. Sigue la salida (sala 23).
-- 29 dic 2026: culatazo al disparar (pedido de Edwin), por aprobar. En cada disparo el cañón se mete hacia el cuerpo y sube un poco, los
+- 29 dic 2026: culatazo al disparar (pedido de Edwin), aprobado. En cada disparo el cañón se mete hacia el cuerpo y sube un poco, los
   codos se doblan y el torso se va hacia atrás: 4 cuadros de golpe y 3 de vuelta. Está quieta, agachada, caminando, corriendo y en
   el aire, en todas las direcciones. Solo cambia el dibujo: SERA no se mueve de su sitio y la bala sale de donde salía.
