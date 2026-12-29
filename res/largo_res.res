@@ -79,3 +79,14 @@ BIN l6_col "largo/l6_col.bin" 2 2 0 LZ4W
 BIN l6_fondo_a "largo/l6_fondo_a.bin" 2 2 0 NONE
 BIN l6_fondo_t "largo/l6_fondo_t.bin" 2 2 0 NONE
 BIN l6_fondo_m "largo/l6_fondo_m.bin" 2 2 0 NONE
+BIN l7_kit0 "largo/l7_kit0.bin" 2 2 0 LZ4W
+BIN l7_kit1 "largo/l7_kit1.bin" 2 2 0 LZ4W
+BIN l7_kit2 "largo/l7_kit2.bin" 2 2 0 LZ4W
+BIN l7_kit3 "largo/l7_kit3.bin" 2 2 0 LZ4W
+BIN l7_kit4 "largo/l7_kit4.bin" 2 2 0 LZ4W
+BIN l7_kit5 "largo/l7_kit5.bin" 2 2 0 LZ4W
+BIN l7_blq "largo/l7_blq.bin" 2 2 0 NONE
+BIN l7_mapa "largo/l7_mapa.bin" 2 2 0 LZ4W
+BIN l7_col "largo/l7_col.bin" 2 2 0 LZ4W
+BIN l7_fondo_t "largo/l7_fondo_t.bin" 2 2 0 NONE
+BIN l7_fondo_m "largo/l7_fondo_m.bin" 2 2 0 NONE

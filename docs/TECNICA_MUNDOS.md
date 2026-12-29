@@ -462,3 +462,31 @@ justo encima del techo roto de ventas: la vitrina de la Chispa es la que se ve d
 | Trabajo de la CPU, máximo | 173 líneas | 262 |
 | DMA por cuadro, máximo | 3.488 bytes | 7.200 |
 | Tiles libres | 121 | |
+
+## 23. Patio de comidas en largo (29 dic 2026, por aprobar)
+
+PATIO, 60x28 bloques (3x2 pantallas), en `tools/largo/patio.py`. Es la sala 11 del juego (`SALA_PATIO_L`).
+
+| Tramo (px) | Qué hay |
+|---|---|
+| 0 a 352 | Dos pisos de locales; a la izquierda, el atrio, arriba y abajo. En el de abajo, un neón caído sobre un charco |
+| 352 a 608 | El vacío bajo el tragaluz: la fuente seca, tres cerchas para subir y cruzar, y el ventanal |
+| 608 a 960 | Más locales; arriba, la ferretería; abajo, la reja de seguridad, que pide la luz del jefe |
+
+- **Todo se repite cada 144 px.** Los ocho locales tienen la misma forma y cambian de letrero, luz y persiana: 672 tiles
+  como mucho para seis pantallas.
+- **La ciudad** es un plano B propio: cielo con humo, horizonte, edificios y azoteas, cada uno a su velocidad. Detrás de cada
+  fila va el color de la anterior, así no se ve el corte. Al bajar un piso sube 31 px.
+- **Oleadas** (`llamar` en `src/core/objetos.c`). El rastreador con `extra` = `LLAMA` hace entrar dos roedores, uno por cada
+  lado y fuera de la pantalla, cada 6 segundos que ve a SERA y hasta 3 veces. Los que siguen vivos no se repiten.
+- **Prueba.** `tests/test_core.c` pone a SERA en todas las posiciones de la sala y comprueba que siempre entra alguno, de pie y
+  sin quedar metido en nada. También que se sube y se cruza sin habilidades, y que la reja no se abre sin la luz.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 221 líneas | 262 |
+| DMA por cuadro, máximo | 3.664 bytes | 7.200 |
+| Tiles libres, sin contar enemigos | 246 | |
+
+Al caer SERA y reaparecer lejos se redibuja la pantalla entera y se pierden 2 cuadros; pasa en todas las salas largas.

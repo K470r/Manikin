@@ -31,6 +31,7 @@ typedef struct {
     int16_t x0, x1;             /* patrulla (voladores) o tramo (cable pelado) en px */
     int16_t y0;                 /* altura de patrulla (voladores) */
     int16_t extra;
+    uint8_t oleadas;            /* rastreador que llama: las que ya salieron */
 } Obj;
 
 typedef struct { int32_t x, y; int16_t vx, vy; uint8_t vida, dano, espora; } Tiro;
@@ -44,6 +45,12 @@ enum { OE_ANDA = 0, OE_PARA, OE_MIRA, OE_VA, OE_TROPIEZA, OE_DISPARA, OE_MUERE, 
 #define MANIQUI_TIRA  30
 #define MANIQUI_BAJA  56
 #define ROEDOR_PICA_T 24
+
+/* patio de comidas: extra del rastreador que llama y de los roedores que le hacen caso */
+#define LLAMA    2
+#define OLEADAS  3
+#define OLEADA_T 360
+#define ENTRA_X  216             /* a qué distancia de SERA entran: fuera de la pantalla */
 
 /* lo que pasó en el cuadro (para el HUD y main) */
 enum { OAV_NADA = 0, OAV_CHISPA, OAV_BARRIDA, OAV_CELDA, OAV_FRAGMENTO, OAV_MAPA, OAV_GUARDADO, OAV_TERMINAL,

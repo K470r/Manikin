@@ -900,7 +900,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA) continue;
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 int k = salas[s].puertas[i].pareja;
                 CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);
@@ -911,6 +911,86 @@ int main(void)
                 CHECK(!w.pasar && w.j.en_suelo, "de la sala %d no queda de pie en el atrio", s);
             }
         CHECK(vecinas == 8, "llevan al atrio %d puertas, no 8", vecinas);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* el patio de comidas en largo: se sube y se cruza sin habilidades; la reja de seguridad pide la luz; el rastreador
+       llama tres oleadas de roedores, siempre desde fuera de la pantalla */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        mundo_init(&w, SALA_PATIO_L);
+        const Sala *v = &salas[SALA_N1_PATIO];
+        CHECK(w.sala.w == 120 && w.sala.h == 56 && w.sala.n_puertas == v->n_puertas, "el patio en largo: %dx%d, %d puertas", w.sala.w, w.sala.h, w.sala.n_puertas);
+        int alto;
+        static const int desde[][2] = { { 60, 200 }, { 60, 424 }, { 880, 424 }, { 900, 200 } };
+        for (int k = 0; k < 4; k++) {
+            unsigned a = explorar(SALA_PATIO_L, 0, 0, desde[k][0], desde[k][1], &alto);
+            CHECK(a == 7 && alto == 200, "en el patio, desde %d,%d llega a las puertas %x y pisa a %d", desde[k][0], desde[k][1], a, alto);
+        }
+        partida.jefe1 = 1;
+        CHECK(explorar(SALA_PATIO_L, 0, 0, 60, 424, &alto) == 15, "con la luz no se abre la reja de seguridad");
+        partida.jefe1 = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_PATIO, "la sala %d todavía lleva al patio viejo", s);
+                if (salas[s].puertas[i].destino != SALA_PATIO_L) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w);
+                int x = w.j.x / SUB, y = w.j.y / SUB;
+                CHECK(w.sala_id == SALA_PATIO_L && !sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "de la sala %d llega mal al patio (%d,%d)", s, x, y);
+                for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+                CHECK(!w.pasar && w.j.en_suelo, "de la sala %d no queda de pie en el patio", s);
+            }
+        mundo_init(&w, SALA_PATIO_L); w.sala.bloques = col_larga(SALA_PATIO_L);
+        {                                                    /* agachada, SERA tumba a un roedor de un disparo */
+            mundo_init(&w, SALA_PATIO_L); w.sala.bloques = col_larga(SALA_PATIO_L); aj.mejoras = M_CHISPA;
+            jugador_init(&w.j, 640, 424); w.n_obj = 1;
+            Obj *o = &w.obj[0]; o->tipo = COSA_ROEDOR; o->vida = 1; o->extra = 0; o->x = 760 * SUB; o->y = 424 * SUB; o->dir = -1; o->estado = OE_ANDA; o->t = 0;
+            mundo_paso(&w, BTN_DER);
+            for (int n = 0; n < 70 && o->estado != OE_MUERE; n++) mundo_paso(&w, BTN_ABAJO | (n > 12 && n % 10 == 0 ? BTN_DISPARO : 0));
+            CHECK(o->estado == OE_MUERE, "agachada no le da al roedor (energía %d)", w.j.energia);
+            aj.mejoras = 0;
+        }
+        int solos = 0;
+        for (int x = 40; x <= 920; x += 8) for (int y = 120; y <= 424; y += 8) {     /* esté donde esté SERA, entran de pie en un piso y sin quedar metidos en nada */
+            mundo_init(&w, SALA_PATIO_L); w.sala.bloques = col_larga(SALA_PATIO_L);
+            if (sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1)) continue;
+            jugador_init(&w.j, x, y);
+            int dos = 0, ve = 0;
+            for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo == COSA_RASTREADOR) w.obj[i].x = w.j.x;
+            mundo_paso(&w, 0);
+            for (int i = 0; i < w.n_obj; i++) {
+                Obj *o = &w.obj[i];
+                if (o->tipo == COSA_RASTREADOR) ve = o->estado == OE_VA;
+                if (o->tipo != COSA_ROEDOR || !o->activo) continue;
+                int rx = o->x / SUB, ry = o->y / SUB; dos++;
+                CHECK((ry == 200 || ry == 424) && !sala_caja(&w.sala, rx - 16, ry - 16, rx + 16, ry - 1), "con SERA en %d,%d el roedor entra en %d,%d", x, y, rx, ry);
+            }
+            if (ve && !dos) solos++;
+        }
+        CHECK(!solos, "hay %d lugares donde llama y no entra ninguno", solos);
+        mundo_init(&w, SALA_PATIO_L); w.sala.bloques = col_larga(SALA_PATIO_L);
+        jugador_init(&w.j, 480, 400);
+        int ras = -1, sale = 0, cerca = 0, llega = 999; uint8_t vivo[OBJ_MAX] = { 0 };
+        for (int i = 0; i < w.n_obj; i++) {
+            if (w.obj[i].tipo == COSA_RASTREADOR) ras = i;
+            if (w.obj[i].tipo == COSA_ROEDOR) CHECK(!w.obj[i].activo, "un roedor sale antes de que lo llamen");
+        }
+        for (int n = 0; n < 2400; n++) {
+            w.j.energia = 99;
+            mundo_paso(&w, 0);
+            for (int i = 0; i < w.n_obj; i++) {
+                Obj *o = &w.obj[i];
+                if (o->tipo != COSA_ROEDOR) continue;
+                int d = absi_((int)((o->x - w.j.x) / SUB));
+                if (o->activo && !vivo[i]) { sale++; if (d < 176) cerca++; }
+                if (o->activo && d < llega) llega = d;
+                vivo[i] = o->activo;
+                if (o->activo && n % 300 == 299) o->activo = 0;                       /* como si SERA los tumbara; el que sigue vivo no se repite */
+            }
+        }
+        CHECK(ras >= 0 && w.obj[ras].oleadas == OLEADAS && sale >= OLEADAS && sale <= 2 * OLEADAS, "salieron %d roedores en %d oleadas", sale, w.obj[ras].oleadas);
+        CHECK(!cerca && llega < 80, "roedores que salen a la vista: %d; el que más se acercó, a %d px", cerca, llega);
         partida = antes; aj.mejoras = mejoras;
     }
     /* salas largas: SERA camina hasta la puerta, cruza, llega apoyada y puede volver */

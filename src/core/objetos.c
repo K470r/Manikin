@@ -107,6 +107,8 @@ void objetos_init(Mundo *m)
         if (c->tipo == COSA_VAINA) { o->dir = c->x < s->w * 4 ? 1 : -1; o->t = 20; }     /* no empieza escupiendo */
         /* el rastreador de la alarma de electrónica entra al tomar la Chispa */
         if (c->tipo == COSA_RASTREADOR && c->extra == 1 && !(aj.mejoras & M_CHISPA)) o->activo = 0;
+        /* los roedores del patio de comidas esperan a que el rastreador los llame */
+        if (c->tipo == COSA_ROEDOR && c->extra == LLAMA) o->activo = 0;
     }
 }
 
@@ -163,6 +165,47 @@ static Tiro *disparar(Mundo *m, int32_t x, int32_t y, int16_t vx, int16_t vy, ui
 
 static void cambiar(Obj *o, uint8_t e) { o->estado = e; o->t = 0; }
 
+/* el rastreador que llama (extra = LLAMA): cada OLEADA_T cuadros que ve a SERA entran los roedores, uno por cada lado, por el
+ * borde de la pantalla y por el piso donde está ella. Los que ya cayeron vuelven a salir, hasta OLEADAS veces. */
+static int entrar_en(Mundo *m, Obj *r, int32_t x)
+{
+    const Sala *s = &m->sala;
+    int32_t y = a_px(m->j.y) - 8;
+    if (x < 40 || x > s->w * 8 - 40) return 0;
+    for (int n = 0; n < 40; n++, y += 8) {
+        /* un piso con sitio encima; ni una cercha ni el borde de la fuente */
+        if (!sala_solida(s, x, y) || !sala_solida(s, x - 56, y) || !sala_solida(s, x + 56, y)) continue;
+        y &= ~7;
+        if (sala_solida(s, x - 24, y - 4) || sala_solida(s, x, y - 4) || sala_solida(s, x + 24, y - 4)) continue;
+        r->x = x * SUB; r->y = y * SUB; r->vy = 0; r->golpe = 0;
+        r->vida = DATOS[COSA_ROEDOR].vida; r->dir = a_px(m->j.x) > x ? 1 : -1; r->activo = 1;
+        cambiar(r, OE_ANDA);
+        return 1;
+    }
+    return 0;
+}
+
+static int entrar_roedor(Mundo *m, Obj *r, int lado)       /* si de ese lado no cabe, por el otro y más atrás */
+{
+    int32_t sx = a_px(m->j.x);
+    for (int d = ENTRA_X; d <= ENTRA_X + 144; d += 48)
+        if (entrar_en(m, r, sx + lado * d) || entrar_en(m, r, sx - lado * (d + 24))) return 1;
+    return 0;
+}
+
+static void llamar(Mundo *m, Obj *o)
+{
+    if (o->oleadas >= OLEADAS || (o->oleadas && ++o->t < OLEADA_T)) return;
+    int lado = 1, salen = 0;
+    for (uint8_t i = 0; i < m->n_obj; i++) {
+        Obj *r = &m->obj[i];
+        if (r->tipo != COSA_ROEDOR || r->extra != LLAMA) continue;
+        if (!r->activo) salen += entrar_roedor(m, r, lado);
+        lado = -lado;
+    }
+    if (salen) { o->oleadas++; o->t = 0; m->alarma = 90; }
+}
+
 /* --- cada enemigo ---------------------------------------------------------------------------------------------- */
 static void paso_rastreador(Mundo *m, Obj *o)
 {
@@ -170,11 +213,13 @@ static void paso_rastreador(Mundo *m, Obj *o)
     int32_t px = a_px(o->x), sx = a_px(j->x);
     if (ve(m, o, 176, 140, 1)) {
         if (o->estado != OE_VA) { cambiar(o, OE_VA); m->alarma = 90; }
+        if (o->extra == LLAMA) llamar(m, o);
         o->dir = sx > px ? 1 : -1;
         if (absi(sx - px) > 8) o->x += o->dir * 224;
         int32_t meta = a_px(j->y) - 40, py = a_px(o->y);       /* baja hasta la cabeza de SERA */
-        if (meta < o->y0 - 48) meta = o->y0 - 48;
-        if (meta > o->y0 + 48) meta = o->y0 + 48;
+        int32_t sube = o->extra == LLAMA ? 110 : 48;            /* el del patio alcanza los dos pisos */
+        if (meta < o->y0 - sube) meta = o->y0 - sube;
+        if (meta > o->y0 + sube) meta = o->y0 + sube;
         if (py < meta) o->y += 128; else if (py > meta) o->y -= 128;
     } else {
         if (o->estado == OE_VA) cambiar(o, OE_ANDA);
@@ -385,7 +430,7 @@ static void soltar_orbe(Mundo *m, const Obj *o, uint8_t k)
     if (azar(m, k) % 3) return;
     for (int i = 0; i < OBJ_MAX; i++) {
         Obj *n = &m->obj[i];
-        if (i < m->n_obj && n->activo) continue;
+        if (i < m->n_obj && (n->activo || n->extra == LLAMA)) continue;      /* ese lugar es de un roedor que puede volver */
         uint8_t *b = (uint8_t *)n;
         for (unsigned q = 0; q < sizeof(*n); q++) b[q] = 0;
         n->tipo = OBJ_ORBE; n->activo = 1;
