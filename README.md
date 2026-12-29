@@ -38,7 +38,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 8 Juguetes y deportes | 5 x 2 | Aprobada |
 | 9 Antesala del jefe | 1 x 1 | Aprobada |
 | 10 Vitrina principal, pelea con el jefe | 1 x 1 | Aprobada |
-| 21 Rampa del sótano | 2 x 1 | Por aprobar |
+| 21 Rampa del sótano | 2 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)

@@ -647,7 +647,7 @@ Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en
 | Tiles de VRAM | 1.159 | 1.200 |
 | Sprites por línea / en total, máximo | 15 / 34 | 20 / 80 |
 
-## 30. Rampa del sótano en largo (29 dic 2026, por aprobar)
+## 30. Rampa del sótano en largo (29 dic 2026, aprobada)
 
 RAMPA, 40x14 bloques (2x1 pantallas), en `tools/largo/rampa.py`. Es la sala 21 del juego (`SALA_RAMPA_L`).
 
