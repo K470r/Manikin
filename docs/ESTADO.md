@@ -219,3 +219,5 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: patio de comidas en largo, por aprobar. Ocho locales, ventanal con la ciudad en cuatro capas, y oleadas de
   roedores. 221 líneas de CPU de 262 peleando, ningún cuadro perdido.
 - 29 dic 2026: Edwin aprobó el patio de comidas en largo. Sigue la ferretería.
+- 29 dic 2026: pedido de Edwin: los voladores, los roedores y el terrestre hacen una ronda fija de ida y vuelta y ya no van por
+  SERA; el maniquí poseído y el soldado sí ([enemigos/nivel1.md](enemigos/nivel1.md)). Por aprobar en el juego.

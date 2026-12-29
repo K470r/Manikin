@@ -52,6 +52,22 @@ tono de PAL1 elegido a mano, en el mismo orden de claro a oscuro, así cabe en l
 con el ojo ámbar; si ve a SERA, la luz roja de arriba parpadea, pita y llama refuerzos como el volador. Se le dispara al
 ojo. Va donde el volador no cabe: ductos anchos, bodegas y pasillos de servicio.
 
+## Quién va por SERA y quién no (pedido de Edwin, 29 dic) [por aprobar en el juego]
+
+Los voladores, los escorpiones y similares hacen una rutina de ir y volver; los soldados y los maniquíes poseídos van por SERA.
+
+| Enemigo | Qué hace |
+|---|---|
+| Rastreador | Va y viene 192 px y baja 48 px en el medio. Si ve a SERA enciende el ojo y da la alarma, sin dejar su curva |
+| Roedor de cables | Va y viene 192 px por el piso; paredes y bordes la acortan. Pica si tiene a SERA delante y sigue de largo |
+| Rastreador terrestre | Igual, más lento; si la ve se planta, pita y sigue su ronda |
+| Vaina | Fija en la pared; escupe si SERA está cerca |
+| Maniquí poseído | Va por SERA, torpe, como antes |
+| Soldado | Ráfaga, avanza hacia SERA hasta 88 px y otra ráfaga; no se cae por los bordes |
+
+En el patio, los roedores que llama el rastreador entran corriendo y su ronda es todo el piso. `tests/test_core.c` corre a
+cada uno en todas las salas con SERA lejos, a los lados y en medio, y comprueba que no cambia su recorrido.
+
 ## IA del maniquí poseído (Edwin, 17 dic 15:24: "su IA debe ser más torpe")
 
 [propuesta de cómo se ve torpe, Edwin decide] Camina recto hasta chocar con algo y tarda en darse vuelta; reacciona a
