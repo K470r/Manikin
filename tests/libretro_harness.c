@@ -47,7 +47,7 @@
 #include <stdarg.h>
 #include "libretro.h"
 
-#define MAX_DIRECTIVES 256
+#define MAX_DIRECTIVES 4096
 #define MAX_MASH_BTNS  4
 
 typedef struct { unsigned first, last, id, port; } Hold;
@@ -305,10 +305,8 @@ int main(int argc, char **argv)
     }
     const char *corePath = argv[1], *romPath = argv[2];
     unsigned total = (unsigned)atoi(argv[3]);
-    char scriptBuf[8192]; strncpy(scriptBuf, argv[4], sizeof(scriptBuf) - 1);
-    scriptBuf[sizeof(scriptBuf) - 1] = 0;
     outPrefix = argv[5];
-    parse_script(scriptBuf);
+    parse_script(argv[4]);              /* sin copia: una pelea entera pasa de 8 KB */
 
     void *h = dlopen(corePath, RTLD_NOW);
     if (!h) { fprintf(stderr, "dlopen: %s\n", dlerror()); return 2; }
