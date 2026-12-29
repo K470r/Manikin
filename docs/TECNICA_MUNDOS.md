@@ -604,7 +604,7 @@ JUGUETES, 100x28 bloques (5x2 pantallas), en `tools/largo/juguetes.py`. Es la sa
 | DMA por cuadro, máximo | 3.288 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 127 | |
 
-## 28. Antesala del jefe (29 dic 2026, por aprobar)
+## 28. Antesala del jefe (29 dic 2026, aprobada)
 
 ANTESALA, 20x14 bloques (una pantalla), en `tools/largo/antesala.py`. Es la sala 9 del juego (`SALA_ANTESALA_L`).
 
