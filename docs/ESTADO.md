@@ -254,7 +254,8 @@ Más detalle: `tools/editor/LEEME.md`.
   juega la pelea entera en la ROM.
 - 29 dic 2026: pedido de Edwin: la cabeza del jefe aguanta más daño, 40 en vez de 22. Lo demás de la pelea queda igual.
 - 29 dic 2026: Edwin aprobó la pelea con el jefe del centro comercial.
-- 29 dic 2026: pedido de Edwin: la bala de SERA se dibuja en la dirección en que va (horizontal, diagonal o vertical). Por aprobar.
+- 29 dic 2026: pedido de Edwin: la bala de SERA se dibuja en la dirección en que va (horizontal, diagonal o vertical).
 - 29 dic 2026: pedido de Edwin: al apuntar quieta, agachada, en el aire o caminando, SERA sujeta el brazo del cañón con la otra mano
   ([img/sera_dos_manos.png](img/sera_dos_manos.png)); corriendo sigue con una. Caminar apuntando tiene ahora sus propios dibujos (antes usaba
-  los de correr). El maniquí poseído no cambia. Por aprobar.
+  los de correr). El maniquí poseído no cambia.
+- 29 dic 2026: Edwin aprobó la bala orientada y la pose con las dos manos. Sigue el sótano, empezando por la rampa.
