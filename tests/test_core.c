@@ -49,10 +49,10 @@ static int caja_por_puntos(const Sala *s, int32_t x0, int32_t y0, int32_t x1, in
  * caer y saltar quieta, andando o a la carrera, corrigiendo en el aire de varias formas y con el doble salto. Devuelve las
  * puertas a las que llegó (un bit por puerta) y lo más alto que pisó. Así se comprueba que un paso cerrado no se cruza sin
  * su habilidad por la forma de la sala, aunque el cerrojo falle. */
+static uint8_t visto[2048][320];                 /* filas y columnas de 8 px donde ya se paró (explorar) */
 static unsigned explorar(uint8_t id, uint16_t mejoras, int abiertas, int px, int py, int *alto)
 {
     static Mundo w;
-    static uint8_t visto[2048][320];             /* filas y columnas de 8 px donde ya se paró */
     static struct { int16_t x, y; } cola[20000];
     static const int carrera[] = { 0, 10, 40 };
     int n = 0;
@@ -945,7 +945,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO || s == SALA_N1_PASILLO) continue;
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO || s == SALA_N1_PASILLO || s == SALA_N1_JUGUETES) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 int k = salas[s].puertas[i].pareja;
                 CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);
@@ -1087,6 +1087,50 @@ int main(void)
                 w.n_obj = 0;
                 for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
                 CHECK(!w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en el pasillo", s);
+            }
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* juguetes en largo: se cruza en los dos sentidos sin habilidades, la persiana pide la Barrida y el piso roto cae a electrónica */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = partida.mejoras;
+        int alto;
+        static const int16_t desde[][2] = { { 1540, 424 }, { 60, 424 }, { 700, 424 }, { 1100, 424 }, { 1220, 424 }, { 380, 424 }, { 1500, 200 }, { 120, 200 } };
+        for (unsigned k = 0; k < sizeof desde / sizeof *desde; k++) {
+            unsigned a = explorar(SALA_JUGUETES_L, 0, 0, desde[k][0], desde[k][1], &alto);
+            CHECK(a == 5 && alto == 200, "en juguetes, desde %d,%d llega a las puertas %x y pisa a %d", desde[k][0], desde[k][1], a, alto);
+            for (int b = 0; b < 2; b++) {               /* y a los dos lados del vacío, abajo */
+                static const int16_t meta[] = { 60, 1540 };
+                CHECK(visto[424 >> 3][meta[b] >> 3] || visto[424 >> 3][(meta[b] >> 3) + 1] || visto[424 >> 3][(meta[b] >> 3) - 1], "en juguetes, desde %d,%d no llega abajo a %d", desde[k][0], desde[k][1], meta[b]);
+            }
+        }
+        /* la persiana: de pie no pasa; con la Barrida, sí */
+        for (int b = 0; b < 2; b++) {
+            aj.mejoras = b ? M_CHISPA | M_BARRIDA : M_CHISPA;
+            mundo_init(&w, SALA_JUGUETES_L); w.sala.bloques = col_larga(SALA_JUGUETES_L); w.n_obj = 0;
+            jugador_init(&w.j, 180, 424);
+            for (int n = 0; n < 200 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ | BTN_DISPARO | (n == 34 ? BTN_ABAJO : 0));
+            CHECK(w.pasar == (b ? 2 : 0), "la persiana de juguetes %s la Barrida: pasa por %d", b ? "con" : "sin", w.pasar);
+        }
+        aj.mejoras = 0;
+        /* el atajo: cae dentro de electrónica, y de allá no se vuelve */
+        for (int lado = -1; lado <= 1; lado++) {
+            mundo_init(&w, SALA_JUGUETES_L); w.sala.bloques = col_larga(SALA_JUGUETES_L); w.n_obj = 0;
+            w.pasar = 3; cruzar(&w); w.n_obj = 0;
+            int x = w.j.x / SUB, y = w.j.y / SUB, k = 0;
+            CHECK(w.sala_id == SALA_ELECTRONICA_L && !sala_caja(&w.sala, x - J_ANCHO / 2, y - J_ALTO, x + J_ANCHO / 2 - 1, y - 1), "el atajo de juguetes llega mal a electrónica (%d,%d)", x, y);
+            for (; k < 200 && !w.pasar && !w.j.en_suelo; k++) mundo_paso(&w, lado < 0 ? BTN_IZQ : lado ? BTN_DER : 0);
+            CHECK(lado ? w.j.en_suelo && !w.pasar : w.pasar == 1, "cayendo hacia %d: suelo %d, puerta %d, x %d", lado, w.j.en_suelo, w.pasar, (int)(w.j.x / SUB));
+        }
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_JUGUETES, "la sala %d todavía lleva a los juguetes viejos", s);
+                if (salas[s].puertas[i].destino != SALA_JUGUETES_L || salas[s].puertas[i].lado == LADO_ARR) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); w.n_obj = 0;
+                int y = w.j.y / SUB;
+                for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+                CHECK(w.sala_id == SALA_JUGUETES_L && !w.pasar && w.j.en_suelo && w.j.y / SUB == y, "de la sala %d no queda de pie en juguetes", s);
             }
         partida = antes; aj.mejoras = mejoras;
     }

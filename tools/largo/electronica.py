@@ -410,6 +410,7 @@ def sala():
     for a, b, h in (PARLANTES, LAVADORAS, MOSTRADOR): pon(a, b, 0, h)
     pon(*ALTILLO); s.solido(HUECO[0] / 16, y(0), HUECO[1] / 16, 14, 0)
     s.puertas = [dict(lado="aba", r0=25, r1=27, c0=HUECO[0] // 8, c1=HUECO[1] // 8 - 1), dict(lado="der", r0=15, r1=24, c0=118, c1=119)]
+    s.extra = [("ARR", "UNA_VIA", "SALA_JUGUETES_L", 2, 0, 0, 2, HUECO[0] // 8, HUECO[1] // 8 - 1)]      # se cae desde juguetes; no se vuelve
     s.como = "electronica"
     s.inicio = (900, 200)
     s.lugares = [("ENTRADA", 900, 200), ("ALTILLO", 648, 112), ("HUECO", 384, 200), ("TELEVISORES", 200, 200)]

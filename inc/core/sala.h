@@ -69,9 +69,10 @@ static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1
 #define SALA_FERRETERIA_L SALA_L8
 #define SALA_ESCALERA_L SALA_L9
 #define SALA_PASILLO_L SALA_L10
-static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L || s == SALA_ATRIO_L || s == SALA_ELECTRONICA_L || s == SALA_PATIO_L || s == SALA_FERRETERIA_L || s == SALA_ESCALERA_L || s == SALA_PASILLO_L; }     /* las demás son de prueba */
+#define SALA_JUGUETES_L SALA_L11
+static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L || s == SALA_ATRIO_L || s == SALA_ELECTRONICA_L || s == SALA_PATIO_L || s == SALA_FERRETERIA_L || s == SALA_ESCALERA_L || s == SALA_PASILLO_L || s == SALA_JUGUETES_L; }     /* las demás son de prueba */
 /* su lugar en el mapa */
-static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_VENTAS_L ? SALA_N1_VENTAS : s == SALA_ATRIO_L ? SALA_N1_ATRIO : s == SALA_ELECTRONICA_L ? SALA_N1_ELECTRONICA : s == SALA_PATIO_L ? SALA_N1_PATIO : s == SALA_FERRETERIA_L ? SALA_N1_FERRETERIA : s == SALA_ESCALERA_L ? SALA_N1_ESCALERA : s == SALA_PASILLO_L ? SALA_N1_PASILLO : s) - SALA_N1_PRIMERA; }
+static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_VENTAS_L ? SALA_N1_VENTAS : s == SALA_ATRIO_L ? SALA_N1_ATRIO : s == SALA_ELECTRONICA_L ? SALA_N1_ELECTRONICA : s == SALA_PATIO_L ? SALA_N1_PATIO : s == SALA_FERRETERIA_L ? SALA_N1_FERRETERIA : s == SALA_ESCALERA_L ? SALA_N1_ESCALERA : s == SALA_PASILLO_L ? SALA_N1_PASILLO : s == SALA_JUGUETES_L ? SALA_N1_JUGUETES : s) - SALA_N1_PRIMERA; }
 static inline int sala_es_larga(int s) { return s >= SALA_L1 && s < SALAS_N; }
 extern const Sala salas[SALAS_N];
 

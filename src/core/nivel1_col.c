@@ -252,7 +252,7 @@ const unsigned char n1_atrio_col[4032] = {
     1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_atrio_puertas[8] = { {LADO_IZQ, CERR_LIBRE, SALA_VENTAS_L, 3, 1, 255, 46, 55, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_ELECTRONICA_L, 1, 1, 255, 22, 31, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_N1_JUGUETES, 0, 1, 255, 2, 11, 0, 1}, {LADO_ARR, CERR_DOBLE, SALA_N1_JOYERIA, 0, 1, 255, 0, 2, 18, 29}, {LADO_DER, CERR_LIBRE, SALA_PATIO_L, 0, 1, 255, 2, 11, 46, 47}, {LADO_DER, CERR_LIBRE, SALA_PATIO_L, 1, 1, 255, 22, 31, 46, 47}, {LADO_DER, CERR_LIBRE, SALA_PASILLO_L, 0, 1, 255, 46, 55, 46, 47}, {LADO_ABA, CERR_LUZ, SALA_N1_RAMPA, 0, 1, 255, 81, 83, 12, 19} };
+const Puerta n1_atrio_puertas[8] = { {LADO_IZQ, CERR_LIBRE, SALA_VENTAS_L, 3, 1, 255, 46, 55, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_ELECTRONICA_L, 1, 1, 255, 22, 31, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_JUGUETES_L, 0, 1, 255, 2, 11, 0, 1}, {LADO_ARR, CERR_DOBLE, SALA_N1_JOYERIA, 0, 1, 255, 0, 2, 18, 29}, {LADO_DER, CERR_LIBRE, SALA_PATIO_L, 0, 1, 255, 2, 11, 46, 47}, {LADO_DER, CERR_LIBRE, SALA_PATIO_L, 1, 1, 255, 22, 31, 46, 47}, {LADO_DER, CERR_LIBRE, SALA_PASILLO_L, 0, 1, 255, 46, 55, 46, 47}, {LADO_ABA, CERR_LUZ, SALA_N1_RAMPA, 0, 1, 255, 81, 83, 12, 19} };
 const Cosa n1_atrio_cosas[4] = { {COSA_RASTREADOR, 0, 192, 300}, {COSA_RASTREADOR, 0, 120, 480}, {COSA_ROEDOR, 0, 160, 168}, {COSA_ROEDOR, 0, 176, 168} };
 
 const unsigned char n1_joyeria_col[3360] = {
@@ -351,7 +351,7 @@ const unsigned char n1_antesala_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_antesala_puertas[2] = { {LADO_DER, CERR_BARRIDA, SALA_N1_JUGUETES, 1, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_JEFE, SALA_N1_VITRINA, 0, 1, 255, 15, 24, 0, 1} };
+const Puerta n1_antesala_puertas[2] = { {LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L, 1, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_JEFE, SALA_N1_VITRINA, 0, 1, 255, 15, 24, 0, 1} };
 const Cosa n1_antesala_cosas[1] = { {COSA_PEDESTAL, 0, 160, 200} };
 
 const unsigned char n1_vitrina_col[2240] = {

@@ -577,3 +577,29 @@ Diez tramos de 240 px entre el atrio (izquierda) y la escalera (derecha):
 | Trabajo de la CPU, máximo | 187 líneas | 262 |
 | DMA por cuadro, máximo | 3.152 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 143 | |
+
+## 27. Juguetes y deportes en largo (29 dic 2026, por aprobar)
+
+JUGUETES, 100x28 bloques (5x2 pantallas), en `tools/largo/juguetes.py`. Es la sala 8 del juego (`SALA_JUGUETES_L`).
+
+- **Recorrido:** un muro corta el piso de abajo a cada lado del vacío. Se entra desde el atrio, se sube por los tableros de
+  las góndolas (72 y 144 px), se cruza por los puentes y el castillo, y se baja por deportes hasta la persiana a media altura
+  de la antesala, que pide la Barrida. Sin habilidades se cruza en los dos sentidos.
+- **Atajo:** el piso roto (x 928 a 992) cae a electrónica por el techo partido que ya estaba dibujado allá. Solo baja. Las dos
+  puertas no están en el editor: van en `s.extra` de cada sala. El hueco queda encima de la Chispa y del hueco a ventas: quien
+  cae recto toma la Chispa y sigue a ventas; moviéndose a un lado se queda en electrónica.
+- **Estantes por franjas:** siete franjas de 96x24 (cajas, osos, balones, carros, cubos, cascos y lo saqueado), hechas de una
+  mitad repetida. Se combinan de cinco en cinco en 14 estantes. El muro repite su grano cada 16 px.
+- **Dos capas de arte:** lo de adelante se traza entero y se pone encima de los estantes ya armados.
+- **Fondo:** cielo, ciudad, parque de diversiones apagado y árboles, a 10, 24, 52 y 96 de 256.
+- **Enemigos:** un rastreador que ronda el castillo (solo alcanza a quien salta) y un maniquí poseído abajo. Al volver con la
+  Chispa despiertan dos maniquíes más, uno arriba en cada lado.
+- **Pruebas:** desde ocho lugares se llega a todo; la persiana solo deja pasar con la Barrida; el atajo cae bien hacia los
+  dos lados y recto.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 191 líneas | 262 |
+| DMA por cuadro, máximo | 3.288 bytes | 7.200 |
+| Tiles libres, sin contar enemigos | 127 | |

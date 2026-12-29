@@ -38,6 +38,7 @@ import electronica   # noqa: E402
 import patio         # noqa: E402
 import ferreteria    # noqa: E402
 import escalera      # noqa: E402
+import juguetes
 import pasillo       # noqa: E402
 import arte          # noqa: E402
 
@@ -403,12 +404,13 @@ def convertir(par):
     pu = ", ".join("{ LADO_%s, CERR_%s, %s, 0, 1, 255, %d, %d, %d, %d }"
                    % (p["lado"].upper(), p.get("cerrojo", "libre").upper(), p.get("destino", f"SALA_L{2 - i}"), p["r0"], p["r1"], p["c0"], p["c1"]) for p in s.puertas)
     if hasattr(s, "como"): pu = como(s.como, s.puertas)
+    for p in getattr(s, "extra", []): pu += ", { LADO_%s, CERR_%s, %s, %d, %d, 255, %d, %d, %d, %d }" % p     # los atajos nuevos no están en el editor
     cosas = getattr(s, "cosas", [])
     cab = [f"static const Puerta {n}_puertas[] = {{ {pu} }};"]
     if cosas: cab.append(f"static const Cosa {n}_cosas[] = {{ {', '.join('{ %s, %d, %d, %d }' % c for c in cosas)} }};")
     inc.append(("#define LARGO_SALAS_TABLA \\\n" if i == 0 else "") +
                f"    [SALA_L{i + 1}] = {{ .w = {s.bw * 2}, .h = {s.bh * 2}, .toma_y = -1, .inicio_x = {s.inicio[0]}, "
-               f".inicio_y = {s.inicio[1]}, .puertas = {n}_puertas, .n_puertas = {len(s.puertas)}" +
+               f".inicio_y = {s.inicio[1]}, .puertas = {n}_puertas, .n_puertas = {len(s.puertas) + len(getattr(s, 'extra', []))}" +
                (f", .cosas = {n}_cosas, .n_cosas = {len(cosas)}" if cosas else "") + " }," +
                (" \\" if i + 1 < ntot else ""))
     return res, gen, cab, inc, tabla, dice
@@ -419,7 +421,7 @@ def main():
     res = [f"# Salas largas. {AVISO}"]
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     for r, g, c, f, t, d in partes:

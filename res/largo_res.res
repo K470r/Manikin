@@ -125,3 +125,14 @@ BIN l10_mapa "largo/l10_mapa.bin" 2 2 0 LZ4W
 BIN l10_col "largo/l10_col.bin" 2 2 0 LZ4W
 BIN l10_fondo_t "largo/l10_fondo_t.bin" 2 2 0 NONE
 BIN l10_fondo_m "largo/l10_fondo_m.bin" 2 2 0 NONE
+BIN l11_kit0 "largo/l11_kit0.bin" 2 2 0 LZ4W
+BIN l11_kit1 "largo/l11_kit1.bin" 2 2 0 LZ4W
+BIN l11_kit2 "largo/l11_kit2.bin" 2 2 0 LZ4W
+BIN l11_kit3 "largo/l11_kit3.bin" 2 2 0 LZ4W
+BIN l11_kit4 "largo/l11_kit4.bin" 2 2 0 LZ4W
+BIN l11_kit5 "largo/l11_kit5.bin" 2 2 0 LZ4W
+BIN l11_blq "largo/l11_blq.bin" 2 2 0 NONE
+BIN l11_mapa "largo/l11_mapa.bin" 2 2 0 LZ4W
+BIN l11_col "largo/l11_col.bin" 2 2 0 LZ4W
+BIN l11_fondo_t "largo/l11_fondo_t.bin" 2 2 0 NONE
+BIN l11_fondo_m "largo/l11_fondo_m.bin" 2 2 0 NONE

@@ -61,6 +61,7 @@ void mundo_bloqueos(Mundo *m)
         int barrida = p->cerrojo == CERR_BARRIDA;
         if (!barrida && !mundo_puerta_cerrada(m, i)) continue;
         if (p->cerrojo == CERR_DESACOPLE && sala_es_larga(m->sala_id)) continue;    /* el techo ya es sólido ahí; un bloqueo solo gasta CPU */
+        if (p->cerrojo == CERR_UNA_VIA && p->bit == 255) continue;      /* un atajo que solo baja: igual, el techo ya es sólido */
         Bloqueo *b = &s->bloq[s->n_bloq++];
         b->x0 = p->c0 * 8; b->x1 = (p->c1 + 1) * 8; b->y0 = p->r0 * 8; b->y1 = (p->r1 + 1) * 8;
         if (barrida) b->y1 -= 32;               /* persiana a media altura: abajo quedan 32 px (barrida: 26) */

@@ -120,7 +120,18 @@ static const HumoZona l10_humo_z[] = {{560, 1}, {1280, 2}, {1760, 3}, {2561, 1}}
 static const s16 l10_humo_b[][2] = {{450, 46}, {1170, 46}, {1410, 46}, {2130, 46}};
 static const HumoSala l10_humo = { l10_humo_z, l10_humo_b, 4, 26, 70, 0 };
 
-static const SalaLarga salas_largas[10] = {
+static const u16 l11_pal0[16] = {0x000, 0x000, 0x222, 0x444, 0x666, 0x888, 0xAAA, 0xCCE, 0x246, 0x46A, 0x8AE, 0x006, 0x22A, 0x0AC, 0xA42, 0x482};
+static const u16 l11_pal1[16] = {0x000, 0x000, 0x222, 0x422, 0x624, 0x644, 0x846, 0x866, 0xA88, 0x200, 0x642, 0xA64, 0x462, 0x448, 0x24A, 0x48A};
+static const FondoBanda l11_bandas[] = {{0, 80, 10, 26}, {80, 112, 24, 0}, {112, 200, 52, 0}, {200, 256, 96, 0}};
+static const Fondo l11_fondo = { .nombre = "JUGUETES", .b_tiles = l11_fondo_t, .nb = 181, .b_mapa = l11_fondo_m, .pal_b = l11_pal1, .pal_a = l11_pal0, .bandas = l11_bandas, .n_bandas = 4 };
+static const u8 *const l11_kit[] = { l11_kit0, l11_kit1, l11_kit2, l11_kit3, l11_kit4, l11_kit5 };
+static const HitoLargo l11_hitos[] = {
+};
+static const HumoZona l11_humo_z[] = {{448, 1}, {800, 2}, {1152, 3}, {1601, 1}};
+static const s16 l11_humo_b[][2] = {{520, 70}, {700, 60}, {900, 70}, {1060, 60}, {620, 280}, {1040, 280}};
+static const HumoSala l11_humo = { l11_humo_z, l11_humo_b, 6, 26, 78, 1 };
+
+static const SalaLarga salas_largas[11] = {
     { 8, l1_kit, 600, (const u16 *)l1_blq, l1_mapa, l1_col, 160, 28, l1_hitos, 2, &l1_fondo, NULL, 0 },
     { 8, l2_kit, 523, (const u16 *)l2_blq, l2_mapa, l2_col, 60, 14, l2_hitos, 1, &l2_fondo, NULL, 0 },
     { 8, l3_kit, 573, (const u16 *)l3_blq, l3_mapa, l3_col, 100, 14, l3_hitos, 2, &l3_fondo, &l3_humo, 0 },
@@ -131,6 +142,7 @@ static const SalaLarga salas_largas[10] = {
     { 8, l8_kit, 697, (const u16 *)l8_blq, l8_mapa, l8_col, 100, 14, l8_hitos, 0, &l8_fondo, &l8_humo, 0 },
     { 8, l9_kit, 675, (const u16 *)l9_blq, l9_mapa, l9_col, 20, 84, l9_hitos, 0, &l9_fondo, &l9_humo, 128 },
     { 8, l10_kit, 736, (const u16 *)l10_blq, l10_mapa, l10_col, 160, 14, l10_hitos, 0, &l10_fondo, &l10_humo, 0 },
+    { 8, l11_kit, 758, (const u16 *)l11_blq, l11_mapa, l11_col, 100, 28, l11_hitos, 0, &l11_fondo, &l11_humo, 36 },
 };
 
 #define LARGO_LUGARES \
@@ -143,5 +155,6 @@ static const SalaLarga salas_largas[10] = {
     [SALA_L7] = { { "ARRIBA", 60, 200 }, { "ABAJO", 60, 424 }, { "FUENTE", 400, 424 }, { "SEGURIDAD", 880, 424 } }, \
     [SALA_L8] = { { "ENTRADA", 60, 200 }, { "SIERRA", 880, 200 }, { "BANCO", 1160, 200 }, { "SALIDA", 1450, 200 } }, \
     [SALA_L9] = { { "FERRETERIA", 40, 872 }, { "PLANTA BAJA", 40, 1320 }, { "PISO 4", 40, 424 }, { "AZOTEA", 40, 200 } }, \
-    [SALA_L10] = { { "ESCALERA", 2500, 200 }, { "VIDRIO ROTO", 1500, 200 }, { "CABLE", 1290, 200 }, { "ATRIO", 60, 200 } },
-static const char *const largo_nombres[] = { "ESTACION", "BOMBAS", "BODEGA", "VENTAS", "ATRIO", "ELECTRONICA", "PATIO", "FERRETERIA", "ESCALERA", "PASILLO" };
+    [SALA_L10] = { { "ESCALERA", 2500, 200 }, { "VIDRIO ROTO", 1500, 200 }, { "CABLE", 1290, 200 }, { "ATRIO", 60, 200 } }, \
+    [SALA_L11] = { { "ENTRADA", 1540, 424 }, { "CASTILLO", 800, 280 }, { "DEPORTES", 120, 200 }, { "PERSIANA", 100, 424 } },
+static const char *const largo_nombres[] = { "ESTACION", "BOMBAS", "BODEGA", "VENTAS", "ATRIO", "ELECTRONICA", "PATIO", "FERRETERIA", "ESCALERA", "PASILLO", "JUGUETES" };
