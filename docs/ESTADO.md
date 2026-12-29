@@ -248,3 +248,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: antesala del jefe rehecha, por aprobar. Probadores con telón y espejo roto, el pedestal, y el androide aprobado
   esperando a oscuras detrás del vidrio.
 - 29 dic 2026: Edwin aprobó la antesala. Sigue el jefe: primero la hoja de poses y ataques, después la pelea.
+- 29 dic 2026: hoja de poses y ataques del jefe del centro comercial (`docs/img/jefe_centro_poses.png`), por aprobar. La pelea todavía no está en el juego.
