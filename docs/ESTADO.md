@@ -239,3 +239,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: Edwin aprobó el pasillo de vitrinas en largo. Pidió que ningún enemigo dispare sin ver físicamente a SERA.
 - 29 dic 2026: ningún enemigo dispara sin ver físicamente a SERA (vaina, soldado y maniquí poseído), por aprobar. Detalle en
   [enemigos/nivel1.md](enemigos/nivel1.md).
+- 29 dic 2026: Edwin aprobó la visión de los enemigos. Sigue la juguetería.

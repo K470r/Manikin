@@ -99,7 +99,7 @@ patas, y poses para todos "sin relentizar el juego". Hoja: `docs/img/enemigos_an
   comparten uno y hacen lo mismo que el primero que se ve. Solo cambia uno por cuadro de pantalla (`vestir`, en `src/main.c`).
 - **Prueba.** `tests/salas_n1.py` falla si en alguna de las 25 salas un enemigo se queda sin VRAM.
 
-## Nadie dispara sin ver a SERA (pedido de Edwin, 29 dic) [por aprobar en el juego]
+## Nadie dispara sin ver a SERA (pedido de Edwin, 29 dic) [aprobado el 29 dic]
 
 "Siempre que un enemigo dispare, debe ser porque vio físicamente a SERA." Vale para todos los que disparan, los de ahora y
 los que vengan: usan `mira()` en `src/core/objetos.c`. Ve a SERA si está delante de sus ojos, dentro de un cono de unos 60
