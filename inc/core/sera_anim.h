@@ -44,10 +44,13 @@ enum {
     ANIM_DESPEGA = 31,
     ANIM_ATERRIZA_SUAVE = 32,
     ANIM_SALTO_GIRO = 33,
-    ANIM_TOTAL = 34
+    ANIM_CAMINA_APUNTA = 34,
+    ANIM_CAMINA_DIAG_ARR = 35,
+    ANIM_CAMINA_DIAG_ABA = 36,
+    ANIM_TOTAL = 37
 };
 
-static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 8};
+static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 8, 12, 12, 12};
 
 /* cuadros de pantalla que dura cada dibujo */
 static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
@@ -85,6 +88,9 @@ static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
     {2, 3},   /* DESPEGA */
     {3, 4},   /* ATERRIZA_SUAVE */
     {3, 3, 3, 3, 3, 3, 3, 3},   /* SALTO_GIRO */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_APUNTA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_DIAG_ARR */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_DIAG_ABA */
 };
 
 /* al terminar: SIG_REPITE, SIG_QUEDA o la animación que sigue */
@@ -123,6 +129,9 @@ static const unsigned char sera_sig[ANIM_TOTAL] = {
     ANIM_SUBE,   /* DESPEGA */
     ANIM_QUIETO,   /* ATERRIZA_SUAVE */
     SIG_REPITE,   /* SALTO_GIRO */
+    SIG_REPITE,   /* CAMINA_APUNTA */
+    SIG_REPITE,   /* CAMINA_DIAG_ARR */
+    SIG_REPITE,   /* CAMINA_DIAG_ABA */
 };
 
 /* punto de disparo (boca del cañón, o la mano si no hay cañón) respecto de los pies,
@@ -162,4 +171,7 @@ static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
     {{24,-32}, {20,-33}},
     {{22,-26}, {15,-24}},
     {{18,-30}, {14,-17}, {2,-10}, {-11,-14}, {-18,-26}, {-14,-39}, {-2,-46}, {11,-42}},
+    {{32,-44}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {32,-44}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {33,-43}},
+    {{24,-64}, {24,-64}, {24,-63}, {25,-63}, {24,-63}, {24,-64}, {24,-64}, {24,-64}, {24,-63}, {25,-63}, {24,-63}, {24,-64}},
+    {{24,-24}, {24,-23}, {24,-23}, {25,-23}, {24,-23}, {24,-23}, {24,-24}, {24,-23}, {24,-23}, {25,-23}, {24,-23}, {24,-23}},
 };

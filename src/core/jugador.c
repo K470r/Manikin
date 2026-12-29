@@ -628,14 +628,15 @@ static void animar(Jugador *j)
         else if (j->agachado) a = tiro ? ANIM_AGACHADO_APUNTA : ANIM_AGACHADO;
         else if (j->vx) {
             fam = FAM_ANDA;
-            if (j->apunta == DIR_DIAG_ARR) a = ANIM_CORRE_DIAG_ARR;
-            else if (j->apunta == DIR_DIAG_ABA) a = ANIM_CORRE_DIAG_ABA;
-            else if (tiro) a = ANIM_CORRE_APUNTA;
-            else if (j->vx > aj.vcamina || j->vx < -aj.vcamina) a = ANIM_CORRE;
-            else a = ANIM_CAMINA;
+            uint8_t corre = j->vx > aj.vcamina || j->vx < -aj.vcamina;
+            /* apuntando: caminando sujeta el cañón con las dos manos; corriendo, con una */
+            if (j->apunta == DIR_DIAG_ARR) a = corre ? ANIM_CORRE_DIAG_ARR : ANIM_CAMINA_DIAG_ARR;
+            else if (j->apunta == DIR_DIAG_ABA) a = corre ? ANIM_CORRE_DIAG_ABA : ANIM_CAMINA_DIAG_ABA;
+            else if (tiro) a = corre ? ANIM_CORRE_APUNTA : ANIM_CAMINA_APUNTA;
+            else a = corre ? ANIM_CORRE : ANIM_CAMINA;
             /* la zancada sigue al suelo: un cuadro cada 4 px caminando, cada 8 px corriendo */
-            c = (uint16_t)(j->dist >> (a == ANIM_CAMINA ? 10 : 11)) % (uint16_t)sera_cuadros[a];
-            if (a != ANIM_CAMINA) j->corria = 1;
+            c = (uint16_t)(j->dist >> (corre ? 11 : 10)) % (uint16_t)sera_cuadros[a];
+            if (corre) j->corria = 1;
         }
         else {
             fam = FAM_QUIETA;

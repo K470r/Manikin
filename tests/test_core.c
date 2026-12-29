@@ -259,7 +259,27 @@ int main(void)
         jugador_init(&j, 100, 464); pasos(&j, 20, 0);
         jugador_paso(&j, &sala, BTN_DER);
         jugador_paso(&j, &sala, BTN_DER | BTN_DISPARO);
-        CHECK(j.anim == ANIM_CORRE_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
+        CHECK(j.anim == ANIM_CAMINA_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
+    }
+
+    /* pedido de Edwin (29 dic): apuntando, caminando agarra el cañón con las dos manos (CAMINA_*) y corriendo no (CORRE_*).
+     * Disparar a toques mientras camina no la pasa ni un cuadro a la pose de correr */
+    {
+        static const uint8_t dir_[3] = { 0, BTN_ARRIBA, BTN_ABAJO };
+        static const uint8_t camina_[3] = { ANIM_CAMINA_APUNTA, ANIM_CAMINA_DIAG_ARR, ANIM_CAMINA_DIAG_ABA };
+        static const uint8_t corre_[3] = { ANIM_CORRE_APUNTA, ANIM_CORRE_DIAG_ARR, ANIM_CORRE_DIAG_ABA };
+        for (int k = 0; k < 3; k++) {
+            int mal = 0;
+            jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 20, BTN_DER);
+            for (int i = 0; i < 40; i++) {
+                jugador_paso(&j, &sala, (uint8_t)(BTN_DER | dir_[k] | (i % 12 < 5 ? BTN_DISPARO : 0)));
+                mal += j.anim != camina_[k];
+            }
+            CHECK(!mal, "caminando y disparando (dirección %d): %d cuadros con otra pose (última %d)", k, mal, j.anim);
+            jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 50, BTN_DER | BTN_DISPARO);
+            jugador_paso(&j, &sala, BTN_DER); jugador_paso(&j, &sala, (uint8_t)(BTN_DER | BTN_DISPARO | dir_[k]));
+            CHECK(j.anim == corre_[k], "corriendo y disparando (dirección %d): anim %d", k, j.anim);
+        }
     }
 
     /* salto giratorio (regla del 17 dic): saltar moviéndose, a la carrera o caminando, da vueltas; desde quieta sale

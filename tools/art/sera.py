@@ -42,6 +42,9 @@ ORO = (GD_D, GD, CR_L)
 FW, FH = 64, 72
 OX, OY = 32, 71                # pies (centro) dentro del cuadro
 S = 4 / 3                      # escala del esqueleto: SERA creció de 42 a 56 px de alto (16 dic, pedido de Edwin)
+DOS_MANOS = True               # al apuntar quieta o caminando, la otra mano sujeta el brazo del cañón; corriendo no (pedido de Edwin, 29 dic)
+HOMBRO = 3.4                   # cuánto se adelanta el hombro de atrás al agarrar
+AGARRE = 2.0                   # dónde agarra la otra mano, desde el codo del brazo del cañón
 MAXC = 12                      # cuadros por fila como mucho
 
 # --- pose -> puntos ------------------------------------------------------------------------------------------------
@@ -51,9 +54,28 @@ def at(p, ang, n):   # desde p, n píxeles en ángulo ang (0 = abajo, + = adelan
     a = math.radians(ang)
     return (p[0] + math.sin(a) * n, p[1] + math.cos(a) * n)
 
+def agarre(P):
+    """El brazo de atrás sujeta el del cañón: la mano llega al antebrazo, justo detrás del cañón, y el codo cae hacia abajo. El brazo
+    del cañón no se toca, así que el punto de disparo queda igual."""
+    b, f = P["b"], P["f"]
+    b["sh"] = at(b["sh"], 90, HOMBRO * S)                      # gira el torso: el hombro de atrás se adelanta
+    a1, a2 = 7.5 * S, 6.3 * S
+    fin = at(f["elb"], f["ang"], AGARRE * S)
+    fin = at(fin, f["ang"] - 90, 1.5)                          # un poco por debajo del eje del antebrazo
+    dx, dy = fin[0] - b["sh"][0], fin[1] - b["sh"][1]
+    d = min(math.hypot(dx, dy), a1 + a2 - 0.05)
+    hacia = math.degrees(math.atan2(dx, dy))
+    dobla = math.degrees(math.acos(max(-1.0, min(1.0, (a1 * a1 + d * d - a2 * a2) / (2 * a1 * d)))))
+    ar = hacia - dobla
+    elb = at(b["sh"], ar, a1)
+    ang = math.degrees(math.atan2(fin[0] - elb[0], fin[1] - elb[1]))
+    hand = at(elb, ang, a2)
+    b.update(elb=elb, hand=hand, palma=at(hand, f["ang"] + 35, 2.1 * S), ang=ang, brazo=ar, mun=0)
+
 def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, felb=10, barm=-8, belb=10,
          head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=(), cabeza=(0, 0),
-         fmun=0, bmun=0, fdedo=0, bdedo=0, pelvis=0.0, resp=0.0, giro=0.0):
+         fmun=0, bmun=0, fdedo=0, bdedo=0, pelvis=0.0, resp=0.0, giro=0.0,
+         dos_manos=False):
     """Articulaciones: cadera, rodilla, tobillo (talón y planta), dedos; hombro (con hombrera), codo, muñeca y mano.
     pelvis inclina la cadera (grados, + baja la cadera de adelante), resp (0..1) infla el pecho y sube los hombros,
     frente (0..1) gira el torso hacia la cámara, giro (0..1) gira el casco hacia la cámara, *mun dobla la muñeca,
@@ -81,8 +103,10 @@ def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, 
         palma = at(hand, ar + el + mun, 2.1 * S)
         P[side] = dict(sh=shs, hip=hps, knee=knee, ank=ank, talon=talon, planta=planta, toe=toe, elb=elb,
                        hand=hand, palma=palma, ang=ar + el, brazo=ar, mun=mun)
+    dos_manos = dos_manos and DOS_MANOS
+    if dos_manos: agarre(P)
     if cabeza is not None: headc = (headc[0] + cabeza[0] * S, headc[1] + cabeza[1] * S)
-    d = dict(hip=hip, neck=neck, mid=mid, sh=sh, head=headc, lean=lean, lean_cabeza=lean + head, canon=canon, extra=extra,
+    d = dict(hip=hip, neck=neck, mid=mid, sh=sh, head=headc, lean=lean, lean_cabeza=lean + head, canon=canon, extra=extra, dos_manos=dos_manos,
              con_cabeza=cabeza is not None, resp=resp, giro=giro, frente=frente, pelvis=pelvis, **P)
     f = P["f"]
     d["boca"] = at(f["hand"], f["ang"], 7.5 * S) if canon else f["palma"]
@@ -270,7 +294,7 @@ def quieto(k):
                 barm=-5 - 2 * r, felb=14 - 3 * r, belb=14 - 3 * r, resp=r, head=-2 * math.sin(t - 0.9),
                 fmun=10, bmun=10, pelvis=1.0)
 
-def camina(k):
+def camina(k, brazo=None):
     u = k / 12
     th, kn, pf, df = paso_pierna(u, 22, 48)
     tb, kb, pb, db = paso_pierna(u + 0.5, 22, 48)
@@ -278,7 +302,9 @@ def camina(k):
     # la cadera baja cuando las piernas están abiertas y sube al cruzarse; el brazo opuesto acompaña con retraso
     bob = 0.7 * abs(s) - 0.3
     return pose(lean=4 + abs(s), bob=bob, fthigh=th, fknee=kn, bthigh=tb, bknee=kb, fpie=pf, bpie=pb,
-                fdedo=df, bdedo=db, farm=-20 * s, felb=14 + 10 * max(0, -math.sin(2 * math.pi * u - 0.7)),
+                fdedo=df, bdedo=db, farm=-20 * s if brazo is None else brazo,
+                felb=14 + 10 * max(0, -math.sin(2 * math.pi * u - 0.7)) if brazo is None else 0,
+                canon=brazo is not None, dos_manos=brazo is not None,
                 barm=20 * s, belb=14 + 10 * max(0, math.sin(2 * math.pi * u - 0.7)),
                 fmun=8, bmun=8, pelvis=4 * s, frente=0.12 * abs(s), head=1.5 * math.cos(4 * math.pi * u - 1.0))
 
@@ -392,12 +418,12 @@ def aterriza(k):
 def agachado(k, brazo=None):
     fa, fe = (brazo, 0) if brazo is not None else (30, 35)
     return pose(hip_h=12, lean=12, fthigh=82, fknee=140, bthigh=38, bknee=125, farm=fa, felb=fe,
-                barm=0, belb=40, fx=-1, canon=brazo is not None, bpie=70, bdedo=20, fmun=10)
+                barm=0, belb=40, fx=-1, canon=brazo is not None, dos_manos=brazo is not None, bpie=70, bdedo=20, fmun=10)
 
 def apunta(ang):
     return lambda k: pose(fthigh=14, fknee=8, bthigh=-14, bknee=4, farm=ang, felb=0, barm=-12, belb=25,
                           lean=-2 if ang >= 135 else (6 if ang < 90 else 2), bmun=10, pelvis=1,
-                          head=-10 if ang >= 135 else (8 if ang < 90 else 0), canon=True)
+                          head=-10 if ang >= 135 else (8 if ang < 90 else 0), canon=True, dos_manos=True)
 
 def pared_pose(k):
     # se desliza contra una pared a la derecha: mano y pie apoyados, la otra pierna suelta
@@ -411,7 +437,7 @@ def dash(k):
 def apunta_abajo(k):
     # en el aire, piernas recogidas, el cañón hacia el suelo
     return pose(hip_h=26, lean=4, fthigh=-12, fknee=75, bthigh=-34, bknee=70, farm=12, felb=0, barm=-60, belb=30,
-                head=24, canon=True, fx=-2, fpie=60, bpie=55)
+                head=24, canon=True, dos_manos=True, fx=-2, fpie=60, bpie=55)
 
 def pared(k):
     p = pared_pose(k)
@@ -492,7 +518,7 @@ def inerte(k):
 def defensa(k):
     # el cuerpo solo apunta y dispara (Guardia II)
     p = pose(fthigh=14, fknee=8, bthigh=-14, bknee=4, farm=90, felb=0, barm=-12, belb=25, lean=4, canon=True,
-             cabeza=None)
+             dos_manos=True, cabeza=None)
     p["chispas"] = True
     return p
 
@@ -566,6 +592,9 @@ ANIMS = [
     ("DESPEGA", despega, 2, [2, 3], "SUBE"),
     ("ATERRIZA_SUAVE", aterriza_suave, 2, [3, 4], "QUIETO"),
     ("SALTO_GIRO", salto_giro, 8, [3] * 8, "repite"),
+    ("CAMINA_APUNTA", lambda k: camina(k, 90), 12, [3] * 12, "repite"),
+    ("CAMINA_DIAG_ARR", lambda k: camina(k, 135), 12, [3] * 12, "repite"),
+    ("CAMINA_DIAG_ABA", lambda k: camina(k, 45), 12, [3] * 12, "repite"),
 ]
 
 # --- cabeza dron (16x16, hoja aparte) ------------------------------------------------------------------------------

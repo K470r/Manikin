@@ -230,6 +230,9 @@ def armar(p):
         zp = 2.4 * zs * math.cos(phi)
         sh = p3(s["sh"], zh); elb = p3(s["elb"], zh + 0.3 * zs); hand = p3(s["hand"], zh + 0.5 * zs)
         palma = p3(s["palma"], zh + 0.5 * zs)
+        if side == "b" and p.get("dos_manos"):                  # la mano sale por delante del antebrazo que agarra
+            delante = 5.0 * math.cos(phi) * 0.85 + 3.4
+            hand[2] = palma[2] = delante; elb[2] = zh * 0.2
         hp = p3(s["hip"], zp); kn = p3(s["knee"], zp + 0.2 * zs); an = p3(s["ank"], zp + 0.2 * zs)
         ta = p3(s["talon"], zp + 0.2 * zs); to = p3(s["toe"], zp + 0.2 * zs)
         g = "b" + side

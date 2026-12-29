@@ -87,6 +87,7 @@ def maniqui():
     P[sera.GD_D], P[sera.GD], P[sera.CORE] = g(2, 0, 0), g(5, 1, 0), g(7, 1, 0)
     P[14], P[15] = g(2, 1, 1), g(4, 0, 0)
     n[:] = P
+    sera.DOS_MANOS = False                       # el maniquí poseído conserva sus poses aprobadas, con una mano
     pose = sera.pose
 
     def con(fn, k, **mas):                                            # la misma pose de SERA con algo cambiado
