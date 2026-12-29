@@ -48,5 +48,9 @@ void fondo_vertical(u16 factor);
  * color y la interrupción de la línea del agua. sala_h: alto de la sala en px. */
 void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t);
 
+/* La tabla de scroll por línea (plano A en la palabra alta, B en la baja), para quien la llene por su cuenta en vez de
+ * fondo_paso: la arena del jefe. Quien la llena la sube. */
+u32 *fondo_lineas(void);
+
 /* Apaga la interrupción por línea (menú, cambio de sala). */
 void fondo_parar(void);

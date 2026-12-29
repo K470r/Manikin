@@ -69,6 +69,8 @@ u16 fondo_cargar(const Fondo *f, u16 idx)
     return f->nb;
 }
 
+u32 *fondo_lineas(void) { hs_nuevo = TRUE; return hs; }
+
 void fondo_vertical(u16 factor) { vfactor = factor; }
 
 void fondo_simple(u16 factor)

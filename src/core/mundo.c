@@ -12,6 +12,7 @@ void mundo_init(Mundo *m, uint8_t sala)
     m->sala_id = sala;
     m->sala = salas[sala];
     jugador_init(&m->j, m->sala.inicio_x, m->sala.inicio_y);
+    if (sala == SALA_JEFE_CENTRO) { jefe_init(&m->jefe, partida.jefe1); return; }
     if (sala_es_juego(sala)) { mundo_bloqueos(m); objetos_init(m); return; }
     if (sala_es_larga(sala)) { mundo_bloqueos(m); return; }
     if (sala != SALA_PRUEBA) return;        /* los blancos, el rastreador y el piso eléctrico son de la sala de prueba */
@@ -118,11 +119,37 @@ void mundo_pasar(Mundo *m)
     m->j = j;
 }
 
+void mundo_repetir(Mundo *m)
+{
+    int32_t x = m->j.x0, y = m->j.y0;
+    uint8_t habilidad = m->j.habilidad;
+    mundo_init(m, m->sala_id);
+    jugador_init(&m->j, a_px(x), a_px(y));
+    m->j.habilidad = habilidad; m->j.mira_izq = 1; m->j.energia = partida.energia_max;
+    m->jefe.corta = 1;
+}
+
+/* la arena: el jefe entre SERA y la única salida */
+static void paso_jefe(Mundo *m, uint8_t b)
+{
+    Jugador *j = &m->j;
+    Jefe *q = &m->jefe;
+    jugador_paso(j, &m->sala, jefe_escena(q) ? 0 : b);
+    if (jefe_encierra(q) && j->x > (int32_t)(JEFE_LIMITE - J_ANCHO / 2) * SUB) {       /* contra las piernas del jefe */
+        j->x = (int32_t)(JEFE_LIMITE - J_ANCHO / 2) * SUB;
+        if (j->vx > 0) j->vx = 0;
+    }
+    if (jefe_paso(q, j)) partida.jefe1 = 1;             /* cayó: vuelve la luz y se abren las puertas que la piden */
+    if (!jefe_encierra(q)) revisar_puertas(m);
+    else if (j->estado == E_APAGADO && j->t_estado >= J_APAGADO_T - 1) m->repetir = 1;
+}
+
 void mundo_paso(Mundo *m, uint8_t b)
 {
     Jugador *j = &m->j;
     Rastreador *r = &m->ras;
     m->t++;
+    if (m->sala_id == SALA_JEFE_CENTRO) { paso_jefe(m, b); return; }
     jugador_paso(j, &m->sala, b);
     if (sala_es_juego(m->sala_id)) { revisar_puertas(m); objetos_paso(m); return; }
     if (sala_es_larga(m->sala_id)) { revisar_puertas(m); return; }

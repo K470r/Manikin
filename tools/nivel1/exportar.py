@@ -50,7 +50,7 @@ def destino(n):
     return {"BODEGA": "SALA_INICIO", "VENTAS": "SALA_VENTAS_L", "ATRIO": "SALA_ATRIO_L",
             "ELECTRONICA": "SALA_ELECTRONICA_L", "PATIO": "SALA_PATIO_L", "FERRETERIA": "SALA_FERRETERIA_L",
             "ESCALERA": "SALA_ESCALERA_L", "PASILLO": "SALA_PASILLO_L",
-            "JUGUETES": "SALA_JUGUETES_L", "ANTESALA": "SALA_ANTESALA_L"}.get(SALAS[n][1]) or ident(n)
+            "JUGUETES": "SALA_JUGUETES_L", "ANTESALA": "SALA_ANTESALA_L", "VITRINA": "SALA_JEFE_CENTRO"}.get(SALAS[n][1]) or ident(n)
 
 
 def bit_de_conexion():

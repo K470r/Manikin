@@ -81,7 +81,7 @@ static int ya_tomado(const Cosa *c)
     case COSA_MAPA:      return 0;                  /* el directorio queda en la pared */
     case COSA_TERMINAL:  return 0;
     case COSA_MANIQUI:   return c->extra == 1 && !(aj.mejoras & M_CHISPA);    /* los de ventas: al volver con la Chispa */
-    case COSA_JEFE:      return 1;                  /* el jefe todavía no está en el juego */
+    case COSA_JEFE:      return 1;                  /* el de la vitrina vieja: el de verdad es core/jefe.c */
     default:             return 0;
     }
 }

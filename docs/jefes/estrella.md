@@ -43,7 +43,7 @@ detalle mecánico).
 - Versiones anteriores: maniquí liso sobre vitrinas y televisores (`blender_estrella.py`, `estrella_fija.py`) y la
   de campos de distancia (`estrella.py`, `estrella_partes.py`, `sdf.py`). Quedan solo como referencia.
 
-## La pelea (propuesta del 29 dic 2026, por aprobar)
+## La pelea (aprobada por Edwin el 29 dic 2026)
 
 Hoja de poses: `docs/img/jefe_centro_poses.png` (`tools/jefes/centro_poses.py`). Reemplaza la secuencia de abajo, que es de la
 versión con corona de letrero.
@@ -56,8 +56,8 @@ versión con corona de letrero.
   Sin brazos ni cabeza se abre el televisor del pecho y queda el núcleo, que dispara a ciegas en abanico.
 - **Cae** de rodillas entre explosiones. Vuelve la luz y se abren las puertas que la piden.
 - **En la consola:** cuerpo en el plano B, solo con desplazamiento e inclinación por línea; antebrazos girados desde el codo como
-  sprites; daños cambiando unos pocos tiles. El atrio baja a 478 tiles para dejar sitio a los brazos, disparos y restos. Falta
-  medir sprites por línea y DMA en la ROM.
+  sprites; daños cambiando unos pocos tiles. El atrio baja a 478 tiles para dejar sitio a los brazos, disparos y restos. Medidas:
+  [TECNICA_MUNDOS.md](../TECNICA_MUNDOS.md), sección 29.
 
 ## Quién es
 

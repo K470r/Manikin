@@ -8,6 +8,15 @@
 #define VITRINA(n, nl, ...) { &vitrina##n##_col[0][0], VITRINA_W, VITRINA_H, 0, -1, 0, 0, \
     VITRINA##n##_INICIO_X, VITRINA##n##_INICIO_Y, nl, { __VA_ARGS__ } }
 
+/* la vitrina principal, arena del jefe: una pantalla con el piso en 216 y la única puerta a la derecha */
+#define V8 0, 0, 0, 0, 0, 0, 0, 0
+#define V40 V8, V8, V8, V8, V8
+#define L8 1, 1, 1, 1, 1, 1, 1, 1
+static const unsigned char jefe_col[40 * 28] = {
+    V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40, V40,
+    V40, V40, V40, V40, V40, V40, V40, V40, V40, L8, L8, L8, L8, L8 };
+static const Puerta jefe_puertas[1] = { { LADO_DER, CERR_JEFE, SALA_ANTESALA_L, 1, 1, 255, 17, 26, 38, 39 } };
+
 const Sala salas[SALAS_N] = {
     [SALA_RECARGA] = { &sala_recarga_col[0][0], SALA_RECARGA_W, SALA_RECARGA_H, 0, -1, 0, 0,
                        RECARGA_INICIO_X, RECARGA_INICIO_Y, 0, { { 0 } } },
@@ -28,4 +37,6 @@ const Sala salas[SALAS_N] = {
     N1_SALAS_TABLA
     /* salas largas: prototipo de la fase 1 (tools/largo/exportar.py) */
     LARGO_SALAS_TABLA
+    [SALA_JEFE_CENTRO] = { .col = jefe_col, .w = 40, .h = 28, .toma_y = -1, .inicio_x = 290, .inicio_y = 216,
+                           .puertas = jefe_puertas, .n_puertas = 1 },
 };

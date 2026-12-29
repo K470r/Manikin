@@ -88,4 +88,7 @@ python3 "$ROOT/tests/cartucho.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$A
 # 11. Las 25 salas del nivel 1 comparadas con su arte, entrando desde una sala larga (tests/salas_n1.py).
 python3 "$ROOT/tests/salas_n1.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/salas_n1"
 
+# 12. La pelea con el jefe del centro comercial, entera, con las pulsaciones que gana el núcleo (tests/jefe.py).
+python3 "$ROOT/tests/jefe.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/jefe"
+
 echo "PASS: headless emulator boot + playthrough"

@@ -11,6 +11,7 @@
 #include "pausa.h"
 #include "salas_gen.h"
 #include "fondo.h"
+#include "jefe.h"
 #include "core/mundo.h"
 #include "textos.h"
 #include "opciones.h"
@@ -60,6 +61,7 @@ static const char *const salas_nombre[SALA_N1_PRIMERA] = { "RECARGA", "PRUEBA", 
     "Z3 MILITAR", "Z4 SELVA", "Z5 CUEVAS", "Z6 INUNDADAS", "Z7 MAGMA", "Z8 NUCLEO", "Z9 NAVE", "ATRIO" };
 static const char *nombre_sala(u8 id)
 {
+    if (id == SALA_JEFE_CENTRO) return "JEFE CENTRO";
     return sala_es_larga(id) ? largo_nombres[id - SALA_L1] : sala_es_n1(id) ? n1_nombres[id - SALA_N1_PRIMERA] : salas_nombre[id];
 }
 
@@ -74,8 +76,11 @@ static uint8_t leer_botones(u16 p) { return config_botones(p); }
 
 static s32 cam_y0(void) { return cam_y < 0 ? 0 : cam_y; }
 
+static bool en_arena(void) { return m.sala_id == SALA_JEFE_CENTRO; }
+
 static void camara(void)
 {
+    if (en_arena()) { cam_x = cam_y = 0; return; }       /* una pantalla fija */
     const Jugador *j = &m.j;
     s32 px = a_px(j->x), py = a_px(j->y) - 24;
     if (j->dron.activo) { px = a_px(j->dron.x); py = a_px(j->dron.y); }   /* sigue a la cabeza */
@@ -218,6 +223,7 @@ static const Lugar lugares[SALAS_N][4] = {
     [SALA_ATRIO] = { { "SOTANO", ATRIO_INICIO_X, ATRIO_INICIO_Y }, { "PLANTA BAJA", 48, 448 },
                      { "PRIMER PISO", 296, 256 }, { "ARRIBA", 48, 96 } },
     LARGO_LUGARES
+    [SALA_JEFE_CENTRO] = { { "PUERTA", 290, 216 } },
 };
 static u8 lugar;
 static const u16 bits[MI_TOTAL] = { M_ADHERENTES, M_OVERCLOCK, M_BARRIDA, M_ESFERA, M_DESACOPLE, M_CABLE,
@@ -467,7 +473,7 @@ static void ver(Sprite *s, bool si) { SPR_setVisibility(s, si ? AUTO_FAST : HIDD
 
 static void ocultar_sprites(void)
 {
-    humo_ocultar();
+    humo_ocultar(); jefe_ocultar();
     SPR_setVisibility(spr_j, HIDDEN); SPR_setVisibility(spr_d, HIDDEN);
     for (int i = 0; i < CHISPA_MAX; i++) SPR_setVisibility(spr_c[i], HIDDEN);
     if (spr_tom) {
@@ -715,6 +721,7 @@ static bool n1_hay;             /* la sala tiene cosas que dibujar */
 static void n1_sprites(void)
 {
     n1_soltar();
+    if (en_arena()) { n1_hay = FALSE; return; }
     bool con = sala_es_n1(m.sala_id) || (sala_es_larga(m.sala_id) && sala_es_juego(m.sala_id) && m.sala_id != SALA_INICIO);      /* en la bodega larga no hay nada que dibujar */
     n1_hay = con;
     PAL_setPalette(PAL3, con ? pal_n1_obj : pal_objetos, DMA);
@@ -891,6 +898,7 @@ static void dibujar(void)
     if (spr_ras) prueba_dibujar();
 
     if (n1_hay) n1_dibujar();
+    if (en_arena()) jefe_dibujar(&m);
 
     /* paleta de SERA: B (dañado) con poca energía, o la que se eligió en el menú */
     u8 pal = paleta_modo ? paleta_modo - 1 : (intro || j->energia <= ENERGIA_MAX / 3 || j->estado == E_APAGADO);
@@ -972,6 +980,15 @@ static void cargar_graficos(void)
     const SalaLarga *l = larga();
     u16 idx = idx_hud + ts_hud.numTile + ts_acentos.numTile;
     if (mapa) { MAP_release(mapa); mapa = NULL; }
+    jefe_soltar();
+    if (en_arena()) {
+        n1_vram = idx;
+        n1_sprites(); prueba_soltar(); humo_sala(NULL, 0);
+        fondo_agua(-1, NULL, NULL, NULL, NULL);
+        n1_vram = jefe_cargar(&m.jefe, idx);
+        medir_sala(478, 367, 0);
+        return;
+    }
     bool prendida = VDP_getEnable();
     if (l) {
         VDP_setEnable(FALSE);               /* con la pantalla apagada la DMA rinde mucho más */
@@ -1046,14 +1063,14 @@ static void camara_a_sera(void)
 }
 
 /* SERA cruzó una puerta: fundido a negro, se carga la sala de al lado y vuelve la imagen */
-static void pasar_sala(void)
+static void pasar_sala(void)        /* o SERA cayó ante el jefe y la pelea vuelve a empezar */
 {
     u16 pal[64];
     PAL_getColors(0, pal, 64);
     PAL_fadeOutAll(6, FALSE);
     VDP_setEnable(FALSE);
     u32 t0 = vtimer;
-    mundo_pasar(&m);
+    if (m.repetir) mundo_repetir(&m); else mundo_pasar(&m);
     abrir_sala();
     m.con_rastreador = 0;
     intro = 0;
@@ -1063,7 +1080,7 @@ static void pasar_sala(void)
     ocultar_sprites();
     SPR_update();
     SYS_doVBlankProcess();
-    PAL_getColors(0, pal, 32);              /* las dos paletas de la sala nueva; SERA y objetos siguen igual */
+    PAL_getColors(0, pal, 32); PAL_getColors(48, pal + 48, 16);     /* las de la sala nueva; la de SERA sigue igual */
     PAL_setColors(0, palette_black, 64, CPU);
     VDP_setEnable(TRUE);
     medida.carga = vtimer - t0;
@@ -1148,15 +1165,16 @@ int main(bool hardReset)
         prev = p;
         if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
         else mundo_paso(&m, leer_botones(p));
-        if (m.pasar) { pasar_sala(); continue; }
+        if (m.pasar || m.repetir) { pasar_sala(); continue; }
         if (m.fin && !m.aviso_t) fin_nivel();
         MARCA(1);
         camara();
 
-        if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());
+        if (en_arena()) ;                               /* todo su scroll lo pone jefe_dibujar */
+        else if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());
         else { largo_scroll(cam_x, cam_y0()); VDP_setVerticalScrollVSync(BG_A, cam_y0()); }
         MARCA(2);
-        fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
+        if (!en_arena()) fondo_paso(cam_x, cam_y0(), m.sala.h * 8, m.t);
         MARCA(3);
         ciclos_sala();
         particulas_paso(cam_x, cam_y0(), m.t, intro != 0);

@@ -19,7 +19,7 @@ static const Puerta l10_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 6, 1
 static const Cosa l10_cosas[] = { { COSA_VAINA, 0, 592, 120 }, { COSA_VAINA, 0, 1072, 96 }, { COSA_VAINA, 0, 1752, 120 }, { COSA_MANIQUI, 0, 1400, 200 }, { COSA_MANIQUI, 0, 640, 200 }, { COSA_CABLE_PELADO, 1152, 1104, 200 } };
 static const Puerta l11_puertas[] = { { LADO_DER, CERR_LIBRE, SALA_ATRIO_L, 2, 1, 255, 43, 52, 198, 199 }, { LADO_IZQ, CERR_BARRIDA, SALA_ANTESALA_L, 0, 1, 255, 43, 52, 0, 1 }, { LADO_ABA, CERR_UNA_VIA, SALA_ELECTRONICA_L, 2, 1, 255, 53, 55, 116, 123 } };
 static const Cosa l11_cosas[] = { { COSA_RASTREADOR, 0, 800, 150 }, { COSA_MANIQUI, 0, 660, 424 }, { COSA_MANIQUI, 1, 1500, 200 }, { COSA_MANIQUI, 1, 120, 200 } };
-static const Puerta l12_puertas[] = { { LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L, 1, 1, 255, 15, 24, 38, 39 }, { LADO_IZQ, CERR_JEFE, SALA_N1_VITRINA, 0, 1, 255, 15, 24, 0, 1 } };
+static const Puerta l12_puertas[] = { { LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L, 1, 1, 255, 15, 24, 38, 39 }, { LADO_IZQ, CERR_JEFE, SALA_JEFE_CENTRO, 0, 1, 255, 15, 24, 0, 1 } };
 static const Cosa l12_cosas[] = { { COSA_PEDESTAL, 0, 160, 200 } };
 #define LARGO_SALAS_TABLA \
     [SALA_L1] = { .w = 320, .h = 56, .toma_y = -1, .inicio_x = 56, .inicio_y = 400, .puertas = l1_puertas, .n_puertas = 1 }, \

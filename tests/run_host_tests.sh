@@ -18,6 +18,7 @@ CORE_SRCS=(
   "$ROOT/src/core/vitrinas_col.c"
   "$ROOT/src/core/partida.c"
   "$ROOT/src/core/objetos.c"
+  "$ROOT/src/core/jefe.c"
   "$ROOT/src/core/nivel1_col.c"
 )
 

@@ -96,8 +96,70 @@ static unsigned explorar(uint8_t id, uint16_t mejoras, int abiertas, int px, int
     return llega;
 }
 
+/* ¿algo del jefe le da si camina de x a meta? */
+static int peligro_jefe(const Jefe *q, int x, int meta)
+{
+    for (int i = -1; i < JEFE_BOLAS; i++) {
+        const JefeCosa *c = i < 0 ? &q->tele : &q->bola[i];
+        if (!c->vida) continue;
+        long cx = c->x, cy = c->y; int vy = c->vy, r = i < 0 ? 13 : 5, p = x;
+        for (int t = 0; t < 90 && cy < 216 * SUB; t++) {
+            cx += c->vx; cy += vy; if (i < 0) vy += 24;
+            p += p < meta - 2 ? 2 : p > meta + 2 ? -2 : 0;
+            if (cy / SUB > 158 - r && cx / SUB > p - 9 - r && cx / SUB < p + 9 + r) return 1;
+        }
+    }
+    return 0;
+}
+
+/* juega contra el jefe: esquiva lo que viene y, si no, busca desde dónde darle a lo que le queda */
+static uint8_t bot_jefe(const Mundo *w, int n)
+{
+    const Jefe *q = &w->jefe; const Jugador *j = &w->j;
+    int x = j->x / SUB, b = 0, tiro = n % 14 < 2 ? BTN_DISPARO : 0;
+    int salta = 0, meta = 46, recto = 0;
+    if (q->rayo == 2 && q->rayo_x > x - 36 && q->rayo_x < x + 4) salta = 1;
+    if (q->onda.vida && q->onda.x / SUB < x + 44 && q->onda.x / SUB > x - 12) salta = 1;
+    if (q->perdidas & JP_CABEZA) {                              /* la cabeza primero: se alcanza desde el piso */
+        if (!(q->perdidas & JP_IZQ)) meta = 96;
+        else if (!(q->perdidas & JP_DER)) { meta = 100; recto = 1; }
+        else meta = 118;
+    }
+    if (q->ataque == JA_PUNO && q->ta < PUNO_AVISO + 14 && meta > 60) meta = 50;
+    if (!peligro_jefe(q, x, meta)) ; else for (int d = 8; d < 120; d += 8) {     /* el sitio seguro más cercano a donde quiere estar */
+        if (meta - d >= 12 && !peligro_jefe(q, x, meta - d)) { meta -= d; break; }
+        if (meta + d <= 126 && !peligro_jefe(q, x, meta + d)) { meta += d; break; }
+    }
+    if (x < meta - 4) b |= BTN_DER; else if (x > meta + 4) b |= BTN_IZQ;
+    else { if (j->mira_izq) b |= BTN_DER; b |= tiro; if (!recto && n % 14 < 3) b |= BTN_ARRIBA | BTN_DER; }
+    if (recto) { b |= n % 90 < 30 && j->energia ? BTN_SALTO : 0; if (!j->mira_izq) b |= tiro; }
+    if (salta || (j->vy < 0 && !j->en_suelo && !recto && (w->t & 31))) b |= BTN_SALTO;
+    return (uint8_t)b;
+}
+
+/* escribe las pulsaciones de una pelea ganada, una por cuadro, para jugarla en la ROM (tests/jefe.py): entra, espera la escena,
+ * pelea (cada tanto se queda quieta un rato, según `descuido`), y al final sale por la puerta */
+static void escribe_pelea(const char *ruta, int descuido)
+{
+    static Mundo w;
+    FILE *f = fopen(ruta, "w");
+    partida_nueva(&partida); ajustes_defecto(&aj);
+    mundo_init(&w, SALA_JEFE_CENTRO);
+    for (int n = 0, fin = 0; n < 9000 && !w.pasar && !w.repetir; n++) {
+        const Jefe *q = &w.jefe;
+        int b = 0;
+        if (n >= 30 && q->estado == JE_ESPERA) b = BTN_IZQ;
+        else if (q->estado == JE_PELEA) b = descuido && (n / descuido) % 4 == 3 ? 0 : bot_jefe(&w, n);
+        else if (q->estado == JE_VENCIDO && ++fin > 150) b = BTN_DER;
+        mundo_paso(&w, (uint8_t)b);
+        fprintf(f, "%d %d %d\n", b, q->estado, w.jefe.perdidas);
+    }
+    fclose(f);
+}
+
 int main(void)
 {
+    if (getenv("PELEA")) { escribe_pelea(getenv("PELEA"), atoi(getenv("DESCUIDO") ? getenv("DESCUIDO") : "0")); return 0; }
     Jugador j;
     ajustes_defecto(&aj);
     mundo_init(&mundo, SALA_PRUEBA);
@@ -1149,7 +1211,7 @@ int main(void)
         mundo_init(&w, SALA_ANTESALA_L); w.sala.bloques = col_larga(SALA_ANTESALA_L);
         for (int n = 0; n < 300 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ);
         CHECK(w.pasar == 2, "la puerta roja de la antesala no pasa (%d)", w.pasar);
-        cruzar(&w); CHECK(w.sala_id == SALA_N1_VITRINA, "la puerta roja lleva a la sala %d", w.sala_id);
+        cruzar(&w); CHECK(w.sala_id == SALA_JEFE_CENTRO, "la puerta roja lleva a la sala %d", w.sala_id);
         w.pasar = 1; cruzar(&w); CHECK(w.sala_id == SALA_ANTESALA_L && w.j.x < 80 * SUB, "de la vitrina no se vuelve a la antesala");
         mundo_init(&w, SALA_ANTESALA_L); w.sala.bloques = col_larga(SALA_ANTESALA_L);
         jugador_init(&w.j, 160, 200); w.j.energia = 10;
@@ -1157,6 +1219,73 @@ int main(void)
         CHECK(w.guardar && w.j.energia == partida.energia_max && partida.sala_guardado == SALA_ANTESALA_L, "el pedestal de la antesala no recargó o no guardó");
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) CHECK(salas[s].puertas[i].destino != SALA_N1_ANTESALA, "la sala %d todavía lleva a la antesala vieja", s);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* el jefe del centro comercial (core/jefe.h): se arma entre SERA y la salida, cada ataque se esquiva, pierde sus partes, cae y
+     * vuelve la luz; si SERA cae, la pelea empieza otra vez */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = M_CHISPA | M_BARRIDA;
+        Jefe *q = &w.jefe;
+        mundo_init(&w, SALA_JEFE_CENTRO);
+        for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+        CHECK(q->estado == JE_ESPERA && w.j.en_suelo && w.j.y / SUB == 216, "en la vitrina no queda de pie o el jefe no espera");
+        for (int n = 0; n < 200 && q->estado == JE_ESPERA; n++) mundo_paso(&w, BTN_IZQ);
+        CHECK(q->estado == JE_ARMA && w.j.x < 80 * SUB, "el jefe no se arma cuando SERA cruza");
+        int t = 0;
+        while (q->estado == JE_ARMA && t < 999) { mundo_paso(&w, BTN_DER | BTN_SALTO); t++; }
+        CHECK(t == JEFE_ARMA_T && w.j.x < 80 * SUB && w.j.energia == ENERGIA_MAX, "la escena dura %d o SERA se movió (x %d)", t, (int)(w.j.x / SUB));
+        for (int n = 0; n < 90; n++) mundo_paso(&w, BTN_DER);
+        CHECK(!w.pasar && w.j.x <= 128 * SUB, "SERA pasa a través del jefe (x %d)", (int)(w.j.x / SUB));
+        /* sin moverse, cada ataque pega; con el salto (o apartarse del televisor) a tiempo, no */
+        for (int a = JA_RAYO; a <= JA_TELE; a++) for (int salta = 0; salta < 2; salta++) {
+            mundo_init(&w, SALA_JEFE_CENTRO); jugador_init(&w.j, 60, 216);
+            q->estado = JE_PELEA; q->ataque = a; q->ta = 0;
+            int pega = 0;
+            for (int n = 0; n < 170; n++) {
+                int x = w.j.x / SUB, b = 0;
+                if (salta) {
+                    if (q->rayo == 2 && q->rayo_x > x - 34 && q->rayo_x < x) b |= BTN_SALTO;
+                    if (q->onda.vida && q->onda.x / SUB < x + 40 && q->onda.x / SUB > x - 10) b |= BTN_SALTO;
+                    if (a == JA_TELE && q->tele.vida && x > 16) b |= BTN_IZQ;      /* apunta a donde estaba ella al lanzarlo */
+                }
+                mundo_paso(&w, b);
+                if (w.j.energia < ENERGIA_MAX) pega = 1;
+                if (q->ataque == JA_GUARDIA) q->ta = 0;         /* uno solo */
+            }
+            CHECK(pega == !salta, "el ataque %d %s", a, salta ? "no se puede esquivar" : "no pega a quien no se mueve");
+        }
+        /* la pelea entera, como la jugaría una persona: apunta a lo que queda, salta lo que viene */
+        for (int semilla = 1; semilla <= 12; semilla++) {
+            mundo_init(&w, SALA_JEFE_CENTRO); jugador_init(&w.j, 60, 216);
+            q->estado = JE_PELEA; q->semilla = (uint16_t)(semilla * 977);
+            int n = 0, orden[4], no = 0, per = 0, minima = ENERGIA_MAX;
+            for (; n < 60 * 60 * 5 && q->estado == JE_PELEA && !w.repetir; n++) {
+                mundo_paso(&w, bot_jefe(&w, n));
+                if (q->perdidas != per) { orden[no++ & 3] = n / 60; per = q->perdidas; }
+                if (w.j.energia < minima) minima = w.j.energia;
+            }
+            CHECK(q->estado == JE_CAE, "semilla %d: la pelea no se gana (energía %d, partes %d, %d s)", semilla, w.j.energia, q->perdidas, n / 60);
+            if (getenv("VER")) printf("jefe, semilla %d: %d s, energía mínima %d, partes a los %d, %d y %d s\n", semilla, n / 60, minima, orden[0], orden[1], orden[2]);
+        }
+        for (int n = 0; n < JEFE_CAE_T + 5; n++) mundo_paso(&w, 0);
+        CHECK(q->estado == JE_VENCIDO && partida.jefe1 == 1, "el jefe no termina de caer o no vuelve la luz");
+        for (int n = 0; n < 200 && !w.pasar; n++) mundo_paso(&w, BTN_DER);
+        CHECK(w.pasar == 1, "vencido el jefe no se puede salir");
+        mundo_init(&w, SALA_JEFE_CENTRO);
+        for (int n = 0; n < 200; n++) mundo_paso(&w, BTN_IZQ);
+        CHECK(q->estado == JE_VENCIDO, "el jefe vuelve después de vencido");
+        /* SERA cae: vuelve a la puerta con la energía llena y la escena es más corta */
+        partida.jefe1 = 0;
+        mundo_init(&w, SALA_JEFE_CENTRO); w.j.x = 60 * SUB; q->estado = JE_PELEA; w.j.energia = 1;
+        for (int n = 0; n < 60 * 30 && !w.repetir; n++) mundo_paso(&w, 0);
+        CHECK(w.repetir, "SERA cae y la pelea no vuelve a empezar");
+        mundo_repetir(&w);
+        CHECK(!w.repetir && q->estado == JE_ESPERA && w.j.energia == partida.energia_max && w.j.x > 200 * SUB, "mal repetida la pelea");
+        for (int n = 0; n < 200 && q->estado == JE_ESPERA; n++) mundo_paso(&w, BTN_IZQ);
+        for (t = 0; q->estado == JE_ARMA && t < 999; t++) mundo_paso(&w, 0);
+        CHECK(t < JEFE_ARMA_T * 6 / 10, "al repetir, la escena no es más corta (%d)", t);
         partida = antes; aj.mejoras = mejoras;
     }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */

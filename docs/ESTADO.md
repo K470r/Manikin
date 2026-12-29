@@ -57,17 +57,16 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Escalera de emergencia en largo | 6 pantallas de alto. Es la sala 16 del juego y une ferretería, pasillo, cine, azotea y entrada; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 25 |
 | Pasillo de vitrinas en largo | 8 pantallas. Es la sala 15 del juego y une la escalera con el atrio; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 26 |
 | Juguetes y deportes en largo | 5x2 pantallas. Es la sala 8 del juego: del atrio a la persiana de la antesala, con el atajo que cae a electrónica; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 27 |
-| Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva todavía a la vitrina anterior, sin jefe | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
+| Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva a la pelea | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
+| Jefe del centro comercial | **Por aprobar.** La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
-| Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. Ninguno está en el juego | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
+| Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. En el juego está solo el de la zona 1 | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
 
 ## 3. Qué falta y qué está abierto
 
 **Trabajo pendiente**
-- **Jefe del centro comercial (sala 10):** a medio empezar. `tools/jefes/jefe_planos.py` exporta sus planos y
-  `tools/jefes/centro_rom.py` está escrito pero sin probar ni conectar. Sin el jefe, las puertas de "luz" siguen
-  cerradas: jugando normal no se llega a la rampa, el estacionamiento ni la salida (solo con el menú de prueba).
+- **Sótano del centro comercial** (rampa, estacionamiento, salida) y las salas fuera del camino: se juegan en su versión corta.
 - **Continuar:** el pedestal marca la sala de guardado, pero la partida todavía no se escribe en la SRAM y el título
   no tiene "Continuar". Plan: 3 ranuras.
 - **Mejoras sobre el sprite de SERA** (hombreras, arma más grande, cuchillas en el giro, suciedad por nivel): cada una
@@ -249,3 +248,7 @@ Más detalle: `tools/editor/LEEME.md`.
   esperando a oscuras detrás del vidrio.
 - 29 dic 2026: Edwin aprobó la antesala. Sigue el jefe: primero la hoja de poses y ataques, después la pelea.
 - 29 dic 2026: hoja de poses y ataques del jefe del centro comercial (`docs/img/jefe_centro_poses.png`), por aprobar. La pelea todavía no está en el juego.
+- 29 dic 2026: Edwin aprobó la hoja de poses y ataques del jefe.
+- 29 dic 2026: pelea con el jefe del centro comercial, por aprobar (sala 10, detrás de la puerta roja). Si SERA cae, la pelea
+  vuelve a empezar con la energía llena. Peor cuadro: 185 líneas de CPU de 262, ninguno perdido. Prueba nueva, `tests/jefe.py`:
+  juega la pelea entera en la ROM.

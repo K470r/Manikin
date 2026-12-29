@@ -2,6 +2,7 @@
 #pragma once
 #include "core/jugador.h"
 #include "core/objetos.h"
+#include "core/jefe.h"
 
 #define BLANCOS 4
 #define ELECTRICO_X0 960       /* piso eléctrico bajo el riel: x de 960 a 1087, sobre el piso (y = 464) */
@@ -36,6 +37,8 @@ typedef struct {
     uint8_t guardar;            /* 1: SERA tocó un pedestal; main guarda la partida */
     uint8_t fin;                /* 1: SERA llegó a la salida del nivel */
     uint8_t alarma;             /* cuadros de la alarma de un rastreador */
+    uint8_t repetir;            /* 1: SERA cayó ante el jefe; main vuelve a empezar la pelea (mundo_repetir) */
+    Jefe jefe;                  /* el jefe del centro comercial (core/jefe.h) */
 } Mundo;
 
 void mundo_init(Mundo *m, uint8_t sala);   /* SALA_* (core/sala.h) */
@@ -44,6 +47,8 @@ void mundo_paso(Mundo *m, uint8_t botones);
 void mundo_bloqueos(Mundo *m);
 /* Nivel 1: cambia a la sala de la puerta m->pasar y deja a SERA en la puerta de llegada, con su energía. */
 void mundo_pasar(Mundo *m);
+/* Vuelve a empezar la pelea con el jefe: SERA en la puerta, con la energía llena, y la escena más corta. */
+void mundo_repetir(Mundo *m);
 /* Nivel 1: crea los objetos de la sala (Sala.cosas) y los mueve un cuadro (src/core/objetos.c). */
 void objetos_init(Mundo *m);
 void objetos_paso(Mundo *m);

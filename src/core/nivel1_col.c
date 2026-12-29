@@ -351,7 +351,7 @@ const unsigned char n1_antesala_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_antesala_puertas[2] = { {LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L, 1, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_JEFE, SALA_N1_VITRINA, 0, 1, 255, 15, 24, 0, 1} };
+const Puerta n1_antesala_puertas[2] = { {LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L, 1, 1, 255, 15, 24, 38, 39}, {LADO_IZQ, CERR_JEFE, SALA_JEFE_CENTRO, 0, 1, 255, 15, 24, 0, 1} };
 const Cosa n1_antesala_cosas[1] = { {COSA_PEDESTAL, 0, 160, 200} };
 
 const unsigned char n1_vitrina_col[2240] = {

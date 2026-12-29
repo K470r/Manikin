@@ -622,3 +622,27 @@ ANTESALA, 20x14 bloques (una pantalla), en `tools/largo/antesala.py`. Es la sala
 | Trabajo de la CPU, máximo | 116 líneas | 262 |
 | DMA por cuadro, máximo | 1.080 bytes | 7.200 |
 | Tiles libres | 155 | |
+
+## 29. La pelea con el jefe (29 dic 2026, por aprobar)
+
+Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en `src/core/jefe.c` (portable) y el dibujo en
+`src/jefe.c`. Los datos salen de la imagen aprobada con `tools/jefes/centro_rom.py`.
+
+- **Lados:** SERA entra por la derecha y cruza la vitrina; el jefe se arma entre ella y la salida, mirándola.
+- **Planos:** el atrio en el A y el cuerpo en el B, por delante. El cuerpo se balancea con el desplazamiento por línea: los pies
+  quedan quietos y la cabeza se mueve más. Romperle la cabeza o abrirle el pecho cambia solo unas decenas de tiles.
+- **Antebrazos:** sprites girados desde el codo, un dibujo cada 4 grados, y se sube uno por cuadro. Traslapan con el codo.
+- **Vidas:** 14 cada codo, 22 el visor y 18 el núcleo. Los antebrazos y la cabeza se sueltan en cualquier orden.
+- **Al caer** se hunde y se borra fila por fila: si no, daría la vuelta al plano y saldría por arriba.
+- **320 px de sprites por línea:** durante la pelea solo se ve en el piso la última parte caída, y al final se ven todas. El polvo
+  va al final de la lista: si en una línea no cabe todo, falta polvo y no un pedazo del jefe.
+- **Pruebas:** en el PC, 12 peleas simuladas y la esquiva de cada ataque. `tests/jefe.py` pasa a la ROM las pulsaciones de dos
+  peleas ganadas y comprueba que va igual; también la pausa, la entrada desde la antesala, la derrota y la vuelta con él vencido.
+
+| Medida (emulador, dos peleas enteras) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 185 líneas | 262 |
+| DMA por cuadro, máximo | 4.360 bytes | 7.200 |
+| Tiles de VRAM | 1.159 | 1.200 |
+| Sprites por línea / en total, máximo | 15 / 34 | 20 / 80 |
