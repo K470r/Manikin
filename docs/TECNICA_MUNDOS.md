@@ -578,7 +578,7 @@ Diez tramos de 240 px entre el atrio (izquierda) y la escalera (derecha):
 | DMA por cuadro, máximo | 3.152 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 143 | |
 
-## 27. Juguetes y deportes en largo (29 dic 2026, por aprobar)
+## 27. Juguetes y deportes en largo (29 dic 2026, aprobada)
 
 JUGUETES, 100x28 bloques (5x2 pantallas), en `tools/largo/juguetes.py`. Es la sala 8 del juego (`SALA_JUGUETES_L`).
 

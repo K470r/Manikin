@@ -35,7 +35,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 12 Ferretería | 5 x 1 | Aprobada |
 | 16 Escalera de emergencia | 1 x 6 | Aprobada |
 | 15 Pasillo de vitrinas | 8 x 1 | Aprobada |
-| 8 Juguetes y deportes | 5 x 2 | Por aprobar |
+| 8 Juguetes y deportes | 5 x 2 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
