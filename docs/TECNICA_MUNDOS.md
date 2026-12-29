@@ -669,7 +669,7 @@ RAMPA, 40x14 bloques (2x1 pantallas), en `tools/largo/rampa.py`. Es la sala 21 d
 | DMA por cuadro, máximo | 2.672 bytes | 7.200 |
 | Tiles libres | 69 | |
 
-## 31. Estacionamiento en largo, a oscuras (29 dic 2026, por aprobar)
+## 31. Estacionamiento en largo, a oscuras (29 dic 2026, aprobada)
 
 ESTACIONA, 160x14 bloques (8x1 pantallas), en `tools/largo/estacionamiento.py`. Es la sala 22 del juego (`SALA_ESTACIONA_L`).
 
