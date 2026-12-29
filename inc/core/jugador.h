@@ -16,6 +16,7 @@
 #define J_COLGADO   66          /* de las manos a los pies, colgado del riel */
 #define J_CUELLO    61          /* altura del cuello sobre los pies (donde se suelta la cabeza) */
 #define J_CAIDA     2048        /* caída máxima: 8 px/cuadro */
+#define J_PEGA      4           /* px que los pies bajan solos para seguir una rampa */
 #define J_ACEL      85
 #define J_FRENO     128
 #define J_ARRANQUE  30          /* cuadros con A sostenido y una dirección hasta llegar a la carrera */

@@ -646,3 +646,25 @@ Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en
 | DMA por cuadro, máximo | 4.344 bytes | 7.200 |
 | Tiles de VRAM | 1.159 | 1.200 |
 | Sprites por línea / en total, máximo | 15 / 34 | 20 / 80 |
+
+## 30. Rampa del sótano en largo (29 dic 2026, por aprobar)
+
+RAMPA, 40x14 bloques (2x1 pantallas), en `tools/largo/rampa.py`. Es la sala 21 del juego (`SALA_RAMPA_L`).
+
+- **Recorrido:** se cae por la compuerta del atrio (pide la luz) a un descanso, y desde ahí se vuelve a subir con un salto. A la
+  izquierda, la rejilla de calderas, que solo se abre del otro lado. Abajo, la persiana eléctrica del estacionamiento (pide la terminal).
+- **Piso inclinado:** la sala lo declara con `ram_x0, ram_y0, ram_x1, ram_y1` y lo resuelve `rampa()` en `src/core/jugador.c`. La caja
+  de SERA se apoya en su esquina de arriba; al bajar, los pies siguen el piso hasta `J_PEGA` px por cuadro. La cuadrícula de 8x8
+  queda como escalera por debajo de la línea y nunca la tapa. Solo lo usa SERA: los que caminan siguen pisando la cuadrícula. En las
+  demás salas la física es la de antes.
+- **Perspectiva del piso:** el suelo sigue 70 px hacia la cámara, y ahí van pintadas las rayas amarillas y negras. Se repiten cada
+  40 px, que en esta pendiente son 8 px de alto: así comparten tiles.
+- **Fondo:** el estacionamiento de al lado en siete franjas: humo que corre solo, dos filas de carros y el piso. Uno tiene la alarma puesta.
+- **Enemigo:** un rastreador que ronda del otro lado del carro.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 155 líneas | 262 |
+| DMA por cuadro, máximo | 2.672 bytes | 7.200 |
+| Tiles libres | 69 | |

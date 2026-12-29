@@ -103,6 +103,21 @@ static void mover_y(Jugador *j, const Sala *s)
     j->vy = 0;
 }
 
+/* el piso inclinado: la caja se apoya en su esquina de arriba. Subiendo, la rampa empuja los pies; bajando, los pies no se
+ * despegan (si venía pisando) y no hay saltitos. La cuadrícula nunca queda por encima de la pendiente (tools/largo/rampa.py) */
+static void rampa(Jugador *j, const Sala *s, uint8_t pisaba)
+{
+    int16_t largo = s->ram_x1 - s->ram_x0, alto = s->ram_y1 - s->ram_y0;
+    int16_t d = (int16_t)a_px(j->x) - s->ram_x0;
+    d = alto > 0 ? d - J_ANCHO / 2 : largo - d - J_ANCHO / 2;     /* desde la punta alta */
+    if (d < 0 || d > largo) return;
+    int32_t y = (alto > 0 ? s->ram_y0 : s->ram_y1) + (int16_t)((int32_t)d * (alto > 0 ? alto : -alto) / largo);
+    int32_t py = a_px(j->y);
+    if (py < y && !(pisaba && j->vy >= 0 && y - py <= J_PEGA)) return;
+    j->y = (y << 8) | 0xFF;
+    if (j->vy >= 0) { j->vy = 0; j->en_suelo = 1; }
+}
+
 /* gravedad, movimiento y aterrizaje */
 static void fisica(Jugador *j, const Sala *s, int gravedad)
 {
@@ -118,6 +133,7 @@ static void fisica(Jugador *j, const Sala *s, int gravedad)
     int16_t vy0 = j->vy;
     mover_x(j, s);
     mover_y(j, s);
+    if (s->ram_x1) rampa(j, s, estaba);
     if (!estaba && j->en_suelo && vy0 >= J_PESADO && j->estado == E_NORMAL) j->aterriza = J_ATERRIZA;
     if (j->en_suelo) j->dash_usado = j->doble_usado = 0;
     int32_t d = j->x - x0;

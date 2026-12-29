@@ -1027,7 +1027,7 @@ int main(void)
         int vecinas = 0;
         for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
             for (int i = 0; i < salas[s].n_puertas; i++) {
-                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO || s == SALA_N1_PASILLO || s == SALA_N1_JUGUETES) continue;
+                if (salas[s].puertas[i].destino != SALA_ATRIO_L || s == SALA_N1_VENTAS || s == SALA_N1_ATRIO || s == SALA_N1_ELECTRONICA || s == SALA_N1_PATIO || s == SALA_N1_PASILLO || s == SALA_N1_JUGUETES || s == SALA_N1_RAMPA) continue;
                 mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); vecinas++;
                 int k = salas[s].puertas[i].pareja;
                 CHECK(w.sala_id == SALA_ATRIO_L && w.sala.puertas[k].destino == s, "de la sala %d se llega a la %d por la puerta %d", s, w.sala_id, k);
@@ -1306,6 +1306,61 @@ int main(void)
         for (int n = 0; n < 200 && q->estado == JE_ESPERA; n++) mundo_paso(&w, BTN_IZQ);
         for (t = 0; q->estado == JE_ARMA && t < 999; t++) mundo_paso(&w, 0);
         CHECK(t < JEFE_ARMA_T * 6 / 10, "al repetir, la escena no es más corta (%d)", t);
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* la rampa: SERA la baja y la sube pisando siempre la pendiente, sin saltitos ni escalones; se cae y se vuelve por la compuerta */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = M_CHISPA;
+        for (int corre = 0; corre < 2; corre++) {
+            uint8_t a = corre ? BTN_DISPARO : 0;
+            mundo_init(&w, SALA_RAMPA_L); w.sala.bloques = col_larga(SALA_RAMPA_L); w.n_obj = 0;
+            jugador_init(&w.j, 104, 136);
+            for (int ida = 0; ida < 2; ida++) {
+                int n = 0, aire = 0, brusco = 0, fuera = 0, y = a_px(w.j.y);
+                for (; n < 400 && (ida ? a_px(w.j.x) > 100 : a_px(w.j.x) < 560); n++) {
+                    mundo_paso(&w, (ida ? BTN_IZQ : BTN_DER) | a);
+                    int x = a_px(w.j.x), y1 = a_px(w.j.y), d = x - 152, linea = 136 + (d < 0 ? 0 : d > 320 ? 320 : d) / 5;
+                    aire += !w.j.en_suelo; brusco += abs(y1 - y) > 2; fuera += y1 != linea; y = y1;
+                }
+                CHECK(n < 400 && !aire && !brusco && !fuera, "%s la rampa %s: %d cuadros, %d en el aire, %d saltos, %d fuera de la pendiente",
+                      ida ? "subiendo" : "bajando", corre ? "corriendo" : "caminando", n, aire, brusco, fuera);
+            }
+        }
+        /* parada en plena pendiente no resbala; saltar y caer en cualquier punto la deja apoyada sobre la línea */
+        for (int x = 150; x < 480; x += 7) {
+            mundo_init(&w, SALA_RAMPA_L); w.sala.bloques = col_larga(SALA_RAMPA_L); w.n_obj = 0;
+            jugador_init(&w.j, x, 130);
+            for (int i = 0; i < 60; i++) mundo_paso(&w, 0);
+            int d = x - 152, linea = 136 + (d < 0 ? 0 : d > 320 ? 320 : d) / 5;
+            CHECK(w.j.en_suelo && a_px(w.j.x) == x && a_px(w.j.y) == linea, "en x=%d queda en %d,%d y la rampa está en %d", x, a_px(w.j.x), a_px(w.j.y), linea);
+            for (int i = 0; i < 90; i++) mundo_paso(&w, i < 20 ? BTN_SALTO | (x & 1 ? BTN_IZQ : BTN_DER) : 0);
+            d = a_px(w.j.x) - 152; linea = 136 + (d < 0 ? 0 : d > 320 ? 320 : d) / 5;
+            CHECK(w.j.en_suelo && a_px(w.j.y) == linea, "tras saltar desde %d cae en %d,%d y la rampa está en %d", x, a_px(w.j.x), a_px(w.j.y), linea);
+        }
+        /* la compuerta pide la luz (el jefe) y se vuelve al atrio con un salto; la persiana pide la terminal */
+        for (int luz = 0; luz < 2; luz++) {
+            partida.jefe1 = partida.terminal = luz;
+            mundo_init(&w, SALA_RAMPA_L); w.sala.bloques = col_larga(SALA_RAMPA_L); w.n_obj = 0;
+            jugador_init(&w.j, 104, 136);
+            for (int i = 0; i < 60 && !w.pasar; i++) mundo_paso(&w, i > 9 && i < 40 ? BTN_SALTO : 0);
+            CHECK(w.pasar == (luz ? 1 : 0), "la compuerta %s luz: pasa por %d", luz ? "con" : "sin", w.pasar);
+            if (luz) { cruzar(&w); CHECK(w.sala_id == SALA_ATRIO_L, "la compuerta lleva a la sala %d", w.sala_id); }
+            mundo_init(&w, SALA_RAMPA_L); w.sala.bloques = col_larga(SALA_RAMPA_L); w.n_obj = 0;
+            jugador_init(&w.j, 500, 200);
+            for (int i = 0; i < 200 && !w.pasar; i++) mundo_paso(&w, BTN_DER);
+            CHECK(w.pasar == (luz ? 2 : 0), "la persiana %s terminal: pasa por %d", luz ? "con" : "sin", w.pasar);
+        }
+        /* del atrio se cae al descanso, y ningún golpe en los primeros 4 segundos sin moverse */
+        mundo_init(&w, SALA_ATRIO_L); w.sala.bloques = col_larga(SALA_ATRIO_L); jugador_init(&w.j, 512, 1096);
+        for (int i = 0; i < 200 && !w.pasar; i++) mundo_paso(&w, 0);
+        cruzar(&w); CHECK(w.sala_id == SALA_RAMPA_L, "la compuerta del atrio lleva a la sala %d", w.sala_id);
+        int e = w.j.energia;
+        for (int i = 0; i < 240; i++) mundo_paso(&w, 0);
+        CHECK(w.sala_id == SALA_RAMPA_L && !w.pasar && w.j.en_suelo && a_px(w.j.y) == 136 && w.j.energia == e, "al caer del atrio: x %d, y %d, energía %d de %d", a_px(w.j.x), a_px(w.j.y), w.j.energia, e);
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) CHECK(salas[s].puertas[i].destino != SALA_N1_RAMPA, "la sala %d todavía lleva a la rampa vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */

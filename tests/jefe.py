@@ -15,7 +15,8 @@ import largo as L          # noqa: E402  (se queda con los argumentos)
 import escenas as E        # noqa: E402
 from PIL import Image      # noqa: E402
 
-JEFE = L.SALA_L1 + 12
+JEFE = L.SALA_L1 + 13
+ANTESALA = L.SALA_L1 + 11
 BOTON = {1: "left", 2: "right", 4: "b", 8: "a", 16: "up", 32: "down"}
 
 
@@ -81,7 +82,7 @@ def entera(descuido):
                   ("sprites por línea", linea <= 20 and recorta <= 0), ("sprites", total <= 80)):
         if not ok: fallos.append(f"{c}: {m}, línea {linea}, sobran {recorta} px, total {total}")
     d = ram(f"{pre}{fin + 90}.ram")
-    if d[L.campo("sala_id")] != JEFE - 1: fallos.append(f"vencido el jefe, no salió a la antesala (sala {d[L.campo('sala_id')]})")
+    if d[L.campo("sala_id")] != ANTESALA: fallos.append(f"vencido el jefe, no salió a la antesala (sala {d[L.campo('sala_id')]})")
     print(f"jefe, descuido {descuido}: {m['cuadros']} cuadros, {m['perdidos']} perdidos, trabajo {m['trabajo_max']}/262 líneas, DMA {m['dma_max']}/7200, "
           f"VRAM {m['vram_fin']}/{m['vram_tope']}, sprites {linea} por línea y {total} en total")
     return [f"descuido {descuido}: {f}" for f in fallos], [(Image.open(f"{pre}{t}.ppm").convert("RGB"), f"{(t - t0) // 60} S") for t in fotos]
@@ -126,7 +127,7 @@ def vueltas():
         fotos.extend((Image.open(f"{pre}{t}.ppm").convert("RGB"), n) for t, n in marcas)
         return [ram(f"{pre}{t}.ram") for t, _ in marcas]
 
-    r = L.Recorrido("camina", -1); r.menu(defecto=1, sala=1).nada(20).menu(defecto=1, sala=JEFE - 1 - E.SALA_INICIO).nada(60)
+    r = L.Recorrido("camina", -1); r.menu(defecto=1, sala=1).nada(20).menu(defecto=1, sala=ANTESALA - E.SALA_INICIO).nada(60)
     r.pulsa("left", 420, 0); t1 = r.t; r.nada(3600)
     ts = [(t1, "DESDE LA ANTESALA")] + [(t1 + k, f"QUIETA {k // 60} S") for k in range(300, 3600, 300)]
     ds = mira("camina", r, ts)

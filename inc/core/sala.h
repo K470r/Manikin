@@ -51,6 +51,7 @@ typedef struct {
     Bloqueo bloq[BLOQ_MAX];
     const uint8_t *bloques;     /* salas largas, en vez de col: (w/2)*(h/2) bytes, uno por bloque de 16x16. Bits 0 a 3:
                                    sus cuartos de 8x8 sólidos, en orden de lectura; bits 4 a 7: clase (sin uso aún) */
+    int16_t ram_x0, ram_y0, ram_x1, ram_y1;   /* piso inclinado, de punta a punta (px; ram_x1 = 0: no hay). La cuadrícula queda debajo */
 } Sala;
 
 /* Z1..Z9: vitrinas de las zonas realistas (la sala de muestra de cada zona, para recorrerla con SERA) */
@@ -72,9 +73,10 @@ static inline int sala_es_n1(int s) { return s >= SALA_N1_PRIMERA && s < SALA_N1
 #define SALA_PASILLO_L SALA_L10
 #define SALA_JUGUETES_L SALA_L11
 #define SALA_ANTESALA_L SALA_L12
-static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L || s == SALA_ATRIO_L || s == SALA_ELECTRONICA_L || s == SALA_PATIO_L || s == SALA_FERRETERIA_L || s == SALA_ESCALERA_L || s == SALA_PASILLO_L || s == SALA_JUGUETES_L || s == SALA_ANTESALA_L || s == SALA_JEFE_CENTRO; }     /* las demás son de prueba */
+#define SALA_RAMPA_L SALA_L13
+static inline int sala_es_juego(int s) { return sala_es_n1(s) || s == SALA_INICIO || s == SALA_VENTAS_L || s == SALA_ATRIO_L || s == SALA_ELECTRONICA_L || s == SALA_PATIO_L || s == SALA_FERRETERIA_L || s == SALA_ESCALERA_L || s == SALA_PASILLO_L || s == SALA_JUGUETES_L || s == SALA_ANTESALA_L || s == SALA_RAMPA_L || s == SALA_JEFE_CENTRO; }     /* las demás son de prueba */
 /* su lugar en el mapa */
-static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_JEFE_CENTRO ? SALA_N1_VITRINA : s == SALA_VENTAS_L ? SALA_N1_VENTAS : s == SALA_ATRIO_L ? SALA_N1_ATRIO : s == SALA_ELECTRONICA_L ? SALA_N1_ELECTRONICA : s == SALA_PATIO_L ? SALA_N1_PATIO : s == SALA_FERRETERIA_L ? SALA_N1_FERRETERIA : s == SALA_ESCALERA_L ? SALA_N1_ESCALERA : s == SALA_PASILLO_L ? SALA_N1_PASILLO : s == SALA_JUGUETES_L ? SALA_N1_JUGUETES : s == SALA_ANTESALA_L ? SALA_N1_ANTESALA : s) - SALA_N1_PRIMERA; }
+static inline int sala_en_mapa(int s) { return s == SALA_INICIO ? 0 : (s == SALA_JEFE_CENTRO ? SALA_N1_VITRINA : s == SALA_VENTAS_L ? SALA_N1_VENTAS : s == SALA_ATRIO_L ? SALA_N1_ATRIO : s == SALA_ELECTRONICA_L ? SALA_N1_ELECTRONICA : s == SALA_PATIO_L ? SALA_N1_PATIO : s == SALA_FERRETERIA_L ? SALA_N1_FERRETERIA : s == SALA_ESCALERA_L ? SALA_N1_ESCALERA : s == SALA_PASILLO_L ? SALA_N1_PASILLO : s == SALA_JUGUETES_L ? SALA_N1_JUGUETES : s == SALA_ANTESALA_L ? SALA_N1_ANTESALA : s == SALA_RAMPA_L ? SALA_N1_RAMPA : s) - SALA_N1_PRIMERA; }
 static inline int sala_es_larga(int s) { return s >= SALA_L1 && s < SALA_JEFE_CENTRO; }
 extern const Sala salas[SALAS_N];
 
