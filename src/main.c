@@ -893,7 +893,10 @@ static void dibujar(void)
     for (int i = 0; i < CHISPA_MAX; i++) {
         const Chispa *c = &j->chispa[i];
         ver(spr_c[i], c->vida);
-        if (c->vida) poner(spr_c[i], a_px(c->x) - 4, a_px(c->y) - 4);
+        if (!c->vida) continue;
+        poner(spr_c[i], a_px(c->x) - 4, a_px(c->y) - 4);
+        SPR_setAnim(spr_c[i], !c->vy ? 0 : c->vx ? 1 : 2);             /* horizontal, diagonal o vertical: hacia donde va */
+        SPR_setHFlip(spr_c[i], c->vx < 0); SPR_setVFlip(spr_c[i], c->vy > 0);
     }
     if (spr_ras) prueba_dibujar();
 

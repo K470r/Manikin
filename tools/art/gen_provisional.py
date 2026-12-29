@@ -5,7 +5,7 @@ Genera:
   res/gfx/sala_prueba.png   sala de prueba (plano A), 1280x512, 16 colores (PAL0)
   res/gfx/ciudad.png        fondo de ciudad (plano B), 512x256, 16 colores (PAL1)
   res/sprite/sera.png       SERA (lo dibuja tools/art/sera.py; ver ahí las animaciones)
-  res/sprite/chispa.png     disparo Chispa, 8x8, 4 cuadros (PAL2)
+  res/sprite/chispa.png     disparo Chispa, 8x8, 3 direcciones x 4 cuadros (PAL2)
   src/core/sala_prueba_col.c  mapa de colisión (1 byte por tile 8x8)
   inc/paletas_gen.h         las 3 paletas en formato de la Genesis (0BGR, 3 bits por canal)
 
@@ -132,12 +132,23 @@ save_png(c, PAL1, "res/gfx/ciudad.png")
 # --- SERA: tools/art/sera.py (maniquí robótico articulado, según los dibujos de Edwin) -----------------------------------------------------
 PAL2, PAL2B = sera.build()
 
-ch = np.zeros((8, 32), np.uint8)
+# disparo Chispa: una fila por dirección (horizontal, diagonal hacia arriba a la derecha, vertical); las demás salen con el espejo
+ch = np.zeros((24, 32), np.uint8)
 for k in range(4):
     t = np.zeros((8, 8), np.uint8)
     t[2:6, 1:7] = 8; t[3:5, 0:8] = 9; t[3:5, 2 + (k % 2) * 2:5 + (k % 2) * 2] = 10
     if k >= 2: t[[1, 6], 3 + k - 2] = 9
-    ch[:, k*8:(k+1)*8] = t
+    ch[0:8, k*8:(k+1)*8] = t
+    ch[16:24, k*8:(k+1)*8] = t.T[::-1]
+    y, x = np.mgrid[0:8, 0:8] + 0.5
+    largo, ancho = ((x - 4) - (y - 4)) / 2 ** .5, ((x - 4) + (y - 4)) / 2 ** .5       # ejes de la bala: a lo largo y a lo ancho
+    d = np.zeros((8, 8), np.uint8)
+    d[(np.abs(ancho) < 2.2) & (np.abs(largo) < 3.4)] = 8
+    d[(np.abs(ancho) < 0.8) & (np.abs(largo) < 5.2)] = 9
+    c = -1.0 + (k % 2) * 2
+    d[(np.abs(ancho) < 0.8) & (np.abs(largo - c) < 1.5)] = 10
+    if k >= 2: d[(np.abs(np.abs(ancho) - 2.8) < 0.3) & (np.abs(largo - (k - 2) * 1.4) < 0.4)] = 9
+    ch[8:16, k*8:(k+1)*8] = d
 save_png(ch, PAL2, "res/sprite/chispa.png")
 
 # --- objetos de la sala de prueba (PAL3) ---------------------------------------------------------------------------

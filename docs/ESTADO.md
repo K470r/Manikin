@@ -254,3 +254,4 @@ Más detalle: `tools/editor/LEEME.md`.
   juega la pelea entera en la ROM.
 - 29 dic 2026: pedido de Edwin: la cabeza del jefe aguanta más daño, 40 en vez de 22. Lo demás de la pelea queda igual.
 - 29 dic 2026: Edwin aprobó la pelea con el jefe del centro comercial.
+- 29 dic 2026: pedido de Edwin: la bala de SERA se dibuja en la dirección en que va (horizontal, diagonal o vertical). Por aprobar.
