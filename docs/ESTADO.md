@@ -58,7 +58,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Pasillo de vitrinas en largo | 8 pantallas. Es la sala 15 del juego y une la escalera con el atrio; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 26 |
 | Juguetes y deportes en largo | 5x2 pantallas. Es la sala 8 del juego: del atrio a la persiana de la antesala, con el atajo que cae a electrónica; la anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 27 |
 | Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva a la pelea | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
-| Jefe del centro comercial | **Por aprobar.** La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
+| Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
 | Jefes (imagen fija aprobada) | Zona 1: androide maniquí gigante de visor rojo (va en la sala 10, Vitrina principal). Zona 2: Leviatán Vial. Zona 3: Silo-Hidra. Zona 4: Devorador de Esporas. Zona 5: Matriarca Basalto. En el juego está solo el de la zona 1 | [jefes/](jefes/), [img/](img/) (`jefe_*.png`), dibujos de Edwin en `art/edwin/` |
@@ -253,3 +253,4 @@ Más detalle: `tools/editor/LEEME.md`.
   vuelve a empezar con la energía llena. Peor cuadro: 185 líneas de CPU de 262, ninguno perdido. Prueba nueva, `tests/jefe.py`:
   juega la pelea entera en la ROM.
 - 29 dic 2026: pedido de Edwin: la cabeza del jefe aguanta más daño, 40 en vez de 22. Lo demás de la pelea queda igual.
+- 29 dic 2026: Edwin aprobó la pelea con el jefe del centro comercial.

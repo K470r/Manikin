@@ -623,7 +623,7 @@ ANTESALA, 20x14 bloques (una pantalla), en `tools/largo/antesala.py`. Es la sala
 | DMA por cuadro, máximo | 1.080 bytes | 7.200 |
 | Tiles libres | 155 | |
 
-## 29. La pelea con el jefe (29 dic 2026, por aprobar)
+## 29. La pelea con el jefe (29 dic 2026, aprobada)
 
 Sala `SALA_JEFE_CENTRO`, una pantalla con la cámara quieta. La lógica está en `src/core/jefe.c` (portable) y el dibujo en
 `src/jefe.c`. Los datos salen de la imagen aprobada con `tools/jefes/centro_rom.py`.
