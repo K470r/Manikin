@@ -47,10 +47,16 @@ enum {
     ANIM_CAMINA_APUNTA = 34,
     ANIM_CAMINA_DIAG_ARR = 35,
     ANIM_CAMINA_DIAG_ABA = 36,
-    ANIM_TOTAL = 37
+    ANIM_CAMINA_TIRA = 37,
+    ANIM_CAMINA_TIRA_ARR = 38,
+    ANIM_CAMINA_TIRA_ABA = 39,
+    ANIM_CORRE_TIRA = 40,
+    ANIM_CORRE_TIRA_ARR = 41,
+    ANIM_CORRE_TIRA_ABA = 42,
+    ANIM_TOTAL = 43
 };
 
-static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 1, 1, 1, 1, 10, 10, 10, 1, 2, 2, 1, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 8, 12, 12, 12};
+static const unsigned char sera_cuadros[ANIM_TOTAL] = {8, 12, 10, 2, 3, 3, 1, 1, 3, 3, 3, 3, 10, 10, 10, 3, 2, 2, 3, 2, 4, 3, 2, 1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 8, 12, 12, 12, 12, 12, 12, 10, 10, 10};
 
 /* cuadros de pantalla que dura cada dibujo */
 static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
@@ -62,17 +68,17 @@ static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
     {6, 7, 8},   /* CAE */
     {6},   /* ATERRIZA */
     {1},   /* AGACHADO */
-    {1},   /* APUNTA */
-    {1},   /* APUNTA_DIAG_ARR */
-    {1},   /* APUNTA_ARRIBA */
-    {1},   /* APUNTA_DIAG_ABA */
+    {1, 1, 1},   /* APUNTA */
+    {1, 1, 1},   /* APUNTA_DIAG_ARR */
+    {1, 1, 1},   /* APUNTA_ARRIBA */
+    {1, 1, 1},   /* APUNTA_DIAG_ABA */
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_APUNTA */
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_DIAG_ARR */
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_DIAG_ABA */
-    {1},   /* AGACHADO_APUNTA */
+    {1, 1, 1},   /* AGACHADO_APUNTA */
     {8, 8},   /* PARED */
     {4, 4},   /* DASH */
-    {1},   /* APUNTA_ABAJO */
+    {1, 1, 1},   /* APUNTA_ABAJO */
     {4, 4},   /* BARRIDA */
     {4, 4, 4, 4},   /* BOLA */
     {6, 6, 6},   /* DESACOPLE */
@@ -91,6 +97,12 @@ static const unsigned char sera_espera[ANIM_TOTAL][SERA_MAXC] = {
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_APUNTA */
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_DIAG_ARR */
     {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_DIAG_ABA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_TIRA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_TIRA_ARR */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CAMINA_TIRA_ABA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_TIRA */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_TIRA_ARR */
+    {3, 3, 3, 3, 3, 3, 3, 3, 3, 3},   /* CORRE_TIRA_ABA */
 };
 
 /* al terminar: SIG_REPITE, SIG_QUEDA o la animación que sigue */
@@ -132,6 +144,12 @@ static const unsigned char sera_sig[ANIM_TOTAL] = {
     SIG_REPITE,   /* CAMINA_APUNTA */
     SIG_REPITE,   /* CAMINA_DIAG_ARR */
     SIG_REPITE,   /* CAMINA_DIAG_ABA */
+    SIG_REPITE,   /* CAMINA_TIRA */
+    SIG_REPITE,   /* CAMINA_TIRA_ARR */
+    SIG_REPITE,   /* CAMINA_TIRA_ABA */
+    SIG_REPITE,   /* CORRE_TIRA */
+    SIG_REPITE,   /* CORRE_TIRA_ARR */
+    SIG_REPITE,   /* CORRE_TIRA_ABA */
 };
 
 /* punto de disparo (boca del cañón, o la mano si no hay cañón) respecto de los pies,
@@ -145,17 +163,17 @@ static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
     {{20,-33}, {20,-33}, {20,-33}},
     {{24,-24}},
     {{20,-18}},
-    {{32,-44}},
-    {{22,-64}},
-    {{7,-72}},
-    {{24,-23}},
+    {{32,-44}, {26,-45}, {29,-44}},
+    {{22,-64}, {18,-62}, {20,-63}},
+    {{7,-72}, {5,-68}, {6,-70}},
+    {{24,-23}, {21,-28}, {23,-25}},
     {{35,-41}, {36,-43}, {36,-44}, {36,-43}, {36,-41}, {35,-41}, {36,-43}, {36,-44}, {36,-43}, {36,-41}},
     {{27,-61}, {27,-63}, {27,-64}, {27,-63}, {27,-61}, {27,-61}, {27,-63}, {27,-64}, {27,-63}, {27,-61}},
     {{27,-21}, {27,-23}, {27,-24}, {27,-23}, {27,-21}, {27,-21}, {27,-23}, {27,-24}, {27,-23}, {27,-21}},
-    {{33,-31}},
+    {{33,-31}, {27,-33}, {30,-32}},
     {{16,-62}, {16,-62}},
     {{2,-18}, {2,-17}},
-    {{7,-22}},
+    {{7,-22}, {7,-25}, {7,-23}},
     {{34,-18}, {34,-19}},
     {{0,-9}, {0,-9}, {0,-9}, {0,-9}},
     {{21,-28}, {20,-30}, {19,-32}},
@@ -174,4 +192,10 @@ static const signed char sera_mano[ANIM_TOTAL][SERA_MAXC][2] = {
     {{32,-44}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {32,-44}, {33,-43}, {33,-43}, {33,-43}, {33,-43}, {33,-43}},
     {{24,-64}, {24,-64}, {24,-63}, {25,-63}, {24,-63}, {24,-64}, {24,-64}, {24,-64}, {24,-63}, {25,-63}, {24,-63}, {24,-64}},
     {{24,-24}, {24,-23}, {24,-23}, {25,-23}, {24,-23}, {24,-23}, {24,-24}, {24,-23}, {24,-23}, {25,-23}, {24,-23}, {24,-23}},
+    {{26,-46}, {27,-45}, {27,-45}, {27,-45}, {27,-45}, {27,-45}, {26,-46}, {27,-45}, {27,-45}, {27,-45}, {27,-45}, {27,-45}},
+    {{19,-63}, {20,-62}, {20,-62}, {20,-62}, {20,-62}, {20,-62}, {19,-63}, {20,-62}, {20,-62}, {20,-62}, {20,-62}, {20,-62}},
+    {{20,-28}, {21,-28}, {21,-27}, {21,-27}, {21,-27}, {21,-28}, {20,-28}, {21,-28}, {21,-27}, {21,-27}, {21,-27}, {21,-28}},
+    {{29,-43}, {30,-45}, {30,-47}, {30,-45}, {30,-43}, {29,-43}, {30,-45}, {30,-47}, {30,-45}, {30,-43}},
+    {{22,-60}, {23,-62}, {23,-63}, {23,-62}, {23,-60}, {22,-60}, {23,-62}, {23,-63}, {23,-62}, {23,-60}},
+    {{23,-25}, {24,-27}, {24,-29}, {24,-27}, {24,-25}, {23,-25}, {24,-27}, {24,-29}, {24,-27}, {24,-25}},
 };

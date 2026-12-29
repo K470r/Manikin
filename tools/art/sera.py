@@ -75,11 +75,16 @@ def agarre(P):
 def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, felb=10, barm=-8, belb=10,
          head=0, fx=0, frente=0.0, fpie=90, bpie=90, canon=False, extra=(), cabeza=(0, 0),
          fmun=0, bmun=0, fdedo=0, bdedo=0, pelvis=0.0, resp=0.0, giro=0.0,
-         dos_manos=False):
+         dos_manos=False, retro=0.0):
     """Articulaciones: cadera, rodilla, tobillo (talón y planta), dedos; hombro (con hombrera), codo, muñeca y mano.
     pelvis inclina la cadera (grados, + baja la cadera de adelante), resp (0..1) infla el pecho y sube los hombros,
     frente (0..1) gira el torso hacia la cámara, giro (0..1) gira el casco hacia la cámara, *mun dobla la muñeca,
-    *dedo dobla los dedos del pie respecto de la planta."""
+    *dedo dobla los dedos del pie respecto de la planta. retro (0..1) es el culatazo de un disparo: el cañón se mete hacia
+    el cuerpo y sube un poco, el codo se dobla y el torso y la cabeza se van con él; las piernas no se mueven."""
+    mira = farm + felb                          # hacia dónde apunta el cañón
+    if retro:
+        lean -= 7 * retro * math.sin(math.radians(mira)); head += 5 * retro
+        farm -= 9 * retro; felb += (9 + 7) * retro
     hip = (OX + fx * S, OY - hip_h * S + bob * S)
     # lean > 0 inclina el torso hacia adelante (+x); head > 0 baja la cabeza hacia adelante
     neck = at(hip, 180 - lean, (13.5 + 0.45 * resp) * S)
@@ -98,6 +103,7 @@ def pose(hip_h=21, lean=3, bob=0, fthigh=0, fknee=0, bthigh=0, bknee=0, farm=8, 
         talon = at(ank, pie + 180, 1.1 * S)
         planta = at(ank, pie, 2.4 * S)
         toe = at(planta, pie + dedo, 1.5 * S)
+        if retro: shs = at(shs, mira + 180, (2.7 if side == "f" else 0.8) * S * retro); shs = (shs[0], shs[1] - 0.9 * S * retro * math.sin(math.radians(mira)))
         elb = at(shs, ar, 7.5 * S)
         hand = at(elb, ar + el, 6.3 * S)
         palma = at(hand, ar + el + mun, 2.1 * S)
@@ -294,7 +300,7 @@ def quieto(k):
                 barm=-5 - 2 * r, felb=14 - 3 * r, belb=14 - 3 * r, resp=r, head=-2 * math.sin(t - 0.9),
                 fmun=10, bmun=10, pelvis=1.0)
 
-def camina(k, brazo=None):
+def camina(k, brazo=None, retro=0.0):
     u = k / 12
     th, kn, pf, df = paso_pierna(u, 22, 48)
     tb, kb, pb, db = paso_pierna(u + 0.5, 22, 48)
@@ -304,11 +310,11 @@ def camina(k, brazo=None):
     return pose(lean=4 + abs(s), bob=bob, fthigh=th, fknee=kn, bthigh=tb, bknee=kb, fpie=pf, bpie=pb,
                 fdedo=df, bdedo=db, farm=-20 * s if brazo is None else brazo,
                 felb=14 + 10 * max(0, -math.sin(2 * math.pi * u - 0.7)) if brazo is None else 0,
-                canon=brazo is not None, dos_manos=brazo is not None,
+                canon=brazo is not None, dos_manos=brazo is not None, retro=retro,
                 barm=20 * s, belb=14 + 10 * max(0, math.sin(2 * math.pi * u - 0.7)),
                 fmun=8, bmun=8, pelvis=4 * s, frente=0.12 * abs(s), head=1.5 * math.cos(4 * math.pi * u - 1.0))
 
-def corre(k, brazo=None):
+def corre(k, brazo=None, retro=0.0):
     u = k / 10
     ap = (0.28, 0.6)
     th, kn, pf, df = paso_pierna(u, 44, 105, ap)
@@ -320,7 +326,7 @@ def corre(k, brazo=None):
     fa, fe = (-38 * s, 80 + 14 * math.sin(2 * math.pi * u - 0.8)) if brazo is None else (brazo, 0)
     return pose(hip_h=20.5, lean=15, bob=bob, fthigh=th, bthigh=tb, fknee=kn, bknee=kb, fpie=pf, bpie=pb,
                 fdedo=df, bdedo=db, farm=fa, felb=fe, barm=38 * s, belb=80 - 14 * math.sin(2 * math.pi * u - 0.8),
-                fmun=-10, bmun=-10, canon=brazo is not None, pelvis=6 * s, frente=0.18 * abs(s),
+                fmun=-10, bmun=-10, canon=brazo is not None, retro=retro, pelvis=6 * s, frente=0.18 * abs(s),
                 head=-3 + 3 * math.cos(4 * math.pi * u - 1.2))
 
 def derrape(k):
@@ -415,15 +421,17 @@ def aterriza(k):
     return pose(hip_h=13, lean=18, fthigh=78, fknee=128, bthigh=30, bknee=115, farm=40, felb=40, barm=-20,
                 belb=40, fx=-1, extra=(polvo("f"), polvo("b")), head=8, fmun=20, bpie=70, bdedo=20)
 
+GOLPE = (0.0, 1.0, 0.45)       # apuntando sin moverse: en reposo, el culatazo y la vuelta
+
 def agachado(k, brazo=None):
     fa, fe = (brazo, 0) if brazo is not None else (30, 35)
     return pose(hip_h=12, lean=12, fthigh=82, fknee=140, bthigh=38, bknee=125, farm=fa, felb=fe,
-                barm=0, belb=40, fx=-1, canon=brazo is not None, dos_manos=brazo is not None, bpie=70, bdedo=20, fmun=10)
+                barm=0, belb=40, fx=-1, canon=brazo is not None, dos_manos=brazo is not None, retro=GOLPE[k], bpie=70, bdedo=20, fmun=10)
 
 def apunta(ang):
     return lambda k: pose(fthigh=14, fknee=8, bthigh=-14, bknee=4, farm=ang, felb=0, barm=-12, belb=25,
                           lean=-2 if ang >= 135 else (6 if ang < 90 else 2), bmun=10, pelvis=1,
-                          head=-10 if ang >= 135 else (8 if ang < 90 else 0), canon=True, dos_manos=True)
+                          head=-10 if ang >= 135 else (8 if ang < 90 else 0), canon=True, dos_manos=True, retro=GOLPE[k])
 
 def pared_pose(k):
     # se desliza contra una pared a la derecha: mano y pie apoyados, la otra pierna suelta
@@ -437,7 +445,7 @@ def dash(k):
 def apunta_abajo(k):
     # en el aire, piernas recogidas, el cañón hacia el suelo
     return pose(hip_h=26, lean=4, fthigh=-12, fknee=75, bthigh=-34, bknee=70, farm=12, felb=0, barm=-60, belb=30,
-                head=24, canon=True, dos_manos=True, fx=-2, fpie=60, bpie=55)
+                head=24, canon=True, dos_manos=True, retro=GOLPE[k] * 0.55, fx=-2, fpie=60, bpie=55)
 
 def pared(k):
     p = pared_pose(k)
@@ -566,17 +574,17 @@ ANIMS = [
     ("CAE", cae, 3, [6, 7, 8], "repite"),
     ("ATERRIZA", aterriza, 1, [6], "queda"),
     ("AGACHADO", agachado, 1, [1], "queda"),
-    ("APUNTA", apunta(90), 1, [1], "queda"),
-    ("APUNTA_DIAG_ARR", apunta(135), 1, [1], "queda"),
-    ("APUNTA_ARRIBA", apunta(170), 1, [1], "queda"),
-    ("APUNTA_DIAG_ABA", apunta(45), 1, [1], "queda"),
+    ("APUNTA", apunta(90), 3, [1, 1, 1], "queda"),
+    ("APUNTA_DIAG_ARR", apunta(135), 3, [1, 1, 1], "queda"),
+    ("APUNTA_ARRIBA", apunta(170), 3, [1, 1, 1], "queda"),
+    ("APUNTA_DIAG_ABA", apunta(45), 3, [1, 1, 1], "queda"),
     ("CORRE_APUNTA", lambda k: corre(k, 90), 10, [3] * 10, "repite"),
     ("CORRE_DIAG_ARR", lambda k: corre(k, 135), 10, [3] * 10, "repite"),
     ("CORRE_DIAG_ABA", lambda k: corre(k, 45), 10, [3] * 10, "repite"),
-    ("AGACHADO_APUNTA", lambda k: agachado(k, 90), 1, [1], "queda"),
+    ("AGACHADO_APUNTA", lambda k: agachado(k, 90), 3, [1, 1, 1], "queda"),
     ("PARED", pared, 2, [8, 8], "repite"),
     ("DASH", dash, 2, [4, 4], "repite"),
-    ("APUNTA_ABAJO", apunta_abajo, 1, [1], "queda"),
+    ("APUNTA_ABAJO", apunta_abajo, 3, [1, 1, 1], "queda"),
     ("BARRIDA", barrida, 2, [4, 4], "repite"),
     ("BOLA", bola, 4, [4] * 4, "repite"),
     ("DESACOPLE", desacople, 3, [6, 6, 6], "queda"),
@@ -595,6 +603,13 @@ ANIMS = [
     ("CAMINA_APUNTA", lambda k: camina(k, 90), 12, [3] * 12, "repite"),
     ("CAMINA_DIAG_ARR", lambda k: camina(k, 135), 12, [3] * 12, "repite"),
     ("CAMINA_DIAG_ABA", lambda k: camina(k, 45), 12, [3] * 12, "repite"),
+    # el mismo paso con el culatazo: el dibujo del pie es igual, así el disparo no corta la caminata
+    ("CAMINA_TIRA", lambda k: camina(k, 90, 1.0), 12, [3] * 12, "repite"),
+    ("CAMINA_TIRA_ARR", lambda k: camina(k, 135, 1.0), 12, [3] * 12, "repite"),
+    ("CAMINA_TIRA_ABA", lambda k: camina(k, 45, 1.0), 12, [3] * 12, "repite"),
+    ("CORRE_TIRA", lambda k: corre(k, 90, 1.0), 10, [3] * 10, "repite"),
+    ("CORRE_TIRA_ARR", lambda k: corre(k, 135, 1.0), 10, [3] * 10, "repite"),
+    ("CORRE_TIRA_ABA", lambda k: corre(k, 45, 1.0), 10, [3] * 10, "repite"),
 ]
 
 # --- cabeza dron (16x16, hoja aparte) ------------------------------------------------------------------------------

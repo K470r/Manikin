@@ -259,7 +259,7 @@ int main(void)
         jugador_init(&j, 100, 464); pasos(&j, 20, 0);
         jugador_paso(&j, &sala, BTN_DER);
         jugador_paso(&j, &sala, BTN_DER | BTN_DISPARO);
-        CHECK(j.anim == ANIM_CAMINA_APUNTA, "disparar no cortó la animación de paso (anim %d)", j.anim);
+        CHECK(j.anim == ANIM_CAMINA_TIRA, "disparar no cortó la animación de paso (anim %d)", j.anim);
     }
 
     /* pedido de Edwin (29 dic): apuntando, caminando agarra el cañón con las dos manos (CAMINA_*) y corriendo no (CORRE_*).
@@ -267,19 +267,51 @@ int main(void)
     {
         static const uint8_t dir_[3] = { 0, BTN_ARRIBA, BTN_ABAJO };
         static const uint8_t camina_[3] = { ANIM_CAMINA_APUNTA, ANIM_CAMINA_DIAG_ARR, ANIM_CAMINA_DIAG_ABA };
+        static const uint8_t tira_[3] = { ANIM_CAMINA_TIRA, ANIM_CAMINA_TIRA_ARR, ANIM_CAMINA_TIRA_ABA };     /* el culatazo */
         static const uint8_t corre_[3] = { ANIM_CORRE_APUNTA, ANIM_CORRE_DIAG_ARR, ANIM_CORRE_DIAG_ABA };
+        static const uint8_t corre_tira_[3] = { ANIM_CORRE_TIRA, ANIM_CORRE_TIRA_ARR, ANIM_CORRE_TIRA_ABA };
         for (int k = 0; k < 3; k++) {
             int mal = 0;
             jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 20, BTN_DER);
             for (int i = 0; i < 40; i++) {
                 jugador_paso(&j, &sala, (uint8_t)(BTN_DER | dir_[k] | (i % 12 < 5 ? BTN_DISPARO : 0)));
-                mal += j.anim != camina_[k];
+                mal += j.anim != camina_[k] && j.anim != tira_[k];
             }
             CHECK(!mal, "caminando y disparando (dirección %d): %d cuadros con otra pose (última %d)", k, mal, j.anim);
             jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 50, BTN_DER | BTN_DISPARO);
             jugador_paso(&j, &sala, BTN_DER); jugador_paso(&j, &sala, (uint8_t)(BTN_DER | BTN_DISPARO | dir_[k]));
-            CHECK(j.anim == corre_[k], "corriendo y disparando (dirección %d): anim %d", k, j.anim);
+            CHECK(j.anim == corre_tira_[k], "corriendo y disparando (dirección %d): anim %d", k, j.anim);
+            for (int i = 0; i < 4; i++) jugador_paso(&j, &sala, (uint8_t)(BTN_DER | BTN_DISPARO | dir_[k]));
+            CHECK(j.anim == corre_[k], "corriendo, después del culatazo (dirección %d): anim %d", k, j.anim);
         }
+    }
+
+    /* el culatazo (pedido de Edwin, 29 dic): golpe, vuelta y reposo en cada disparo; la bala sale de la boca en reposo y SERA no
+     * se mueve de su sitio. En el aire, también al cortar el salto giratorio */
+    {
+        static const struct { uint8_t b, a; } tiro_[5] = { { 0, ANIM_APUNTA }, { BTN_ARRIBA, ANIM_APUNTA_ARRIBA }, { BTN_ABAJO, ANIM_AGACHADO_APUNTA },
+            { BTN_DER | BTN_ARRIBA, ANIM_CAMINA_DIAG_ARR }, { BTN_DER, ANIM_CAMINA_APUNTA } };
+        for (int k = 0; k < 5; k++) {
+            int golpe = 0, vuelta = 0;
+            jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 12, tiro_[k].b);
+            int32_t x = j.x, anda = tiro_[k].b & BTN_DER;
+            for (int i = 0; i < 12; i++) {
+                jugador_paso(&j, &sala, (uint8_t)(tiro_[k].b | (i ? 0 : BTN_DISPARO)));
+                if (!i) {
+                    const Chispa *q = &j.chispa[0];
+                    int c = anda ? j.cuadro : 0, my = (int)((q->y - q->vy * 3 / 2 - j.y) >> 8);     /* ya dio un paso */
+                    CHECK(q->vida && absi_(my - sera_mano[tiro_[k].a][c][1]) <= 3, "culatazo %d: la bala sale a %d", k, my);
+                }
+                int g = anda ? j.anim >= ANIM_CAMINA_TIRA : j.anim == tiro_[k].a && j.cuadro == 1;
+                golpe += g; vuelta += !g && j.anim == tiro_[k].a && j.cuadro == 2 && !anda;
+            }
+            CHECK(golpe == J_RETRO - 3 && (anda || vuelta == 3) && !j.retro, "culatazo %d: golpe %d, vuelta %d", k, golpe, vuelta);
+            CHECK(anda || j.x == x, "culatazo %d: SERA se movió", k);
+        }
+        jugador_init(&j, 100, 464); pasos(&j, 20, 0); pasos(&j, 20, BTN_DER); pasos(&j, 10, BTN_DER | BTN_SALTO);
+        CHECK(j.anim == ANIM_SALTO_GIRO, "no salió girando (anim %d)", j.anim);
+        jugador_paso(&j, &sala, BTN_DER | BTN_SALTO | BTN_DISPARO);
+        CHECK(!j.en_suelo && j.anim == ANIM_APUNTA && j.cuadro == 1 && j.chispa[0].vida, "disparo en el giro: anim %d, cuadro %d", j.anim, j.cuadro);
     }
 
     /* salto giratorio (regla del 17 dic): saltar moviéndose, a la carrera o caminando, da vueltas; desde quieta sale

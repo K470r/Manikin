@@ -203,7 +203,7 @@ static void disparar(Jugador *j)
     j->pose_tiro = J_POSE_TIRO; j->giro = 0; j->aterriza = 0;
     animar(j);                                 /* la pose de tiro define de dónde sale */
     lanzar(j, c, dx, dy, 0);
-    j->recarga = 10;
+    j->recarga = 10; j->retro = J_RETRO;      /* después: la bala sale de la boca en reposo */
 }
 
 int jugador_torreta(Jugador *j, int32_t px, int32_t py)
@@ -606,6 +606,24 @@ static uint8_t paso_entre(const Jugador *j, uint8_t de, uint8_t a_fam, uint8_t a
     return 255;
 }
 
+/* El culatazo: solo cambia el dibujo. Apuntando sin andar, el cuadro 1 es el golpe y el 2 la vuelta; caminando o
+ * corriendo, el mismo paso con el brazo atrás. */
+static void culatazo(const Jugador *j, uint8_t *a, uint8_t *c)
+{
+    uint8_t golpe = j->retro > 3;
+    switch (*a) {
+    case ANIM_APUNTA: case ANIM_APUNTA_DIAG_ARR: case ANIM_APUNTA_ARRIBA: case ANIM_APUNTA_DIAG_ABA:
+    case ANIM_APUNTA_ABAJO: case ANIM_AGACHADO_APUNTA: *c = golpe ? 1 : 2; break;
+    case ANIM_CAMINA_APUNTA:   if (golpe) *a = ANIM_CAMINA_TIRA; break;
+    case ANIM_CAMINA_DIAG_ARR: if (golpe) *a = ANIM_CAMINA_TIRA_ARR; break;
+    case ANIM_CAMINA_DIAG_ABA: if (golpe) *a = ANIM_CAMINA_TIRA_ABA; break;
+    case ANIM_CORRE_APUNTA:    if (golpe) *a = ANIM_CORRE_TIRA; break;
+    case ANIM_CORRE_DIAG_ARR:  if (golpe) *a = ANIM_CORRE_TIRA_ARR; break;
+    case ANIM_CORRE_DIAG_ABA:  if (golpe) *a = ANIM_CORRE_TIRA_ABA; break;
+    default: break;
+    }
+}
+
 static void animar(Jugador *j)
 {
     uint8_t a = ANIM_QUIETO, c = 0, fam = FAM_OTRA, por_tiempo = 0;
@@ -695,6 +713,7 @@ static void animar(Jugador *j)
             }
         }
     }
+    if (j->retro) culatazo(j, &a, &c);
     if (c >= sera_cuadros[a]) c = sera_cuadros[a] - 1;
     j->anim = a; j->cuadro = c;
 }
@@ -709,6 +728,7 @@ void jugador_paso(Jugador *j, const Sala *s, uint8_t b)
     if (nuevo & BTN_DER) j->t_der = j->t;
     if (j->invuln) j->invuln--;
     if (j->recarga) j->recarga--;
+    if (j->retro) j->retro--;
     if (j->pose_tiro) j->pose_tiro--;
 
     /* líquidos: sin el traje, el agua y el magma frenan; el magma además quema */

@@ -25,6 +25,7 @@
 #define J_PESADO    1920        /* cae a más de 7.5 px/cuadro (más alto que un salto): aterrizaje pesado */
 #define J_CORTE     512         /* al soltar el salto subiendo, la velocidad baja a esto */
 #define J_GIRO      6           /* cuadros del derrape al dar la vuelta */
+#define J_RETRO 7               /* cuadros del culatazo de un disparo; los 3 últimos son la vuelta */
 #define J_POSE_TIRO 30          /* cuadros que mantiene el brazo apuntando después de disparar */
 #define J_PARED_BLOQ 10         /* cuadros sin control horizontal tras rebotar en la pared */
 #define J_REBOTE_DIST 6         /* px como mucho entre SERA y la pared para rebotar */
@@ -112,7 +113,7 @@ typedef struct {
     uint16_t dist;              /* distancia recorrida (para el paso de la carrera) */
     uint16_t t, t_estado, t_abajo;
     uint8_t estado, en_suelo, mira_izq, agachado, apunta;
-    uint8_t anim, cuadro, giro, pose_tiro, recarga, arranque, aterriza;
+    uint8_t anim, cuadro, giro, pose_tiro, recarga, arranque, aterriza, retro;
     uint8_t reloj;              /* cuadros que le quedan al dibujo actual */
     uint8_t fam;                /* familia de la animación anterior (quieta, andando, en el aire), para las de paso */
     uint8_t meta;               /* animación a la que lleva la de paso que se está viendo (255 = ninguna) */
