@@ -519,7 +519,7 @@ FERRETERIA, 100x14 bloques (5x1 pantallas), en `tools/largo/ferreteria.py`. Es l
 | DMA por cuadro, máximo | 3.920 bytes | 7.200 |
 | Tiles libres, sin contar enemigos | 205 | |
 
-## 25. Escalera de emergencia en largo (29 dic 2026, por aprobar)
+## 25. Escalera de emergencia en largo (29 dic 2026, aprobada)
 
 ESCALERA, 20x84 bloques (1x6 pantallas), en `tools/largo/escalera.py`. Es la sala 16 del juego (`SALA_ESCALERA_L`).
 

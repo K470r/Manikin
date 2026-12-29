@@ -33,7 +33,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 5 Electrónica | 3 x 1 | Aprobada |
 | 11 Patio de comidas | 3 x 2 | Aprobada |
 | 12 Ferretería | 5 x 1 | Aprobada |
-| 16 Escalera de emergencia | 1 x 6 | Por aprobar |
+| 16 Escalera de emergencia | 1 x 6 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
