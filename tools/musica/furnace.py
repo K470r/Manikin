@@ -160,6 +160,12 @@ class Modulo:
             s = [e[t][3][c] for t in range(a, b)]; k = len(s)
             while k and s[k - 1] == 15: k -= 1
             if k: segs.append((a, a + k if k < len(s) else None, tuple(s[:k])))
+        for a, off, s in [q for q in segs if len(q[2]) > 240]:          # una nota larga: el volumen va por filas
+            segs = [q for q in segs if q[0] != a]; self.pon(6 + c, a, off, round(semis(RELOJ_PSG / 32 / max(1, e[a][2][c]))) + PSG0, self.instrumento(("psg", (15,), (0,), (0,)), "Nota larga"), 15 - s[0], 0)
+            for r in range(self.donde(a)[0] + 1, len(self.fila_t)):
+                k = self.fila_t[r] - a
+                if k >= len(s): break
+                if 15 - s[k] != self.vol[6 + c]: self.celda[6 + c].setdefault(r, {}).setdefault("vol", 15 - s[k]); self.vol[6 + c] = 15 - s[k]
         formas = sorted({recorta(q[2]) for q in segs}, key=len, reverse=True); buena = []
         def igual(f, base, g, bg):              # f empieza como g (lo que ya no se oye da igual)
             return all(min(15, x - base) == min(15, y - bg) or (x == 15 and y - bg >= 15 - base) for x, y in zip(f, g + (g[-1],) * len(f)))
