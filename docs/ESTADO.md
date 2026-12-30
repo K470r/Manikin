@@ -309,3 +309,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 30 dic 2026: efectos de sonido, 49, hechos por síntesis: pasos, saltos, barrida, overclock, Chispa, impactos, enemigos, puertas, mejoras, menús y toda
   la pelea del jefe. El bajo de la música salió del canal que tapan las muestras. Falta que Edwin los apruebe. Técnica en
   [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 37.
+- 30 dic 2026: las siete canciones, también como módulos de Furnace para que Edwin las retoque (`docs/musica/`, `tools/musica/furnace.py`).

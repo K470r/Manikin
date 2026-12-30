@@ -792,6 +792,10 @@ canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp
 - **Dónde va:** en la parte fija del cartucho, porque el Z80 no sabe qué página está puesta en la ventana.
 - **Lo que cuesta:** unas 3 líneas por cuadro de la CPU. La DMA de los dibujos animados grandes acababa tarde en el cine y en el ducto; ahora
   suben en dos cuadros seguidos (`src/fondo.c`).
+- **Para retocarla a mano:** `docs/musica/*.fur` son las siete canciones como módulos de Furnace (0.6.8.3), escritos por `tools/musica/furnace.py`.
+  Una fila es 1/8 de tiempo (1/4 en el jefe). Exportadas desde Furnace y comparadas con el juego: ninguna nota falta ni sobra, y coinciden el tono y
+  el volumen FM y los instrumentos. Lo aproximado: el viento cambia de tono por filas (hasta un cuarto de tono) y algún golpe de ruido se corre un cuadro.
+  De vuelta: Furnace exporta .vgm y ese archivo reemplaza al de `res/musica`; desde ahí manda el .vgm, porque `temas.py` lo volvería a pisar.
 
 ## 37. Efectos de sonido (30 dic 2026)
 
