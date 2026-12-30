@@ -771,7 +771,7 @@ DUCTO_CINE, 60x14 bloques (3x1 pantallas), en `tools/largo/ducto_cine.py`. Es la
 | DMA por cuadro, máximo | 5.464 bytes | 7.200 |
 | Tiles libres | 67 | |
 
-## 36. Música (30 dic 2026, por aprobar)
+## 36. Música (30 dic 2026, aprobada)
 
 Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 y del PSG en un .vgm, `lamento.py` y `temas.py` son las
 canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.

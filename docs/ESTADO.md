@@ -305,4 +305,4 @@ Más detalle: `tools/editor/LEEME.md`.
   las otras zonas, sus jefes, las escenas intermedias y el final, que se harán cuando existan.
 - 30 dic 2026: Edwin aprobó la música del jefe. Pidió una sola canción continua de la intro al título, que al acabar sin START vuelva a la
   intro, y otra para el prólogo, desconcertante y con guitarras de acordes largos. Hechas las dos (son 7 temas en total); las escenas
-  esperan a la canción y el título entra y sale con fundido. Por aprobar.
+  esperan a la canción y el título entra y sale con fundido. Aprobada por Edwin y en `main`.
