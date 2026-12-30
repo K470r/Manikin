@@ -327,6 +327,8 @@ static void fin_nivel(void)
     if (mapa) { MAP_release(mapa); mapa = NULL; }
     VDP_setWindowVPos(FALSE, 0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
+    VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);     /* la sala deja el suyo, por líneas */
+    VDP_setHilightShadow(FALSE);
     VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
     VDP_setVerticalScroll(BG_A, 0); VDP_setVerticalScroll(BG_B, 0);
     PAL_setPalette(PAL3, pal_objetos, CPU);

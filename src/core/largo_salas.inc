@@ -23,8 +23,10 @@ static const Puerta l12_puertas[] = { { LADO_DER, CERR_BARRIDA, SALA_JUGUETES_L,
 static const Cosa l12_cosas[] = { { COSA_PEDESTAL, 0, 160, 200 } };
 static const Puerta l13_puertas[] = { { LADO_ARR, CERR_LUZ, SALA_ATRIO_L, 7, 1, 255, 0, 2, 9, 16 }, { LADO_DER, CERR_TERMINAL, SALA_ESTACIONA_L, 0, 1, 255, 15, 24, 78, 79 }, { LADO_IZQ, CERR_UNA_VIA, SALA_N1_CALDERAS, 1, 0, 4, 7, 16, 0, 1 } };
 static const Cosa l13_cosas[] = { { COSA_RASTREADOR, 0, 390, 84 } };
-static const Puerta l14_puertas[] = { { LADO_IZQ, CERR_TERMINAL, SALA_RAMPA_L, 1, 1, 255, 15, 24, 0, 1 }, { LADO_DER, CERR_LIBRE, SALA_N1_SALIDA, 0, 1, 255, 15, 24, 318, 319 }, { LADO_ABA, CERR_CABLE, SALA_N1_MONTACARGAS, 0, 1, 255, 25, 27, 138, 145 } };
+static const Puerta l14_puertas[] = { { LADO_IZQ, CERR_TERMINAL, SALA_RAMPA_L, 1, 1, 255, 15, 24, 0, 1 }, { LADO_DER, CERR_LIBRE, SALA_SALIDA_L, 0, 1, 255, 15, 24, 318, 319 }, { LADO_ABA, CERR_CABLE, SALA_N1_MONTACARGAS, 0, 1, 255, 25, 27, 138, 145 } };
 static const Cosa l14_cosas[] = { { COSA_SOLDADO, 1, 900, 200 }, { COSA_SOLDADO, 0, 1250, 200 }, { COSA_SOLDADO, 0, 2050, 200 }, { COSA_RASTREADOR, 0, 1890, 76 } };
+static const Puerta l15_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_ESTACIONA_L, 1, 1, 255, 15, 24, 0, 1 } };
+static const Cosa l15_cosas[] = { { COSA_SALIDA, 0, 918, 136 }, { COSA_SOLDADO, 0, 690, 136 }, { COSA_TERRESTRE, 0, 216, 200 } };
 #define LARGO_SALAS_TABLA \
     [SALA_L1] = { .w = 320, .h = 56, .toma_y = -1, .inicio_x = 56, .inicio_y = 400, .puertas = l1_puertas, .n_puertas = 1 }, \
     [SALA_L2] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 192, .puertas = l2_puertas, .n_puertas = 1 }, \
@@ -39,4 +41,5 @@ static const Cosa l14_cosas[] = { { COSA_SOLDADO, 1, 900, 200 }, { COSA_SOLDADO,
     [SALA_L11] = { .w = 200, .h = 56, .toma_y = -1, .inicio_x = 1540, .inicio_y = 424, .puertas = l11_puertas, .n_puertas = 3, .cosas = l11_cosas, .n_cosas = 4 }, \
     [SALA_L12] = { .w = 40, .h = 28, .toma_y = -1, .inicio_x = 270, .inicio_y = 200, .puertas = l12_puertas, .n_puertas = 2, .cosas = l12_cosas, .n_cosas = 1 }, \
     [SALA_L13] = { .w = 80, .h = 28, .toma_y = -1, .inicio_x = 104, .inicio_y = 136, .ram_x0 = 144, .ram_y0 = 136, .ram_x1 = 464, .ram_y1 = 200, .puertas = l13_puertas, .n_puertas = 3, .cosas = l13_cosas, .n_cosas = 1 }, \
-    [SALA_L14] = { .w = 320, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .puertas = l14_puertas, .n_puertas = 3, .cosas = l14_cosas, .n_cosas = 4 },
+    [SALA_L14] = { .w = 320, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .puertas = l14_puertas, .n_puertas = 3, .cosas = l14_cosas, .n_cosas = 4 }, \
+    [SALA_L15] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .ram_x0 = 288, .ram_y0 = 200, .ram_x1 = 608, .ram_y1 = 136, .puertas = l15_puertas, .n_puertas = 1, .cosas = l15_cosas, .n_cosas = 3 },

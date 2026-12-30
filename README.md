@@ -40,6 +40,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 10 Vitrina principal, pelea con el jefe | 1 x 1 | Aprobada |
 | 21 Rampa del sótano | 2 x 1 | Aprobada |
 | 22 Estacionamiento | 8 x 1 | Aprobada |
+| 23 Salida a la ciudad | 3 x 1 | Por aprobar |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)
@@ -60,6 +61,8 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 ![Rampa del sótano](docs/img/largo_rampa.png)
 
 ![Estacionamiento](docs/img/largo_estaciona_luz.png)
+
+![Salida a la ciudad](docs/img/largo_salida.png)
 
 **Camino para probar:** bodega, piso de ventas, atrio, y en el piso 1 a la izquierda, electrónica. Ahí está la Chispa, el
 primer disparo; al volver a ventas despiertan los maniquíes poseídos. A la derecha del atrio, en los pisos 1 y 2, el patio de comidas.

@@ -28,7 +28,7 @@ PEND = (288, 608)                               # la rampa: de (288, 200) a (608
 PORTON = 520                                    # hasta aquí llega el techo
 CARRO = 756
 POSTE = 676
-FUEGOS = ((104, 72), (112, 184))                # (fila, columna) de las llamas en el fondo
+FUEGOS = ((104, 56), (104, 176))                # (fila, columna) de las llamas en el fondo
 
 
 def linea(x):
@@ -59,7 +59,7 @@ def escena():
         hondo = y - p[:, 1]; f = np.array([0.36, 0.35, 0.335])[None] * (0.6 + 0.6 * ruido.fbm(x / 22, p[:, 1] / 18, 5, 2312))[:, None]
         f = np.where((((x % 80) < 1.2) & (hondo > 9))[:, None], f * 0.45, f)
         # bajo la calle: el corte del asfalto, el relleno y la tierra
-        tierra = np.where((hondo < 9)[:, None], np.array([0.12, 0.12, 0.13]), np.where((hondo < 20)[:, None], np.array([0.34, 0.31, 0.27]) * (0.6 + 0.8 * (ruido.fbm(x / 4, p[:, 1] / 4, 3, 2320) > 0.5))[:, None], np.array([0.20, 0.155, 0.12]))) * (0.6 + 0.7 * ruido.fbm(x / 15, p[:, 1] / 9, 4, 2321))[:, None]
+        tierra = np.where((hondo < 9)[:, None], np.array([0.12, 0.12, 0.13]), np.where((hondo < 20)[:, None], np.array([0.34, 0.31, 0.27]) * (0.6 + 0.8 * (ruido.fbm(x / 4, p[:, 1] / 4, 3, 2320) > 0.5))[:, None], np.array([0.30, 0.17, 0.075]))) * (0.6 + 0.7 * ruido.fbm(x / 15, p[:, 1] / 9, 4, 2321))[:, None]
         f = np.where((x > PEND[1] + 6)[:, None], tierra, f)
         f = np.where((hondo < 1.5)[:, None], f * 1.35, np.where((hondo < 4)[:, None], f * 0.6, f)); return np.where((n[:, 1] > 0.5)[:, None], c, f)
     piso = T.Material(suelo, brillo=0.12)
@@ -103,7 +103,7 @@ def escena():
     lampara(144); lampara(340)
     # el portón: el marco rayado y la cortina arrancada, colgando
     g = float(linea(PORTON - 24)); caja(objs, PORTON - 30, PORTON - 14, g - 4, t0, ZF - 12, ZF + 18, raya); caja(objs, PORTON - 34, PORTON + 4, t0 - 24, t0, ZF - 8, ZF + 24, marco)
-    lama = T.Material(lambda p, n, u, v: np.array([0.40, 0.41, 0.43])[None] * np.where((v % 8) < 1.6, 0.35, np.where((v % 8) < 3, 1.25, 1.0))[:, None], brillo=0.5)
+    lama = T.Material(lambda p, n, u, v: np.array([0.21, 0.21, 0.23])[None] * np.where((v % 8) < 1.6, 0.35, np.where((v % 8) < 3, 1.25, 1.0))[:, None], brillo=0.5)
     for k in range(14): h = 10 + 26 * ruido.fbm(np.array([k / 2.3]), np.array([0.5]), 3, 2322)[0]; caja(objs, PORTON - 12 + k * 3, PORTON - 9 + k * 3, t0 - 6 - h, t0, ZF, ZF + 3, lama)
     # afuera: baranda de la calle, poste torcido, señal, carro quemado y barricada
     muro = M.concreto((0.36, 0.34, 0.37), seed=2323)
@@ -141,6 +141,7 @@ def capas():
     """-> [la calle 512x256, cuadros de las dos llamas]. Las fachadas y los carros son los que se ven desde el pasillo de vitrinas."""
     v = pasillo.capas()[0]; cielo = patio.capas()[0]; b = np.zeros((256, 512, 3)); y, x = np.mgrid[0:256, 0:512].astype(float)
     b[0:32] = cielo[36:68]; b[32:48] = cielo[100:116]; b[48:104] = v[90:146]; b[104:144] = v[152:192]; b[144:] = b[140:144].mean((0, 1))
+    b[104:144] = np.where(b[104:144].sum(-1, keepdims=True) < 0.05, np.array([0.13, 0.085, 0.17]), b[104:144])       # sobre la acera, la sombra de los locales
     b[24:104] += (np.exp(-((y[24:104] - 96) / 34) ** 2) * (0.5 + 0.5 * np.cos((x[24:104] - 88) / 512 * 4 * np.pi)))[..., None] * np.array([0.34, 0.115, 0.02])      # el incendio, detrás de los techos
     b = np.clip(b, 0, 1); llamas = []; yy, xx = np.mgrid[0:24, 0:16].astype(float)
     for i, (f, c) in enumerate(FUEGOS):
@@ -157,6 +158,53 @@ BANDAS = [(0, 32, 10, 26), (32, 48, 28, 0), (48, 104, 60, 0), (104, 256, 104, 0)
 # --- hasta aquí, lo que cambia el trazado (en_cache) ---
 PAL = R.PAL
 PAL_CALLE = ("000", "111", "112", "212", "213", "223", "323", "324", "334", "445", "667", "310", "521", "740", "762")
+
+
+def sala():
+    """La sala para tools/largo/exportar.py."""
+    import hashlib
+    from types import SimpleNamespace
+    from salas import Sala
+    import arte
+    k = hashlib.sha1(open(__file__, "rb").read().split(b"# --- hasta aqu")[0])
+    for a in (T.__file__, M.__file__, E.__file__, pasillo.__file__, patio.__file__): k.update(open(a, "rb").read())
+    ruta = os.path.join(arte.CACHE, f"largo_salida_{k.hexdigest()[:12]}.npz")
+    os.makedirs(arte.CACHE, exist_ok=True)
+    if not os.path.exists(ruta): np.savez(ruta, *trazar(), *capas())
+    z = np.load(ruta); im, al, fondo, fuego = (z[n] for n in z.files)
+    s = Sala("SALIDA", SimpleNamespace(paleta=None), W // 16, H // 16, SimpleNamespace(lejos=(fondo, np.ones(fondo.shape[:2]))))
+    s.trazada = True
+    s.paletas = [[tuple(int(c) / 7 for c in t) for t in p] for p in (PAL, PAL_CALLE)]
+    s.bandas = BANDAS
+    s.anim_cada = atrio.CADA
+    s.anim = [(fuego[i], [(f // 8, (c + 256 * r) // 8) for r in (0, 1)]) for i, (f, c) in enumerate(FUEGOS)]
+    s.fondo_max = 200
+    s.fija_fondo = np.ones((32, 64), int)
+    g = im.mean(-1, keepdims=True)
+    s.img = np.where((im.max(-1) - im.min(-1) < 0.20)[..., None] & (im[..., 2:] >= im[..., :1] - 0.03), g, im); s.al = al      # el concreto, gris como en la rampa
+    s.kit_max = 800
+    s.nitido = [(16, 80, 64, 80), (288, 360, 56, 72), (680, 752, 56, 72), (104, 176, 128, 168), (752, 896, 88, 136)]
+    for x in range(0, PEND[1] - 8, 8): y = int(H - linea(x + 4)); s.nitido.append((x, x + 8, y, y + 11))      # la franja pintada en el piso
+    s.fija = np.zeros((H // 8, W // 8), int)
+    def libre(x0, x1, y0, y1, v=-1): s.fija[y0 // 8:y1 // 8, x0 // 8:x1 // 8] = v
+    for a in (256, 384): y = int(H - linea(a + 2)); libre(a, a + 24, y - 80, y - 56, 1)
+    libre(104, 176, 120, 168); libre(280, 368, 56, 80); libre(672, 768, 56, 80)
+    s.humo = dict(zonas=((420, 1), (620, 2), (W + 1, 3)), y0=26, y1=70, bocas=[(560, 40), (820, 60), (720, 30)])
+    s.sombra = np.zeros((H // 8, W // 8), bool); s.sombra[:3, :PORTON // 8] = True
+    # colisión: la cuadrícula queda por debajo de la pendiente, que la pone la física (ram_*)
+    def pon(x0, x1, y0, y1, v=1): s.solido(x0 / 16, y0 / 16, x1 / 16, y1 / 16, v)
+    pon(0, PORTON, 0, 24); pon(PORTON, W, 0, 8)          # afuera el tope queda detrás del HUD
+    pon(0, W, SUELO, H); pon(PEND[1], W, CALLE, H)
+    for k in range(1, 8): pon(PEND[0] + 40 * k, PEND[0] + 40 * (k + 1), SUELO - 8 * k, H)
+    pon(0, 16, 0, SUELO - 80); pon(W - 16, W, 0, CALLE)
+    x = (CARRO + 4) // 8 * 8; pon(x, x + 136, CALLE - 32, CALLE); pon(x + 32, x + 104, CALLE - 48, CALLE)
+    s.rampa = (PEND[0], SUELO, PEND[1], CALLE)
+    s.puertas = [dict(lado="izq", r0=15, r1=24, c0=0, c1=1)]
+    s.como = "salida"
+    s.inicio = (60, SUELO)
+    s.lugares = [("PARQUEO", 60, SUELO), ("RAMPA", 450, 168), ("CALLE", 640, CALLE)]
+    s.cosas = [("COSA_SALIDA", 0, 918, CALLE), ("COSA_SOLDADO", 0, 690, CALLE), ("COSA_TERRESTRE", 0, 216, SUELO)]
+    return s
 
 
 if __name__ == "__main__":                      # borrador rápido: python3 salida.py salida.png

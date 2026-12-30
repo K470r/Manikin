@@ -19,7 +19,7 @@ import escenas as E          # noqa: E402
 from PIL import Image        # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HUMO = (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)       # las salas que tienen humo: todas menos las dos de prueba
+HUMO = (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)       # las salas que tienen humo: todas menos las dos de prueba
 SALA_L1 = 13 + 25            # inc/core/sala.h: detrás de las 25 del nivel 1
 CAMPOS = [("cuadros", "H"), ("perdidos", "H"), ("dma_max", "H"), ("dma_suma", "I"), ("trabajo_max", "H"),
           ("trabajo_suma", "I"), ("fin_dma_max", "H"), ("vram_kit", "H"), ("vram_fondo", "H"), ("vram_hito", "H"),
@@ -91,7 +91,7 @@ class Comparador:
     fila o un hito quedó mal dibujado, salta aquí. No cuenta el HUD, a SERA ni lo que deja ver el fondo."""
     def __init__(self):
         self.salas = []
-        for n in ("estacion", "bombas", "bodega", "ventas", "atrio", "electronica", "patio", "ferreteria", "escalera", "pasillo", "juguetes", "antesala", "rampa", "estaciona"):
+        for n in ("estacion", "bombas", "bodega", "ventas", "atrio", "electronica", "patio", "ferreteria", "escalera", "pasillo", "juguetes", "antesala", "rampa", "estaciona", "salida"):
             v = np.asarray(Image.open(os.path.join(RAIZ, "docs", "img", f"largo_{n}.png")).convert("RGB"))
             a = np.asarray(Image.open(os.path.join(RAIZ, "tests", "datos", f"largo_{n}_a.png")).convert("L")) > 0
             f = os.path.join(RAIZ, "tests", "datos", f"largo_{n}_s.png")
@@ -283,13 +283,20 @@ def main():
         r.menu(ir=1).nada(60); punto(r, f"ESTACIONA: {l}", 13)
     rs.append(r)
 
+    # 10h. La salida: del sótano a la calle por la rampa, y de vuelta
+    r = Recorrido("salida", SALA_L1 + 14 - pasos); r.nada(120); punto(r, "SALIDA: ENTRA", 14)
+    for k in range(5): r.junto(["right"], 64); punto(r, f"SALIDA: SUBE {k + 1}", 14)
+    for k in range(4): r.junto(["left"], 64); punto(r, f"SALIDA: BAJA {k + 1}", 14)
+    for l in ("RAMPA", "CALLE", "PARQUEO"): r.menu(ir=1).nada(60); punto(r, f"SALIDA: {l}", 14)
+    rs.append(r)
+
     # Hasta aquí se mira el dibujo de la sala: sin enemigos, que taparían el arte y empujarían a SERA fuera de la ruta
     sin = campo("n_obj")
     for r in rs:
-        if r.nombre in ("ventas", "atrio", "electron", "patio", "ferrete", "escale", "pasillo", "juguetes", "antesala", "rampa", "estac"): r.ord.append(f"poke@0-{r.t}:{sin:x}=0")
+        if r.nombre in ("ventas", "atrio", "electron", "patio", "ferrete", "escale", "pasillo", "juguetes", "antesala", "rampa", "estac", "salida"): r.ord.append(f"poke@0-{r.t}:{sin:x}=0")
     # 11 a 15. Con enemigos: solo cuenta el tiempo. TODO POR DEFECTO da la Chispa, que en ventas despierta a los maniquíes
     # (hay que volver a entrar a la sala), y SERA pelea
-    for nombre, sala in (("ventasen", 3), ("atrioen", 4), ("electroen", 5), ("patioen", 6), ("ferreen", 7), ("escaleen", 8), ("pasillen", 9), ("jugueten", 10), ("rampaen", 12), ("estacen", 13)):
+    for nombre, sala in (("ventasen", 3), ("atrioen", 4), ("electroen", 5), ("patioen", 6), ("ferreen", 7), ("escaleen", 8), ("pasillen", 9), ("jugueten", 10), ("rampaen", 12), ("estacen", 13), ("salidaen", 14)):
         r = Recorrido(nombre, SALA_L1 + sala - pasos); r.menu(defecto=1, sala=-1).nada(20).menu(sala=1).nada(60)
         punto(r, "ENEMIGOS: ENTRA", sala)
         if sala == 6: r.ord.append(f"poke@{r.t}-{r.t + 1300}:{campo('j.energia'):x}=99")      # que no caiga: al reaparecer se redibuja todo
@@ -301,6 +308,8 @@ def main():
             if sala == 10 and k in (0, 6): r.menu(ir=1).nada(10)      # el castillo, y deportes
             if sala == 10: r.junto(["left"] if k % 6 < 5 else ["right"], 16)      # sin llegar al piso roto
             if sala == 13 and k in (0, 3, 6, 9): r.menu(ir=1).nada(10)      # el taxi, la pasarela, la salida y la rampa
+            if sala == 14 and k in (0, 6, 9): r.menu(ir=1).nada(10)         # la rampa, la calle y la entrada
+            if sala == 14: r.junto(["right"] if k % 3 != 2 else ["left"], 24)
             if sala == 13: r.junto(["left"] if k % 3 == 0 or k > 5 else ["right"], 24)
             if sala == 12: r.junto(["right"] if k % 6 < 4 else ["left"], 24)      # bajando la rampa, hacia el rastreador
             if sala == 9 and k in (0, 6): r.menu(ir=1).nada(10)      # el vidrio roto y el cable
@@ -318,6 +327,14 @@ def main():
         rs.append(r)
 
     comp, hoja, tabla, fallos = Comparador(), [], [], []
+    # El fin del nivel, desde la calle: el texto queda centrado aunque la sala traiga su propio desplazamiento
+    r = Recorrido("fin", SALA_L1 + 14 - pasos); r.menu(ir=1).nada(4).menu(ir=1).nada(10)
+    r.junto(["right"], 60)
+    for _ in range(4): r.junto(["right", "b"], 24).junto(["right"], 50)
+    r.nada(240).foto("FIN DEL NIVEL").nada(1)
+    foto = r.correr(0)[0][0]; im = np.asarray(foto); c = np.where((im.max(-1) > 80).any(0))[0]
+    if not len(c) or abs(c[0] + c[-1] - 319) > 16 or (im.max(-1) > 80).mean() > 0.1: fallos.append(f"fin del nivel: el texto va de {c[:1]} a {c[-1:]}")
+    hoja.append((foto, "FIN DEL NIVEL"))
     alturas, humos = set(), []
     with ThreadPoolExecutor(3) as ex: corridas = list(ex.map(lambda r: r.correr(0), rs))       # cada una es su emulador
     for r, fotos in zip(rs, corridas):
@@ -347,7 +364,7 @@ def main():
             g.write(f"{n:8s} {rot:26s} {x:4d},{y:3d}  {mal:8d} {f['cuadros']:7d} {f['perdidos']:8d} {f['dma_max']:8d} "
                     f"{f['dma_suma'] // c:4d} {f['fin_dma_max']:10d} {f['trabajo_max']:12d} {f['trabajo_suma'] // c:4d}  {f['hito_estado']:3d}\n")
         for n, rot, x, y, mal, f in tabla:
-            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA", "ATRIO: ENTRA", "ELECTRONICA: ENTRA", "PATIO: ENTRA", "FERRETERIA: ENTRA", "ESCALERA: ENTRA", "PASILLO: ENTRA", "JUGUETES: ENTRA", "ANTESALA: ENTRA", "RAMPA: ENTRA", "ESTACIONA: ENTRA"):
+            if rot in ("ANDEN", "BOMBAS: LLEGA", "DESPIERTA", "VENTAS: ENTRA", "ATRIO: ENTRA", "ELECTRONICA: ENTRA", "PATIO: ENTRA", "FERRETERIA: ENTRA", "ESCALERA: ENTRA", "PASILLO: ENTRA", "JUGUETES: ENTRA", "ANTESALA: ENTRA", "RAMPA: ENTRA", "ESTACIONA: ENTRA", "SALIDA: ENTRA"):
                 g.write(f"\n{rot}: tiles kit {f['vram_kit']}, fondo {f['vram_fondo']}, lugar de hito {f['vram_hito']}, "
                         f"libres {f['vram_tope'] - f['vram_fin']}; puerta {f['carga']} cuadros en negro; "
                         f"RAM libre {f['ram_libre']} bytes\n")

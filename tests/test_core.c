@@ -1410,7 +1410,7 @@ int main(void)
                 mundo_paso(&w, (vuelta ? BTN_IZQ : BTN_DER) | (quieta > 3 && w.j.en_suelo ? BTN_SALTO : w.j.en_suelo ? 0 : BTN_SALTO));
             }
             CHECK(w.pasar == (vuelta ? 1 : 2), "estacionamiento, %s: sale por %d en %d cuadros (x %d)", vuelta ? "de vuelta" : "de ida", w.pasar, n, a_px(w.j.x));
-            if (w.pasar) { cruzar(&w); CHECK(w.sala_id == (vuelta ? SALA_RAMPA_L : SALA_N1_SALIDA), "del estacionamiento se llega a la sala %d", w.sala_id); }
+            if (w.pasar) { cruzar(&w); CHECK(w.sala_id == (vuelta ? SALA_RAMPA_L : SALA_SALIDA_L), "del estacionamiento se llega a la sala %d", w.sala_id); }
         }
         /* se llega apoyada desde las tres vecinas */
         partida.terminal = 1;
@@ -1436,6 +1436,27 @@ int main(void)
             for (int n = 0; n < 900; n++) { mundo_paso(&w, alto ? 0 : BTN_ABAJO); for (int i = 0; i < TIRO_MAX; i++) tiros += w.tiro[i].vida != 0; }
             CHECK(alto ? tiros > 0 && w.j.energia < e : !tiros && w.j.energia == e, "%s: %d tiros, energía %d de %d", alto ? "sobre el capó" : "detrás del carro", tiros, w.j.energia, e);
         }
+        partida = antes; aj.mejoras = mejoras;
+    }
+    /* la salida en largo: se sube la rampa pisándola, se salta el carro y al llegar a la barricada termina el nivel; y se puede volver */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); aj.mejoras = 0; partida.terminal = 1;
+        mundo_init(&w, SALA_SALIDA_L); w.sala.bloques = col_larga(SALA_SALIDA_L);
+        for (int i = 0; i < w.n_obj; i++) if (w.obj[i].tipo != COSA_SALIDA) w.obj[i].activo = 0;
+        jugador_init(&w.j, 60, 200);
+        int aire = 0, quieta = 0, x = 0, n = 0;
+        for (; n < 1500 && !w.fin; n++) {
+            quieta = a_px(w.j.x) == x ? quieta + 1 : 0; x = a_px(w.j.x);
+            mundo_paso(&w, BTN_DER | (x > 640 && (quieta > 3 || !w.j.en_suelo) ? BTN_SALTO : 0));
+            if (x > 70 && x < 640) aire += !w.j.en_suelo;
+        }
+        CHECK(w.fin && !aire, "salida: fin %d en %d cuadros, x %d, %d en el aire al subir", w.fin, n, a_px(w.j.x), aire);
+        w.fin = 0; w.obj[0].activo = 0; jugador_init(&w.j, 640, 136); aire = 0;
+        for (n = 0; n < 900 && !w.pasar; n++) { mundo_paso(&w, BTN_IZQ); aire += !w.j.en_suelo; }
+        CHECK(w.pasar == 1 && !aire, "salida, de vuelta: puerta %d, x %d, %d en el aire", w.pasar, a_px(w.j.x), aire);
+        if (w.pasar) { cruzar(&w); CHECK(w.sala_id == SALA_ESTACIONA_L, "de la salida se vuelve a la sala %d", w.sala_id); }
         partida = antes; aj.mejoras = mejoras;
     }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */

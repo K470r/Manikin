@@ -691,3 +691,21 @@ ESTACIONA, 160x14 bloques (8x1 pantallas), en `tools/largo/estacionamiento.py`. 
 | Trabajo de la CPU, máximo | 192 líneas | 262 |
 | DMA por cuadro, máximo | 3.960 bytes | 7.200 |
 | Tiles libres | 156 | |
+
+## 32. Salida a la ciudad en largo (30 dic 2026, por aprobar)
+
+SALIDA, 60x14 bloques (3x1 pantallas), en `tools/largo/salida.py`. Es la sala 23 del juego (`SALA_SALIDA_L`).
+
+- **Recorrido:** la caseta y la barrera, la rampa que sube, el portón roto, el cruce peatonal, el carro quemado (sólido, se salta) y la
+  barricada, donde `COSA_SALIDA` termina el nivel. Se puede volver al estacionamiento.
+- **Rampa:** la misma física de la sección 30, ahora subiendo hacia la derecha: la caja se apoya en su esquina derecha.
+- **Dos ambientes:** adentro, techo en sombra; afuera, el cielo y la ciudad al fondo, con llamas animadas y más humo.
+- **Enemigos:** un soldado en la calle y un rastreador terrestre abajo. Los que caminan no suben la rampa.
+- **Pantalla final:** `fin_nivel()` vuelve al desplazamiento por plano. La sala deja el suyo por líneas, y el texto salía corrido.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 179 líneas | 262 |
+| DMA por cuadro, máximo | 3.752 bytes | 7.200 |
+| Tiles libres | 91 | |

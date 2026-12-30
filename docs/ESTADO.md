@@ -1,6 +1,6 @@
 # SERA - Manikin: estado del juego
 
-**Última actualización: 29 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
+**Última actualización: 30 de diciembre de 2026.** Este documento resume lo que hay, cómo se hace y dónde está cada
 cosa. No repite el detalle: enlaza a los documentos que lo tienen. Toda tarea que cambie el juego lo actualiza en el
 mismo commit (regla anotada en [NOTAS.md](NOTAS.md)).
 
@@ -60,6 +60,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva a la pelea | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
 | Rampa del sótano en largo | 2x1 pantallas. Es la sala 21 del juego, detrás de la compuerta del atrio. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 30 |
 | Estacionamiento en largo, a oscuras | 8x1 pantallas. Es la sala 22 del juego. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 31 |
+| Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor. Por aprobar | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -272,3 +273,7 @@ Más detalle: `tools/editor/LEEME.md`.
 - 29 dic 2026: culatazo al disparar (pedido de Edwin), aprobado. En cada disparo el cañón se mete hacia el cuerpo y sube un poco, los
   codos se doblan y el torso se va hacia atrás: 4 cuadros de golpe y 3 de vuelta. Está quieta, agachada, caminando, corriendo y en
   el aire, en todas las direcciones. Solo cambia el dibujo: SERA no se mueve de su sitio y la bala sale de donde salía.
+- 30 dic 2026: salida a la ciudad en largo (sala 23), por aprobar. Caseta de cobro, rampa que sube, portón roto y la calle con la
+  ciudad en llamas; al llegar a la barricada termina el nivel. Un soldado cuida la calle y hay un rastreador abajo. La pantalla final
+  salía corrida hacia la izquierda al venir de una sala larga; ya queda centrada y hay una prueba que lo vigila. 179 líneas de CPU
+  de 262, ningún cuadro perdido.
