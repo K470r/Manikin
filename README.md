@@ -43,7 +43,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 23 Salida a la ciudad | 3 x 1 | Aprobada |
 | 13 Oficina de seguridad | 1 x 1 | Aprobada |
 | 18 Cine | 3 x 2 | Aprobada |
-| 19 Ducto del cine | 3 x 1 | Por aprobar |
+| 19 Ducto del cine | 3 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)

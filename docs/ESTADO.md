@@ -63,7 +63,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
 | Oficina de seguridad en largo | 1x1 pantalla. Es la sala 13 del juego: pedestal y terminal, que abre la persiana del sótano. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 33 |
 | Cine en largo | 3x2 pantallas. Es la sala 18 del juego, al este de la escalera; pide la luz. La anterior queda solo en el menú de prueba y en el editor. Aprobado | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 34 |
-| Ducto del cine en largo | 3x1 pantallas. Es la sala 19 del juego, detrás de la pantalla del cine; pide la Barrida. La anterior queda solo en el menú de prueba y en el editor. Por aprobar | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 35 |
+| Ducto del cine en largo | 3x1 pantallas. Es la sala 19 del juego, detrás de la pantalla del cine; pide la Barrida. La anterior queda solo en el menú de prueba y en el editor. Aprobado | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 35 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -295,3 +295,4 @@ Más detalle: `tools/editor/LEEME.md`.
   Barrida, ventiladores que giran, la planta del aire acondicionado al fondo y dos roedores que pasan por los tramos. Termina en una
   rejilla cerrada desde donde se ve la ciudad (la salida a la zona 2 no existe todavía). La ROM pasa a 4,875 MB y su cabecera se
   ajustó. 168 líneas de CPU de 262, ningún cuadro perdido.
+- 30 dic 2026: Edwin aprobó el ducto del cine en largo; pasa a `main`. Sigue la entrada principal (20).

@@ -751,7 +751,7 @@ CINE, 60x28 bloques (3x2 pantallas), en `tools/largo/cine.py`. Es la sala 18 del
 
 Si SERA cae, al reaparecer se redibuja la pantalla entera y se pierden 2 cuadros, como en las demás salas largas.
 
-## 35. Ducto del cine en largo (30 dic 2026, por aprobar)
+## 35. Ducto del cine en largo (30 dic 2026, aprobado)
 
 DUCTO_CINE, 60x14 bloques (3x1 pantallas), en `tools/largo/ducto_cine.py`. Es la sala 19 del juego (`SALA_DUCTO_CINE_L`).
 
