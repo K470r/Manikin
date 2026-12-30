@@ -16,6 +16,7 @@
 #include "textos.h"
 #include "opciones.h"
 #include "musica.h"
+#include "sonidos.h"
 #include "citas_gen.h"
 #include "core/partida.h"
 #include "nivel1_gen.h"
@@ -463,8 +464,9 @@ static bool titulo(bool saltada)
         if (vtimer - cancion >= dura) { empieza = FALSE; break; }
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
-        if (n & (BUTTON_UP | BUTTON_DOWN)) { sel = (sel + 1) % T_OPCS; titulo_textos(sel); }
+        if (n & (BUTTON_UP | BUTTON_DOWN)) { sel = (sel + 1) % T_OPCS; titulo_textos(sel); sonar(SON_MENU_MUEVE); }
         if (n & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) {
+            sonar(SON_MENU_ACEPTA);
             if (sel == T_EMPEZAR) break;
             PAL_interruptFade();
             PAL_setColors(48, pal_menu + 48, 16, DMA);
@@ -1071,6 +1073,7 @@ static void entrar_sala(u8 sala)
     /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
     if (!sala_es_juego(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
     mundo_init(&m, sala);
+    sonidos_sala(&m);
     abrir_sala();
     m.con_rastreador = sala == SALA_PRUEBA;
     cam_x = a_px(m.j.x) - PANTALLA_W / 2;
@@ -1104,6 +1107,7 @@ static void pasar_sala(void)        /* o SERA cayó ante el jefe y la pelea vuel
     u32 t0 = vtimer;
     if (m.repetir) mundo_repetir(&m); else mundo_pasar(&m);
     musica_sala(m.sala_id);
+    sonidos_sala(&m);
     abrir_sala();
     m.con_rastreador = 0;
     intro = 0;
@@ -1193,14 +1197,15 @@ int main(bool hardReset)
     while (TRUE) {
         MARCA(0);
         u16 p = JOY_readJoypad(JOY_1);
-        if ((p & ~prev) & BUTTON_START) { abrir_pausa(); prev = 0xFFFF; continue; }
+        if ((p & ~prev) & BUTTON_START) { sonar(SON_PAUSA); abrir_pausa(); prev = 0xFFFF; continue; }
         prev = p;
         if (intro) { intro--; m.t++; }  /* la IA entra al cuerpo: SERA no se mueve todavía */
         else mundo_paso(&m, leer_botones(p));
-        if (m.pasar || m.repetir) { pasar_sala(); continue; }
+        if (m.pasar || m.repetir) { if (m.pasar) sonar(SON_PUERTA); pasar_sala(); continue; }
         if (m.fin && !m.aviso_t) fin_nivel();
         MARCA(1);
         camara();
+        sonidos_paso(&m, cam_x, cam_y0());
 
         if (en_arena()) musica_jefe(m.jefe.estado);                               /* todo su scroll lo pone jefe_dibujar */
         else if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());

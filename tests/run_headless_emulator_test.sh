@@ -91,4 +91,7 @@ python3 "$ROOT/tests/salas_n1.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$A
 # 12. La pelea con el jefe del centro comercial, entera, con las pulsaciones que gana el núcleo (tests/jefe.py).
 python3 "$ROOT/tests/jefe.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/jefe"
 
+# 13. Los efectos de sonido: cada acción toca el suyo, nada satura y la música no se atrasa (tests/sonidos.py).
+python3 "$ROOT/tests/sonidos.py" "$ROOT/out/rom.bin" "$CORE" "$TMP/harness" "$ART/sonidos"
+
 echo "PASS: headless emulator boot + playthrough"

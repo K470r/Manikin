@@ -9,6 +9,7 @@
 #include "pausa.h"
 #include "textos.h"
 #include "opciones.h"
+#include "sonidos.h"
 #include "resources.h"
 #include "menu_gen.h"
 #include "pausa_gen.h"
@@ -213,7 +214,8 @@ u8 pausa(const Mundo *m, u16 vram)
         PAL_setColor(PAL_PAUSA_MARCA, (t & 16) ? 0x0EE6 : 0x0EEE);
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
-        if (n & BUTTON_START) { salida = (p & BUTTON_DOWN) ? PAUSA_PRUEBA : PAUSA_JUEGO; break; }
+        if (n & (BUTTON_A | BUTTON_B | BUTTON_C)) sonar(SON_MENU_MUEVE);
+        if (n & BUTTON_START) { sonar(SON_PAUSA); salida = (p & BUTTON_DOWN) ? PAUSA_PRUEBA : PAUSA_JUEGO; break; }
         if (n & BUTTON_C) { if (cual != P_SERA) { cual = P_SERA; dibujar(cual, m); } }
         else if (n & BUTTON_B) { cual = P_MAPA; dibujar(cual, m); }   /* en el mapa: siguiente zona vista (hoy, la 1) */
         else if (n & BUTTON_A) {

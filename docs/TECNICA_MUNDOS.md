@@ -777,7 +777,7 @@ Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 
 canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.
 
 - **Motivo de SERA:** la, fa, mi, re (un salto de sexta que cae). Está en todos los temas; en el festejo de la intro, en mayor.
-- **Canales:** FM 0 melodía, 1 eco, canto o batería, 2 a 4 cuerdas o guitarras, 5 bajo; PSG 0 y 1 caja de música, 2 y 3 ruido.
+- **Canales:** FM 0 melodía, 1 eco, canto o batería, 2 a 4 cuerdas o guitarras, 5 bajo (el 3 y el 5 van cambiados en el chip: sección 37); PSG 0 y 1 caja de música, 2 y 3 ruido.
   `Obra.guardar` se detiene si dos notas de un canal se pisan.
 - **Intro y título:** una sola canción de 2 minutos (`intro`), sin cortes; las cuerdas no se callan nunca. Si termina en el título y nadie dio
   START, vuelve a empezar la intro. Quien salta la intro oye solo la parte del título (`titulo`).
@@ -792,3 +792,17 @@ canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp
 - **Dónde va:** en la parte fija del cartucho, porque el Z80 no sabe qué página está puesta en la ventana.
 - **Lo que cuesta:** unas 3 líneas por cuadro de la CPU. La DMA de los dibujos animados grandes acababa tarde en el cine y en el ducto; ahora
   suben en dos cuadros seguidos (`src/fondo.c`).
+
+## 37. Efectos de sonido (30 dic 2026)
+
+Los 49 se hacen por síntesis en `tools/sonidos/sonidos.py`, desde cero (13.300 Hz, 8 bits, 284 KB en la parte fija del cartucho). El mismo programa
+escribe los .wav, `res/sonidos_res.res` y la tabla de canales y prioridades (`inc/sonidos_gen.h`).
+
+- **Quién decide:** `src/sonidos.c` compara el Mundo con el del cuadro anterior y toca lo que cambió. La lógica (`src/core`) no sabe que hay sonido.
+- **Canales:** 1 el cuerpo de SERA, 2 su arma y lo que recoge, 3 el mundo y el jefe. Uno nuevo por canal y por cuadro, el de mayor prioridad.
+- **Pasos:** suenan en el cuadro en que el pie toca el piso (3 y 9 al caminar, 4 y 9 al correr), medido en los dibujos.
+- **Lo que está fuera de la pantalla no suena,** salvo la alarma.
+- **El sexto canal FM** sale por el mismo sitio que las muestras: calla mientras suena un efecto. Ahí estaba el bajo de todas las canciones; se cambió
+  por la cuerda de en medio (`FISICO` en `tools/musica/chip.py`), que se extraña menos. Las notas y los instrumentos son los mismos.
+- **Prueba:** `tests/sonidos.py` cuenta los sonidos que pide cada acción (`sonidos_n`), mira que nada sature y que, tras 25 s de efectos seguidos, la
+  música siga a tiempo (corrida: 0 ms).

@@ -1,5 +1,6 @@
 /* Opciones: idioma (español o inglés) y botones de correr/disparar, saltar y elegir habilidad. */
 #include "opciones.h"
+#include "sonidos.h"
 #include "textos.h"
 #include "cartucho.h"
 #include "core/jugador.h"
@@ -123,6 +124,7 @@ void opciones_pantalla(void)
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
         if (!n) continue;
+        sonar(n & (BUTTON_UP | BUTTON_DOWN) && !esperando ? SON_MENU_MUEVE : SON_MENU_ACEPTA);
         if (esperando) {
             /* el botón que se pulse pasa a esa acción; si otra lo tenía, se cambian */
             for (u16 k = 0; k < FISICOS; k++) {
