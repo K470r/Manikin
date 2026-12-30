@@ -312,4 +312,4 @@ Más detalle: `tools/editor/LEEME.md`.
 - 30 dic 2026: las siete canciones, también como módulos de Furnace para que Edwin las retoque (`docs/musica/`, `tools/musica/furnace.py`).
 - 30 dic 2026: tema de prueba `tools/musica/desolacion.py`, con el carácter que pidió Edwin (triste, desolado, sin esperanza, que crece en los momentos culmen). Falta su aprobación; no está en el juego.
 - 30 dic 2026: Desolación, segunda versión: a Edwin le gusta el estilo salvo el instrumento agudo constante. La nota fija pasa del tono electrónico a una cuerda, y la voz que resbalaba, al piano y a una cuerda. Falta su aprobación.
-- 30 dic 2026: Desolación aprobada por Edwin. Rehechos con ese carácter la intro, el título, el prólogo y los tres Lamentos (`tools/musica/historia.py`); el jefe no se toca. Las escenas entran en los mismos cuadros. Falta su aprobación para `main`.
+- 30 dic 2026: Desolación aprobada por Edwin. Rehechos con ese carácter la intro, el título, el prólogo y los tres Lamentos (`tools/musica/historia.py`); el jefe no se toca. Las escenas entran en los mismos cuadros. Aprobados por Edwin.

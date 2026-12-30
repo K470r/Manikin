@@ -777,7 +777,7 @@ Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 
 piezas (la nota, el latido, el muro, el corte), `historia.py` la música de la historia y del centro comercial, y `temas.py` la del jefe.
 `python3 tools/musica/temas.py res/musica inc/citas_gen.h` escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.
 
-- **Carácter (segunda versión, falta aprobarla en el juego):** triste, desolado, y crece en los momentos culmen. Una nota, el la, que no se va
+- **Carácter (segunda versión, aprobada el 30 dic 2026):** triste, desolado, y crece en los momentos culmen. Una nota, el la, que no se va
   nunca; un latido siempre igual; pocos acordes que vuelven sin resolver, casi todos con el la dentro (`ACORDE` en `obra.py`); el motivo muy
   despacio, sin resbalar de una nota a otra; y un muro de guitarras y batería que se corta de golpe. El modelo es `desolacion.py`, el tema de prueba
   aprobado. El muro cae en el rayo y en el título, y en Lamento III dos veces; Lamento II sube hacia uno que no llega. Nada de tonos electrónicos
