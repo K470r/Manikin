@@ -40,7 +40,7 @@ El nivel se está rehaciendo en salas grandes, a la escala de SERA y con humo y 
 | 10 Vitrina principal, pelea con el jefe | 1 x 1 | Aprobada |
 | 21 Rampa del sótano | 2 x 1 | Aprobada |
 | 22 Estacionamiento | 8 x 1 | Aprobada |
-| 23 Salida a la ciudad | 3 x 1 | Por aprobar |
+| 23 Salida a la ciudad | 3 x 1 | Aprobada |
 
 ![Bodega](docs/img/largo_bodega.png)
 ![Piso de ventas](docs/img/largo_ventas.png)

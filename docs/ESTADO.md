@@ -60,7 +60,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Antesala del jefe en largo | 1x1 pantalla. Es la sala 9 del juego; la puerta roja lleva a la pelea | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 28 |
 | Rampa del sótano en largo | 2x1 pantallas. Es la sala 21 del juego, detrás de la compuerta del atrio. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 30 |
 | Estacionamiento en largo, a oscuras | 8x1 pantallas. Es la sala 22 del juego. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 31 |
-| Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor. Por aprobar | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
+| Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -277,3 +277,4 @@ Más detalle: `tools/editor/LEEME.md`.
   ciudad en llamas; al llegar a la barricada termina el nivel. Un soldado cuida la calle y hay un rastreador abajo. La pantalla final
   salía corrida hacia la izquierda al venir de una sala larga; ya queda centrada y hay una prueba que lo vigila. 179 líneas de CPU
   de 262, ningún cuadro perdido.
+- 30 dic 2026: Edwin aprobó la salida a la ciudad. Sigue la oficina (sala 13).

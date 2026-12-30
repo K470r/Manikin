@@ -692,7 +692,7 @@ ESTACIONA, 160x14 bloques (8x1 pantallas), en `tools/largo/estacionamiento.py`. 
 | DMA por cuadro, máximo | 3.960 bytes | 7.200 |
 | Tiles libres | 156 | |
 
-## 32. Salida a la ciudad en largo (30 dic 2026, por aprobar)
+## 32. Salida a la ciudad en largo (30 dic 2026, aprobada)
 
 SALIDA, 60x14 bloques (3x1 pantallas), en `tools/largo/salida.py`. Es la sala 23 del juego (`SALA_SALIDA_L`).
 
