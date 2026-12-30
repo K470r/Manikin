@@ -45,6 +45,7 @@ import rampa         # noqa: E402
 import estacionamiento   # noqa: E402
 import salida        # noqa: E402
 import oficina       # noqa: E402
+import cine          # noqa: E402
 import arte          # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
@@ -296,10 +297,11 @@ def convertir(par):
     anim_kit = getattr(s, "anim_kit", [])
     assert not (anim_kit and s.hitos), "entre el kit y el fondo estaría el lugar de hito"
     faltan = sum(c.shape[1] * c.shape[2] // 64 for c, _ in anim_kit)
-    for cuadros, lugares in anim_kit:
+    cada = getattr(s, "kit_cada", [4] * len(anim_kit))      # cuadros de juego por cuadro de cada uno
+    for (cuadros, lugares), ritmo in zip(anim_kit, cada):
         base = len(kit.tiles); nc, ah, aw = cuadros.shape[:3]; nt = ah * aw // 64
         hueco = np.isnan(cuadros[..., 0]); q, pt = animado(np.nan_to_num(cuadros), pals); q[hueco] = 0      # NaN: se ve el fondo
-        fichas.append(f"{{0, {-faltan}, {nt}, {nc}, 4, {len(pasos)}}}"); faltan -= nt
+        fichas.append(f"{{0, {-faltan}, {nt}, {nc}, {ritmo}, {len(pasos)}}}"); faltan -= nt
         for k in range(nc):
             for y in range(0, ah, 8):
                 for x in range(0, aw, 8):
@@ -427,7 +429,7 @@ def main():
     os.makedirs(RES, exist_ok=True)
     gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala(), estacionamiento.sala(), salida.sala(), oficina.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala(), estacionamiento.sala(), salida.sala(), oficina.sala(), cine.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
     paginas = [[f"# Salas largas, página {PAGINA + k} del cartucho. {AVISO}"] for k in range((len(todas) - 1) // POR_PAGINA + 1)]

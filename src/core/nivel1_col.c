@@ -722,7 +722,7 @@ const unsigned char n1_escalera_col[4480] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_escalera_puertas[6] = { {LADO_IZQ, CERR_UNA_VIA, SALA_FERRETERIA_L, 1, 0, 2, 43, 52, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_PASILLO_L, 1, 1, 255, 99, 108, 0, 1}, {LADO_DER, CERR_UNA_VIA, SALA_N1_AZOTEA, 0, 0, 3, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 0, 1, 255, 43, 52, 38, 39}, {LADO_DER, CERR_LUZ, SALA_N1_CINE, 1, 1, 255, 71, 80, 38, 39}, {LADO_DER, CERR_LIBRE, SALA_N1_ENTRADA, 0, 1, 255, 99, 108, 38, 39} };
+const Puerta n1_escalera_puertas[6] = { {LADO_IZQ, CERR_UNA_VIA, SALA_FERRETERIA_L, 1, 0, 2, 43, 52, 0, 1}, {LADO_IZQ, CERR_LIBRE, SALA_PASILLO_L, 1, 1, 255, 99, 108, 0, 1}, {LADO_DER, CERR_UNA_VIA, SALA_N1_AZOTEA, 0, 0, 3, 15, 24, 38, 39}, {LADO_DER, CERR_LUZ, SALA_CINE_L, 0, 1, 255, 43, 52, 38, 39}, {LADO_DER, CERR_LUZ, SALA_CINE_L, 1, 1, 255, 71, 80, 38, 39}, {LADO_DER, CERR_LIBRE, SALA_N1_ENTRADA, 0, 1, 255, 99, 108, 38, 39} };
 const Cosa n1_escalera_cosas[3] = { {COSA_VAINA, 0, 296, 600}, {COSA_ROEDOR, 0, 96, 416}, {COSA_ROEDOR, 0, 200, 640} };
 
 const unsigned char n1_azotea_col[2240] = {
@@ -849,7 +849,7 @@ const unsigned char n1_ducto_cine_col[1120] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_ducto_cine_puertas[1] = { {LADO_IZQ, CERR_BARRIDA, SALA_N1_CINE, 2, 1, 255, 15, 24, 0, 1} };
+const Puerta n1_ducto_cine_puertas[1] = { {LADO_IZQ, CERR_BARRIDA, SALA_CINE_L, 2, 1, 255, 15, 24, 0, 1} };
 const Cosa n1_ducto_cine_cosas[3] = { {COSA_VENTILADOR, 0, 200, 200}, {COSA_ROEDOR, 0, 120, 200}, {COSA_ROEDOR, 0, 260, 200} };
 
 const unsigned char n1_entrada_col[1120] = {

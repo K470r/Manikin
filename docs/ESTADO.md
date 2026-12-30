@@ -62,6 +62,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Estacionamiento en largo, a oscuras | 8x1 pantallas. Es la sala 22 del juego. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 31 |
 | Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
 | Oficina de seguridad en largo | 1x1 pantalla. Es la sala 13 del juego: pedestal y terminal, que abre la persiana del sótano. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 33 |
+| Cine en largo | 3x2 pantallas. Es la sala 18 del juego, al este de la escalera; pide la luz. La anterior queda solo en el menú de prueba y en el editor. Por aprobar | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 34 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -283,3 +284,8 @@ Más detalle: `tools/editor/LEEME.md`.
   largo. La pantalla de la terminal muestra la transmisión militar con el punto de evacuación. Las salas largas ya no caben en una
   página del cartucho: ahora van diez por página (8 y 9). La ROM pasa a 4,75 MB y su cabecera se ajustó. 131 líneas de CPU de 262.
 - 30 dic 2026: Edwin aprobó la oficina. El camino principal del centro comercial está completo en largo. Sigue la sala de cámaras (14).
+- 30 dic 2026: Edwin eligió seguir con el cine en lugar de la sala de cámaras (a esa no se entra hasta tener Guardia). Orden de las que
+  ya se pueden visitar: cine, ducto del cine, entrada principal y bodega trasera; al final, las que piden mejoras de otras zonas.
+- 30 dic 2026: cine en largo (sala 18), por aprobar. Cabina con el proyector encendido, gradas de butacas, vestíbulo con dulcería y la
+  pantalla rota con la cuenta de la película. Dos maniquíes poseídos y un rastreador. 179 líneas de CPU de 262, ningún cuadro
+  perdido en la pelea.

@@ -729,3 +729,24 @@ OFICINA, 20x14 bloques (1x1 pantalla), en `tools/largo/oficina.py`. Es la sala 1
 | Trabajo de la CPU, máximo | 131 líneas | 262 |
 | DMA por cuadro, máximo | 3.664 bytes | 7.200 |
 | Tiles libres | 170 | |
+
+## 34. Cine en largo (30 dic 2026, por aprobar)
+
+CINE, 60x28 bloques (3x2 pantallas), en `tools/largo/cine.py`. Es la sala 18 del juego (`SALA_CINE_L`).
+
+- **Recorrido:** por arriba se llega a la cabina y se baja por las gradas; por abajo, al vestíbulo, que pasa por debajo de ellas. El
+  parlante caído sirve para volver a subir. La persiana del ducto, detrás de la pantalla, pide la Barrida.
+- **La película:** el número (64x64, 12 cuadros) y los dos rollos del proyector (32x32, 4 cuadros) son tiles del kit que cambian.
+  `kit_cada` da el ritmo de cada uno; sin él, cambian cada 4 cuadros de juego. Donde van, la imagen queda vacía para no gastar tiles.
+- **El haz:** un punto claro de cada ocho sobre lo transparente del plano A (`haz()`); por dentro es siempre el mismo tile.
+- **Fondo:** el resto de la sala en cinco franjas: techo, muro con cortinajes y apliques que fallan, y tres filas de butacas.
+- **Enemigos:** un maniquí poseído en las gradas, otro al pie de la pantalla y un rastreador que ronda el haz.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 179 líneas | 262 |
+| DMA por cuadro, máximo | 5.512 bytes | 7.200 |
+| Tiles libres | 63 | |
+
+Si SERA cae, al reaparecer se redibuja la pantalla entera y se pierden 2 cuadros, como en las demás salas largas.

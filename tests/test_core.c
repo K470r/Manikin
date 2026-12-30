@@ -1479,6 +1479,40 @@ int main(void)
             for (int i = 0; i < salas[s].n_puertas; i++) CHECK(s == SALA_N1_OFICINA || salas[s].puertas[i].destino != SALA_N1_OFICINA, "la sala %d todavía lleva a la oficina vieja", s);
         partida = antes; aj.mejoras = mejoras;
     }
+    /* el cine en largo: con la luz se pasa de la cabina al vestíbulo y se vuelve a subir por las gradas sin habilidades; al ducto,
+     * solo con la Barrida; desde cada puerta se queda de pie y nadie la golpea al entrar */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); partida.jefe1 = 1; aj.mejoras = partida.mejoras;
+        static const int desde[][2] = { { 60, 200 }, { 60, 424 }, { 480, 320 }, { 640, 424 }, { 900, 424 } };
+        int alto;
+        for (int k = 0; k < 5; k++) {
+            unsigned a = explorar(SALA_CINE_L, 0, 0, desde[k][0], desde[k][1], &alto);
+            CHECK(a == 0x3, "en el cine, desde %d,%d llega a las puertas %x", desde[k][0], desde[k][1], a);
+        }
+        for (int b = 0; b < 2; b++) {
+            aj.mejoras = b ? M_CHISPA | M_BARRIDA : M_CHISPA;
+            mundo_init(&w, SALA_CINE_L); w.sala.bloques = col_larga(SALA_CINE_L); w.n_obj = 0;
+            jugador_init(&w.j, 780, 424);
+            for (int n = 0; n < 240 && !w.pasar; n++) mundo_paso(&w, BTN_DER | BTN_DISPARO | (n == 40 ? BTN_ABAJO : 0));
+            CHECK(w.pasar == (b ? 3 : 0), "la persiana del cine %s la Barrida: pasa por %d (x %d)", b ? "con" : "sin", w.pasar, a_px(w.j.x));
+        }
+        aj.mejoras = M_CHISPA | M_BARRIDA;
+        int llegan = 0;
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) {
+                CHECK(salas[s].puertas[i].destino != SALA_N1_CINE, "la sala %d todavía lleva al cine viejo", s);
+                if (salas[s].puertas[i].destino != SALA_CINE_L || !sala_es_juego(s)) continue;
+                mundo_init(&w, s); w.pasar = i + 1; cruzar(&w); w.sala.bloques = col_larga(SALA_CINE_L);
+                int y = a_px(w.j.y), e = w.j.energia; llegan++;
+                for (int n = 0; n < 90; n++) mundo_paso(&w, 0);
+                CHECK(w.sala_id == SALA_CINE_L && !w.pasar && w.j.en_suelo && a_px(w.j.y) == y, "de la sala %d no queda de pie en el cine", s);
+                CHECK(w.j.energia == e, "de la sala %d, la golpean al entrar al cine", s);
+            }
+        CHECK(llegan >= 3, "al cine llegan %d puertas", llegan);
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
     {
         static Mundo w;
