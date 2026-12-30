@@ -16,6 +16,7 @@
 #include "textos.h"
 #include "opciones.h"
 #include "musica.h"
+#include "citas_gen.h"
 #include "core/partida.h"
 #include "nivel1_gen.h"
 #include "largo_gen.h"
@@ -426,8 +427,6 @@ static void menu_cargar(void)
     VDP_loadTileSet(&ts_fuente_menu, MENU_IDX_FUENTE, DMA);
     VDP_loadTileSet(&ts_menu_sera, MENU_IDX_SERA, DMA);
     VDP_drawImageEx(BG_A, &img_menu, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, MENU_IDX_FONDO), 0, 0, FALSE, DMA);
-    PAL_setColors(48, pal_menu + 48, 16, DMA);
-    menu_fondo_luz(16);
     texto_fuente_menu(MENU_IDX_FUENTE);
 }
 
@@ -449,19 +448,26 @@ static void titulo_textos(u16 sel)
     }
 }
 
-static void titulo(void)
+/* TRUE si empieza la partida; FALSE si la canción se acabó sin START: vuelve la intro */
+static bool titulo(bool saltada)
 {
     menu_cargar();
     u16 sel = T_EMPEZAR;
     titulo_textos(sel);
-    musica_poner(mus_titulo);
+    u32 dura = CANCION_INTRO;
+    if (saltada) { musica_una_vez(mus_titulo); cancion = vtimer; dura = CANCION_TITULO; }      /* saltó la intro: solo el final */
+    PAL_fadeInAll(pal_menu, saltada ? 16 : 60, TRUE);
     u16 prev = 0xFFFF;
+    bool empieza = TRUE;
     while (TRUE) {
+        if (vtimer - cancion >= dura) { empieza = FALSE; break; }
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
         prev = p;
         if (n & (BUTTON_UP | BUTTON_DOWN)) { sel = (sel + 1) % T_OPCS; titulo_textos(sel); }
         if (n & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) {
             if (sel == T_EMPEZAR) break;
+            PAL_interruptFade();
+            PAL_setColors(48, pal_menu + 48, 16, DMA);
             menu_fondo_luz(10);               /* más oscuro: las opciones ocupan toda la pantalla */
             opciones_pantalla();
             menu_fondo_luz(16);
@@ -470,8 +476,12 @@ static void titulo(void)
         }
         SYS_doVBlankProcess();
     }
+    PAL_interruptFade();
+    if (empieza) musica_apagar(24);
+    PAL_fadeOutAll(empieza ? 16 : 45, FALSE);
     texto_fuente_menu(0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE);
+    return empieza;
 }
 
 /* --- sprites ----------------------------------------------------------------------------------------------------- */
@@ -1150,8 +1160,7 @@ int main(bool hardReset)
 
     config_cargar();
     VDP_loadFont(&ts_fuente, DMA);         /* letras con fondo opaco (colores 1 y 5) para título, menús y HUD */
-    intro_cine();
-    titulo();
+    while (!titulo(intro_cine())) ;        /* si nadie da START, la intro vuelve a empezar con su canción */
     prologo_cine();
     PAL_setPalette(PAL0, pal_sala, DMA);
     PAL_setPalette(PAL1, pal_ciudad, DMA);

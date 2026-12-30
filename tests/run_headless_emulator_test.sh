@@ -37,7 +37,7 @@ test -f "$ROOT/out/rom.bin" || { echo "FAIL: out/rom.bin not produced"; exit 1; 
 python3 "$ROOT/tests/rom_sanity.py" "$ROOT/out/rom.bin"
 
 # 4. Recorrido: B salta, A dispara (Chispa), C elige habilidad, START entra desde el título.
-SCRIPT="${SCRIPT:-60-62:start,shot@105,shot@115,120-125:start,160-162:start,233-373:right,273-288:b,323-325:a,shot@328,shot@423,ram@423,433-458:down,448-449:a,shot@452,473-503:up,483-484:a,shot@487,513-543:right,513-543:up,523-524:a,shot@527,548-553:left,shot@549,558-559:c,shot@573}"
+SCRIPT="${SCRIPT:-60-62:start,shot@105,shot@115,120-125:start,160-178:start,233-373:right,273-288:b,323-325:a,shot@328,shot@423,ram@423,433-458:down,448-449:a,shot@452,473-503:up,483-484:a,shot@487,513-543:right,513-543:up,523-524:a,shot@527,548-553:left,shot@549,558-559:c,shot@573}"
 # 4. Smoke playthrough: snapshot the title, press START, skip the prologue (START at 160), hold RIGHT, snapshot.
 #    The prologue skip delays the game by 53 frames.
 #    Tune the frame ranges/buttons to your game's real states. Also dumps work

@@ -5,24 +5,29 @@
 
 static const u8 *suena = NULL;
 
-void musica_callar(void)
+void musica_apagar(u16 cuadros)
 {
     if (!suena) return;
     suena = NULL;
-    XGM2_fadeOutAndStop(60);
+    XGM2_fadeOutAndStop(cuadros);
 }
+void musica_callar(void) { musica_apagar(60); }
 
-void musica_poner(const u8 *tema)
+static void tocar(const u8 *tema, s8 vueltas)
 {
-    if (tema == suena) return;                                          /* de una sala a otra no vuelve a empezar */
-    if (!tema) { musica_callar(); return; }
     suena = tema;
     XGM2_loadDriver(TRUE);                                              /* sin él, lo que sigue no tiene efecto */
     Z80_setVIntCallback(NULL);                                          /* si el anterior se estaba apagando, que no apague a este */
     XGM2_setFMVolume(100); XGM2_setPSGVolume(100);
-    XGM2_setLoopNumber(-1);
+    XGM2_setLoopNumber(vueltas);
     XGM2_play(tema);
 }
+void musica_poner(const u8 *tema)
+{
+    if (tema == suena) return;                                          /* de una sala a otra no vuelve a empezar */
+    if (tema) tocar(tema, -1); else musica_callar();
+}
+void musica_una_vez(const u8 *tema) { tocar(tema, 0); }
 
 /* cuanto más adentro del centro comercial, más desesperada */
 void musica_sala(u8 sala)

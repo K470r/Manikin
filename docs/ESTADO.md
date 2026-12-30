@@ -303,3 +303,6 @@ Más detalle: `tools/editor/LEEME.md`.
   final; que se desespere con crescendos al entrar en el centro comercial, y metal en los jefes. Hechos 14 temas (`tools/musica/temas.py`) y
   puestos en el juego: intro por escenas, título, prólogo, tres tramos del centro comercial y su jefe. Por aprobar de oído. Faltan los de
   las otras zonas, sus jefes, las escenas intermedias y el final, que se harán cuando existan.
+- 30 dic 2026: Edwin aprobó la música del jefe. Pidió una sola canción continua de la intro al título, que al acabar sin START vuelva a la
+  intro, y otra para el prólogo, desconcertante y con guitarras de acordes largos. Hechas las dos (son 7 temas en total); las escenas
+  esperan a la canción y el título entra y sale con fundido. Por aprobar.

@@ -779,8 +779,12 @@ canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp
 - **Motivo de SERA:** la, fa, mi, re (un salto de sexta que cae). Está en todos los temas; en el festejo de la intro, en mayor.
 - **Canales:** FM 0 melodía, 1 eco, canto o batería, 2 a 4 cuerdas o guitarras, 5 bajo; PSG 0 y 1 caja de música, 2 y 3 ruido.
   `Obra.guardar` se detiene si dos notas de un canal se pisan.
-- **Intro y prólogo:** un tema por escena, que empieza con ella (`musica_poner` en `src/intro.c`) y dura algo más. Así los golpes caen a
-  tiempo en los dos idiomas, aunque los textos duren distinto.
+- **Intro y título:** una sola canción de 2 minutos (`intro`), sin cortes; las cuerdas no se callan nunca. Si termina en el título y nadie dio
+  START, vuelve a empezar la intro. Quien salta la intro oye solo la parte del título (`titulo`).
+- **Prólogo:** una sola canción (`prologo`): guitarras eléctricas con acordes largos que no resuelven y notas que llegan estirándose.
+- **Citas:** la canción no espera; las escenas la esperan a ella. `temas.py` escribe en `inc/citas_gen.h` el cuadro en que entra cada escena, y
+  `sale()` y `entra()` (`src/intro.c`) se quedan en la imagen lo que falte. Así caen en su compás en los dos idiomas, aunque los textos
+  duren distinto. `citas_llega` guarda cuándo llegó cada una: si pasa de su cita, hay que darle más compases o reservar más para la carga.
 - **Centro comercial:** Lamento I, II y III según lo adentro que esté la sala (`musica_sala` en `src/musica.c`). De una sala a otra del
   mismo tramo el tema sigue.
 - **Jefe:** silencio al entrar, el tema empieza cuando se arma y se apaga cuando cae (`musica_jefe`). Metal: dos guitarras en quintas, una

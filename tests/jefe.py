@@ -53,7 +53,7 @@ def entra(nombre, v):
 
 def corre(nombre, r, ts, fotos=()):
     pre = os.path.join(E.OUT, nombre + "_")
-    guion = ["60-62:start", "120-125:start", "160-162:start"] + r.ord + [f"ram@{t}" for t in ts] + [f"shot@{t}" for t in fotos]
+    guion = ["60-62:start", "120-125:start", "160-178:start"] + r.ord + [f"ram@{t}" for t in ts] + [f"shot@{t}" for t in fotos]
     subprocess.run([E.HARNESS, E.CORE, E.ROM, str(max(list(ts) + list(fotos)) + 2), ",".join(guion), pre], check=True, capture_output=True)
     return pre
 

@@ -10,6 +10,7 @@
  *
  * START salta la intro: fundido corto a negro y vuelve. */
 #include "musica.h"
+#include "citas_gen.h"
 #include "intro.h"
 #include "textos.h"
 #include "cine.h"
@@ -181,6 +182,31 @@ static bool destello(s16 desde, s16 hasta, u16 cuadros)
     return FALSE;
 }
 
+/* --- citas con la música ------------------------------------------------------------------------------------------
+ * La canción es una sola y no espera a nadie: son las escenas las que la esperan a ella. Cada escena tiene su cuadro en
+ * la canción (inc/citas_gen.h, lo escribe tools/musica/temas.py). Los textos en inglés duran distinto que en español;
+ * lo que falta para la cita se queda en la imagen, y así los golpes caen a tiempo en los dos idiomas. */
+u32 cancion;                                           /* cuadro (vtimer) en que empezó */
+u16 citas_llega[2][12];                                /* para medir: cuadro en que cada escena llegó a su cita */
+static const u16 *citas;
+static u8 citas_quien;
+
+static void empieza(const u8 *tema, const u16 *lista, u8 quien)
+{
+    citas = lista; citas_quien = quien;
+    musica_una_vez(tema);
+    cancion = vtimer;
+}
+static bool hasta(u16 cuadro)
+{
+    while ((s32)(vtimer - cancion) < (s32)cuadro) if (paso()) return TRUE;
+    return FALSE;
+}
+/* antes de irse: se queda en la imagen hasta que falten `antes` cuadros (el fundido y la carga de la siguiente) */
+static bool sale(u8 k, u16 antes) { citas_llega[citas_quien][k] = vtimer - cancion + antes; return hasta(citas[k] - antes); }
+/* ya cargada y a oscuras: entra justo en su cuadro */
+static bool entra(u8 k) { u16 c = vtimer - cancion; if (c > citas_llega[citas_quien][k]) citas_llega[citas_quien][k] = c; return hasta(citas[k]); }
+
 /* --- tomas y texto ---------------------------------------------------------------------------------------------- */
 static void toma(const Image *img, u8 ef)
 {
@@ -255,7 +281,6 @@ static const u16 *nucleo_rayo[INN_NUCLEO_CUADROS + 1];
 static bool escenas(void)
 {
     /* 1. El laboratorio: los científicos festejan alrededor de la máquina; el mensajero de la pizza en la puerta */
-    musica_poner(mus_intro_lab);
     lab_festejo[0] = NULL; lab_festejo[1] = inn_lab_cuadros[0];
     pro_toma(&ts_inn_lab, inn_lab_mapa, inn_lab_pal, EF_PULSO_CIAN);
     animar(lab_festejo, 2, 16, TRUE);
@@ -263,34 +288,32 @@ static bool escenas(void)
     if (escribir(T("TIERRA-276.\nEN UN BÚNKER AISLADO DEL MUNDO,\nLA HUMANIDAD CREÓ LA PRIMERA MENTE\nARTIFICIAL CON SENTIMIENTOS.",
                    "EARTH-276.\nIN A BUNKER CUT OFF FROM THE WORLD,\nHUMANITY CREATED THE FIRST\nARTIFICIAL MIND WITH FEELINGS."),
                  TRUE)) return TRUE;
-    if (esperar(100)) return TRUE;
+    if (esperar(100) || sale(CI_CABLE, 58)) return TRUE;
     if (fundido(16, 0, 30)) return TRUE;
     anim_n = 0;
     borrar_texto();
 
     /* 2. El error humano: el mensajero conecta el cable al puerto rojo */
-    musica_poner(mus_intro_cable);
     toma(&img_in_puerto, EF_PULSO_ROJO);
-    if (fundido(0, 16, 30)) return TRUE;
+    if (entra(CI_CABLE) || fundido(0, 16, 30)) return TRUE;
     if (escribir(T("UN CABLE CONECTADO POR ERROR\nABRIÓ UNA PUERTA INVISIBLE.",
                    "A CABLE PLUGGED IN BY MISTAKE\nOPENED AN INVISIBLE DOOR."), FALSE)) return TRUE;
-    if (esperar(60)) return TRUE;
+    if (esperar(60) || sale(CI_MENTE, 64)) return TRUE;
     if (fundido(16, 0, 24)) return TRUE;
     borrar_texto();
 
     /* 3. La IA despierta en la sala de servidores, y su primer latido sale por el cable */
     toma(&img_in_servidores, EF_PULSO_CIAN);
-    if (fundido(0, 16, 40)) return TRUE;
+    if (entra(CI_MENTE) || fundido(0, 16, 40)) return TRUE;
     if (escribir(T("Y EN ESE INSTANTE,\nLA MENTE DESPERTÓ.", "AND IN THAT INSTANT,\nTHE MIND AWOKE."), TRUE)) return TRUE;
-    if (esperar(60)) return TRUE;
-    musica_poner(mus_intro_haz);
-    if (destello(0, 16, 6)) return TRUE;
+    if (esperar(48)) return TRUE;
+    if (sale(CI_RAYO, 6) || destello(0, 16, 6)) return TRUE;
     borrar_texto();
     toma(&img_in_haz, EF_NADA);
     if (esperar(8) || destello(16, 0, 40)) return TRUE;
     if (escribir(T("EL PRIMER LATIDO DE SU CONCIENCIA\nSE FILTRÓ HACIA LAS ESTRELLAS.",
                    "THE FIRST HEARTBEAT OF ITS MIND\nLEAKED OUT TOWARD THE STARS."), FALSE)) return TRUE;
-    if (esperar(90)) return TRUE;
+    if (esperar(90) || sale(CI_ESCUCHA, 36)) return TRUE;
     if (fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
@@ -299,30 +322,28 @@ static bool escenas(void)
     agujero_pulso[INN_AGUJERO_CUADROS] = NULL;
     pro_toma(&ts_inn_agujero, inn_agujero_mapa, inn_agujero_pal, EF_NADA);
     pro_cuadro(inn_agujero_cuadros[0]);                /* empieza sin el hilo */
-    if (fundido(0, 16, 40)) return TRUE;
+    if (entra(CI_ESCUCHA) || fundido(0, 16, 40)) return TRUE;
     animar(agujero_pulso, INN_AGUJERO_CUADROS + 1, 7, FALSE);
     if (esperar(7 * (INN_AGUJERO_CUADROS + 1))) return TRUE;
     efecto = EF_PULSO_CIAN;
     if (escribir(T("A MILLONES DE AÑOS LUZ,\nALGO ESCUCHÓ.", "MILLIONS OF LIGHT-YEARS AWAY,\nSOMETHING HEARD."), TRUE)) return TRUE;
-    if (esperar(100)) return TRUE;
+    if (esperar(100) || sale(CI_LLEGAN, 62)) return TRUE;
     if (fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
     /* 5. La nave llega a Tierra-276 y lanza sus hordas */
-    musica_poner(mus_intro_orbita);
     toma(&img_in_orbita, EF_NADA);
-    if (fundido(0, 16, 40)) return TRUE;
+    if (entra(CI_LLEGAN) || fundido(0, 16, 40)) return TRUE;
     if (escribir(T("ELLOS NO BUSCAN RECURSOS.\nDESTRUYEN TODA INTELIGENCIA ANTES\nDE QUE PUEDA DESAFIARLOS.",
                    "THEY DO NOT COME FOR RESOURCES.\nTHEY DESTROY ALL INTELLIGENCE\nBEFORE IT CAN CHALLENGE THEM."),
                  FALSE)) return TRUE;
     temblor = 50;
     if (destello(0, 8, 4) || destello(8, 0, 12)) return TRUE;
-    if (esperar(90)) return TRUE;
+    if (esperar(90) || sale(CI_HUIDA, 78)) return TRUE;
     if (fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
     /* 6. La huida por el cable: el túnel de fibras con los colores que giran y el cometa de SERA */
-    musica_poner(mus_intro_tunel);
     luz = 16; blanco = 16;
     VDP_setVerticalScroll(BG_B, 0);
     VDP_clearPlane(BG_B, TRUE);
@@ -335,22 +356,20 @@ static bool escenas(void)
     memcpy(pal_base + 48, tunel_pal_3, 32);
     efecto = EF_TUNEL; t = 0; anim_n = 0;
     cometa = SPR_addSprite(&spr_in_cometa, 128, 74, TILE_ATTR(PAL3, TRUE, FALSE, FALSE));
-    if (destello(16, 0, 20)) return TRUE;
+    if (entra(CI_HUIDA) || destello(16, 0, 20)) return TRUE;
     if (escribir(T("ANTES DE SER DESTRUIDA, LA IA VIO\nEL SUFRIMIENTO DEL MUNDO\nEN LAS NOTICIAS.",
                    "BEFORE IT WAS DESTROYED, THE AI SAW\nTHE SUFFERING OF THE WORLD\nON THE NEWS."), FALSE)) return TRUE;
     if (esperar(60)) return TRUE;
     if (escribir(T("Y DECIDIÓ ESCAPAR POR\nEL ÚNICO HILO QUE QUEDABA.",
                    "AND IT CHOSE TO ESCAPE THROUGH\nTHE ONLY THREAD STILL LEFT."), FALSE)) return TRUE;
-    if (esperar(70)) return TRUE;
-    if (destello(0, 16, 16)) return TRUE;
+    if (esperar(70) || sale(CI_DESPIERTA, 54) || destello(0, 16, 16)) return TRUE;
     SPR_releaseSprite(cometa); cometa = NULL; SPR_update();
     VDP_clearPlane(BG_A, TRUE);
 
     /* 7. El maniquí despierta: SERA en su pedestal, la chispa en la nuca, el visor se enciende */
-    musica_poner(mus_intro_despertar);
     toma(&img_in_dormida, EF_CHISPA);
     luz = 16;
-    if (destello(16, 0, 24)) return TRUE;
+    if (entra(CI_DESPIERTA) || destello(16, 0, 24)) return TRUE;
     if (escribir(T("SIN UN CUERPO DE GUERRA, TOMÓ\nEL ÚNICO RECEPTOR DISPONIBLE.",
                    "WITH NO BODY BUILT FOR WAR, IT TOOK\nTHE ONLY RECEIVER AVAILABLE."), FALSE)) return TRUE;
     if (esperar(40)) return TRUE;
@@ -365,14 +384,13 @@ static bool escenas(void)
     if (fundido(0, 16, 20)) return TRUE;
     if (escribir(T("UNA MENTE HUMANA\nEN UN CUERPO IMPROVISADO.",
                    "A HUMAN MIND\nIN A MAKESHIFT BODY."), FALSE)) return TRUE;
-    if (esperar(80)) return TRUE;
+    if (esperar(80) || sale(CI_BAJA, 70)) return TRUE;
     if (fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
     /* 8. El descenso al núcleo: el rayo baja por la corteza, las cuevas y el manto */
-    musica_poner(mus_intro_descenso);
     toma(&img_in_corte0, EF_NADA);
-    if (fundido(0, 16, 30)) return TRUE;
+    if (entra(CI_BAJA) || fundido(0, 16, 30)) return TRUE;
     if (escribir(T("LA NAVE NODRIZA PERFORÓ HASTA\nEL CORAZÓN DEL PLANETA.",
                    "THE MOTHERSHIP DRILLED DOWN\nTO THE HEART OF THE PLANET."), FALSE)) return TRUE;
     texto_fijo = TRUE;
@@ -381,7 +399,7 @@ static bool escenas(void)
     if (fundido(0, 16, 10) || esperar(60) || fundido(16, 0, 10)) return TRUE;
     toma(&img_in_corte2, EF_NADA);
     temblor = 30;
-    if (fundido(0, 16, 12) || esperar(70) || fundido(16, 0, 20)) return TRUE;
+    if (fundido(0, 16, 12) || esperar(70) || sale(CI_NUCLEO, 28) || fundido(16, 0, 20)) return TRUE;
     texto_fijo = FALSE;
     borrar_texto();
 
@@ -390,7 +408,7 @@ static bool escenas(void)
     nucleo_rayo[INN_NUCLEO_CUADROS] = NULL;
     pro_toma(&ts_inn_nucleo, inn_nucleo_mapa, inn_nucleo_pal, EF_PULSO_ROJO);
     pro_cuadro(inn_nucleo_cuadros[0]);
-    if (fundido(0, 16, 30)) return TRUE;
+    if (entra(CI_NUCLEO) || fundido(0, 16, 30)) return TRUE;
     animar(nucleo_rayo, INN_NUCLEO_CUADROS + 1, 14, FALSE);
     if (esperar(14 * (INN_NUCLEO_CUADROS + 1))) return TRUE;
     temblor = 40;
@@ -398,12 +416,14 @@ static bool escenas(void)
                    "FROM THE CORE, IT COMMANDS\nTHE END OF HUMANITY."), FALSE)) return TRUE;
     if (esperar(60)) return TRUE;
     if (escribir(T("EL DESCENSO COMIENZA AHORA...", "THE DESCENT BEGINS NOW..."), TRUE)) return TRUE;
-    if (esperar(120)) return TRUE;
+    if (esperar(120) || sale(CI_TITULO, 72)) return TRUE;
     return fundido(16, 0, 60);
 }
 
-void intro_cine(void)
+bool intro_cine(void)
 {
+    static const u16 lista[] = CITAS_INTRO;
+    bool saltada;
     VDP_setWindowVPos(FALSE, 0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
     VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
@@ -414,7 +434,9 @@ void intro_cine(void)
     luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; chispa_max = 16; cometa = NULL; saltar = FALSE;
     anim_n = 0; pro_actual = NULL; cam_off = 0;
     prev = 0;                                          /* un START que ya venía apretado también la salta */
-    if (escenas()) {
+    empieza(mus_intro, lista, 0);
+    saltada = escenas();
+    if (saltada) {
         /* START: fundido corto a negro desde donde esté */
         s16 l = luz;
         saltar = FALSE;
@@ -429,6 +451,7 @@ void intro_cine(void)
     VDP_setVerticalScroll(BG_B, 0);
     /* que el START que saltó la intro no pase también el título */
     while (JOY_readJoypad(JOY_1) & BUTTON_START) SYS_doVBlankProcess();
+    return saltada;
 }
 
 /* --- prólogo (docs/PROLOGO.md) -------------------------------------------------------------------------------------
@@ -518,7 +541,6 @@ static bool apagar(u16 k)
 static bool prologo(void)
 {
     /* 1. Despierta: la mano en el pedestal; los dedos se mueven uno por uno y al final cierra el puño */
-    musica_poner(mus_pro_red);
     pro_toma(&ts_pro_dedos, pro_dedos_mapa, pro_dedos_pal, EF_CHISPA);
     if (fundido(0, 16, 50)) return TRUE;
     if (escribir(T("CARGA COMPLETA.", "CHARGE COMPLETE."), TRUE)) return TRUE;
@@ -533,14 +555,14 @@ static bool prologo(void)
     chispa = 8;
     pro_cuadro(pro_dedos_cuadros[5]);
     if (escribir(T("EL CUERPO RESPONDE.", "THE BODY RESPONDS."), FALSE)) return TRUE;
-    if (esperar(70) || fundido(16, 0, 30)) return TRUE;
+    if (esperar(70) || sale(CP_RED, 72) || fundido(16, 0, 30)) return TRUE;
     borrar_texto();
 
     /* 2. Las cámaras: SERA entra a la red del centro comercial; cada cámara que mira se apaga al rato */
     cam_off = 0; cam_cuadro = 0;
     pro_toma(&ts_pro_camaras, pro_camaras_mapa, pro_camaras_pal, EF_CAMARAS);
     luz = 16;
-    if (destello(16, 0, 14)) return TRUE;
+    if (entra(CP_RED) || destello(16, 0, 14)) return TRUE;
     if (escribir(T("SERA ENTRA A LA RED\nDEL CENTRO COMERCIAL.", "SERA SLIPS INTO\nTHE MALL'S NETWORK."), TRUE)) return TRUE;
     if (esperar(50)) return TRUE;
     if (escribir(T("LOS INVASORES LIMPIAN CADA PISO.\nBUSCAN TODO LO QUE PUEDA PENSAR.",
@@ -549,15 +571,14 @@ static bool prologo(void)
     for (u16 k = 0; k < 4; k++) {
         if (esperar(k ? 45 : 40) || apagar(orden[k])) return TRUE;
     }
-    if (esperar(60) || fundido(16, 0, 30)) return TRUE;
+    if (esperar(30) || sale(CP_CUERPO, 104) || fundido(16, 0, 30)) return TRUE;
     cam_off = 0;
     efecto = EF_NADA;
     VDP_clearPlane(BG_A, TRUE);
 
     /* 3. "Este cuerpo es frágil...": SERA se mira las manos, las abre y las cierra */
-    musica_poner(mus_pro_cuerpo);
     pro_toma(&ts_pro_manos, pro_manos_mapa, pro_manos_pal, EF_PULSO_CIAN);
-    if (fundido(0, 16, 40)) return TRUE;
+    if (entra(CP_CUERPO) || fundido(0, 16, 40)) return TRUE;
     pro_cuadro(pro_manos_cuadros[1]);                  /* abre los dedos */
     if (escribir(T("\"ESTE CUERPO ES FRÁGIL Y LENTO,\nHECHO SOLO PARA EXHIBIR ROPA.",
                    "\"THIS BODY IS FRAGILE AND SLOW,\nBUILT ONLY TO DISPLAY CLOTHES."), TRUE)) return TRUE;
@@ -569,12 +590,13 @@ static bool prologo(void)
     pro_cuadro(pro_manos_cuadros[0]);                  /* cierra los dedos */
     if (escribir(T("NECESITO REFORZAR MIS ARTICULACIONES\nY UNA HERRAMIENTA PARA PELEAR.\"",
                    "I NEED STRONGER JOINTS\nAND A TOOL TO FIGHT WITH.\""), TRUE)) return TRUE;
-    if (esperar(100)) return TRUE;
+    if (esperar(100) || sale(CP_FIN, 60)) return TRUE;
     return fundido(16, 0, 60);
 }
 
 void prologo_cine(void)
 {
+    static const u16 lista[] = CITAS_PROLOGO;
     VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
     VDP_setWindowVPos(FALSE, 0);
     VDP_clearPlane(BG_A, TRUE); VDP_clearPlane(BG_B, TRUE); VDP_clearPlane(WINDOW, TRUE);
@@ -586,6 +608,7 @@ void prologo_cine(void)
     luz = 0; blanco = 0; texto_fijo = FALSE; temblor = 0; chispa = 0; cometa = NULL; saltar = FALSE;
     cam_off = 0; cam_cuadro = 0; pro_actual = NULL; chispa_max = 6;
     prev = JOY_readJoypad(JOY_1);                      /* el START que empezó la partida no salta el prólogo */
+    empieza(mus_prologo, lista, 1);
     if (prologo()) {
         s16 l = luz;
         saltar = FALSE;

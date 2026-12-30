@@ -1,13 +1,13 @@
 """Los temas del juego. Todos nacen del motivo de SERA (la, fa, mi, re) y de las voces de lamento.py.
 
-  intro_*   un tramo por escena de la intro: cada uno empieza con su escena y dura algo más que ella
-  titulo    el motivo, ancho y lento
-  pro_*     el prólogo: la red de cámaras y el cuerpo nuevo
+  intro     una sola canción, de la primera escena de la intro al final del título
+  titulo    la parte del título, suelta: para quien salta la intro
+  prologo   una sola canción para sus tres tomas: guitarras largas y desconcertadas
   lamento2  Lamento con pulso: el centro comercial se cierra; un crescendo
   lamento3  sin salida: latido, cuerdas que tiemblan, notas que chocan y dos crescendos
   jefe      la pelea: metal
 
-Uso: python3 temas.py carpeta        (escribe un .vgm por tema, también lamento.vgm)"""
+Uso: python3 temas.py res/musica inc/citas_gen.h     (un .vgm por tema, también lamento.vgm, y las citas de las escenas)"""
 import math
 import sys
 import lamento
@@ -32,12 +32,25 @@ def curva(puntos, x):
 class Obra(Pista):
     """Pista contada en compases (desde 1) y tiempos (desde 0)."""
     def __init__(self, compases, T, tiempos=4):
-        self.T, self.C, self.compases = T, T * tiempos, compases; super().__init__(compases * T * tiempos)
+        self.T, self.C, self.compases, self.base = T, T * tiempos, compases, 0; super().__init__(compases * T * tiempos)
         self.usos = [[] for _ in range(6)]
         for c, (v, pan) in enumerate(((PIANO, "LR"), (PIANO, "L"), (CUERDA, "L"), (CUERDA, "LR"), (CUERDA, "R"), (BAJO, "LR"))): self.instrumento(0, c, v, pan)
         self.psg(0, 2, (400,), 15); self.psg(0, 3, None, 15, ruido=7)      # el ruido sigue al tercer tono
 
-    def en(self, c, t=0): return int(round((c - 1) * self.C + t * self.T))
+    def en(self, c, t=0): return int(round(self.base + (c - 1) * self.C + t * self.T))
+
+    def compas(self, t): return 1 + (t - self.base) / self.C
+
+    def desde(self, cuadro, T, tiempos=4):
+        """Otro pulso a partir de un cuadro: los compases vuelven a contar desde 1."""
+        self.base, self.T, self.C = int(cuadro), T, T * tiempos
+
+    def cambia(self, t, c, voz, pan="LR"): self.instrumento(max(0, int(t) - 1), c, voz, pan)
+
+    def desliza(self, t, c, n, dura, desde=-1, en=14, **k):
+        """Una nota que llega estirando la cuerda desde `desde` semitonos."""
+        self.nota(t, c, n, dura, **k)
+        for q in range(0, en + 1, 2): self.tono(int(t) + q, c, hz(midi(n) + desde * (1 - q / en) ** 1.5) * 2 ** (k.get("cents", 0) / 1200))
 
     def nota(self, t, c, n, dura, **k):
         t = int(t); dura = min(dura, self.n - t); self.usos[c].append((t, t + int(dura), n)); super().nota(t, c, n, dura, **k)
@@ -57,11 +70,11 @@ class Obra(Pista):
                 if tiembla:
                     paso = self.T / tiembla; m = int(round((t1 - t0) / paso))
                     for q in range(m):
-                        t = t0 + q * paso; self.nota(t, 2 + k, n, paso, baja=max(0, fuerza(1 + t / self.C) + (q % 2) * 4), cents=cents)
+                        t = t0 + q * paso; self.nota(t, 2 + k, n, paso, baja=max(0, fuerza(self.compas(t)) + (q % 2) * 4), cents=cents)
                 else:
                     self.nota(t0 + 3 * k, 2 + k, n, t1 - t0 - 3 * k - 2, baja=max(0, fuerza(a)), cents=cents); antes = None
                     for t in range(t0 + 6 + k * 2, t1 - 6, 6):
-                        v = max(0, int(fuerza(1 + t / self.C)))
+                        v = max(0, int(fuerza(self.compas(t))))
                         if v != antes: self.volumen(t, 2 + k, v); antes = v
 
     def melodia(self, c, notas, baja=0, eco=None, desde=0, octava=0, vibra=False):
@@ -108,127 +121,144 @@ class Obra(Pista):
 MOTIVO = [(1, 0, "A4", 1), (1, 1, "F5", 1.5), (1, 2.5, "E5", .5), (1, 3, "D5", 1)]
 
 
-# --- la intro ---------------------------------------------------------------------------------------------------------
-def intro_lab():        # el festejo: la única música feliz del juego; la caja de música toca el motivo en mayor
-    o = Obra(4, 40)
-    o.acordes(["A3 D4 F#4", "B3 D4 G4", "A3 C#4 E4", "B3 D4 G4"], lambda c: 9 if c < 4 else 9 + (c - 4) * 4)
-    for c, n in enumerate(("D2", "G1", "A1", "G1")): o.nota(o.en(c + 1), 5, n, o.C - 4, baja=12)
-    for c, v in enumerate(("D5 F#5 A5 F#5", "D5 G5 B5 G5", "E5 A5 C#6 A5", "D5 G5 B5 G5")):
-        for i in range(8): o.caja(o.en(c + 1, i / 2), v.split()[i % 4], 7 + i % 2)
-    o.melodia(0, [(1, 0, "A4", 1), (1, 1, "F#5", 1.5), (1, 2.5, "E5", .5), (1, 3, "D5", 1), (2, 0, "B4", 1), (2, 1, "G5", 1.5), (2, 2.5, "F#5", .5), (2, 3, "D5", 1), (3, 0, "E5", 2), (3, 2, "C#5", 2), (4, 0, "D5", 3)], 3, eco=1)
-    return o
+# --- la intro y el título: una sola canción -----------------------------------------------------------------------------
+# (nombre de la cita, compás en que entra su escena). El juego espera a la canción: src/intro.c, "citas con la música".
+CITAS_INTRO = [("CABLE", 5), ("MENTE", 7.5), ("RAYO", 9), ("ESCUCHA", 12), ("LLEGAN", 15), ("HUIDA", 19), ("DESPIERTA", 23), ("BAJA", 28), ("NUCLEO", 32), ("TITULO", 37)]
+TI = 30
 
 
-def intro_cable():      # el puerto rojo y la mente que despierta: un latido que se acerca y un acorde que no resuelve
-    o = Obra(4, 36); f = lambda c: curva([(1, 22), (3.6, 1), (5, 0)], c)
-    o.acordes(["D4 Eb4 A4", "D4 Eb4 A4", "D4 E4 Bb4", "D4 E4 Bb4"], f, tiembla=4)
-    o.nota(0, 5, "D2", 2 * o.C, baja=8); o.nota(2 * o.C, 5, "C#2", 2 * o.C, baja=3)
-    o.latido(0, o.n, 48, lambda t: 14 - 14 * t / o.n)
-    for i in range(16):
-        if i % 4 != 3: o.nota(i * o.T, 0, ("A5", "Bb5", "E6")[i % 3], o.T - 6, baja=16 - i * .7)
-    o.subida(o.en(3), o.en(4, 1), 14, 7)
-    return o
-
-
-def intro_haz():        # el rayo sale al cielo: todo suena a la vez, y queda el espacio, donde algo escucha
-    o = Obra(4, 52)
-    o.instrumento(0, 1, GOLPE); o.golpe(0, 1, 0, 200, 36, 16); o.golpe(24, 1, 5, 120, 36, 12)
-    o.instrumento(60, 1, CANTO, "LR")
-    o.acordes(["A3 D4 F4", "Bb3 D4 G4", "A3 D4 Eb4", "G#3 D4 Eb4"], lambda c: curva([(1, 0), (1.6, 0), (3, 7), (4.4, 3), (5, 6)], c))
-    for k, (n, b) in enumerate((("D2", 0), ("Bb1", 3), ("G1", 7), ("G#1", 5))): o.nota(o.en(k + 1), 5, n, o.C - 3, baja=b)
-    o.instrumento(0, 0, CAMPANA); o.nota(0, 0, "D4", 2 * o.T, baja=0)
-    o.melodia(1, [(1, 2, "A4", .9), (1, 3, "F5", 1.4), (2, .5, "E5", .5), (2, 1, "D5", 2.5)], 2, vibra=True)
-    for c, t, n in ((3, 0, "Eb5"), (3, 2, "D5"), (4, 0, "Eb5"), (4, 1, "D5"), (4, 2, "G#5")): o.nota(o.en(c, t), 0, n, o.T - 2, baja=9)
-    o.ruido(0, 90, 2, .14, 14, .6); o.viento(o.en(3), o.n, 10)
-    return o
-
-
-def intro_orbita():     # llegan: marcha pesada, metal y bronces en medio tono
-    o = Obra(4, 32); o.instrumento(0, 5, SIERRA); o.instrumento(0, 1, GOLPE)
-    for c in (2, 3, 4): o.instrumento(0, c, BRONCE, ("L", "LR", "R")[c - 2])
-    o.acordes(["D3 A3 D4", "Eb3 Bb3 Eb4", "D3 A3 D4", "F3 Ab3 Eb4"], lambda c: curva([(1, 9), (4, 1), (5, 0)], c))
-    for c, n in enumerate(("D2", "Eb2", "D2", "F2")):
-        for i, d in enumerate((0, .75, 1.5, 2, 2.75, 3.5)): o.nota(o.en(c + 1, d), 5, midi(n) + (0, 0, 12, 0, 0, 11)[i], .5 * o.T, baja=5 + (i % 3) * 3)
-        for t in (0, 2): o.golpe(o.en(c + 1, t), 1, 1)
-        o.ruido(o.en(c + 1, 1), 16, 5, .5, 16); o.ruido(o.en(c + 1, 3), 16, 4, .5, 16)
-    o.instrumento(0, 0, METAL)
-    for c, n in ((1, "D3"), (3, "C#3"), (4, "G#2")): o.nota(o.en(c), 0, n, 2 * o.T, baja=0)
-    return o
-
-
-def intro_tunel():      # la huida: arpegio que no para y el motivo corriendo encima
-    o = Obra(6, 26); a = ["A3 D4 F4", "Bb3 D4 F4", "G3 C4 E4", "A3 C4 F4", "Bb3 D4 G4", "A3 C#4 G4"]
-    o.acordes(a, lambda c: curva([(1, 8), (6, 1), (7, 0)], c)); o.instrumento(0, 1, GOLPE)
-    for c, (v, b) in enumerate(zip(a, ("D2", "Bb1", "C2", "F2", "G1", "A1"))):
-        w = [midi(n) + 24 for n in v.split()]
-        for i in range(16):
-            t = o.en(c + 1) + int(i * o.T / 4); o.psg(t, i % 2, w[(0, 1, 2, 1)[i % 4]] + (12 if i % 8 == 6 else 0), 7.5 - c * .3); o.psg(t + 5, i % 2, None, 11)
-        for i in range(8): o.nota(o.en(c + 1, i / 2), 5, midi(b) + 12 * (i % 2), o.T / 2, baja=5 + 4 * (i % 2))
-        for t in range(4): o.golpe(o.en(c + 1, t), 1, 6); o.ruido(o.en(c + 1, t + .5), 8, 10, .6, 8)
-    o.instrumento(0, 0, CANTO)
-    o.melodia(0, [(1, 0, "A4", 1), (1, 1, "F5", 2), (1, 3, "E5", 1), (2, 0, "D5", 3), (3, 0, "C5", 1), (3, 1, "G5", 2), (3, 3, "F5", 1), (4, 0, "A5", 3), (5, 0, "Bb5", 2), (5, 2, "A5", 1), (5, 3, "G5", 1), (6, 0, "A5", 2), (6, 2, "C#6", 2)], 1, vibra=True)
-    return o
-
-
-def intro_despertar():  # el maniquí abre el visor: el piano solo
-    o = Obra(4, 50)
-    o.acordes(["A3 D4 F4", "Bb3 D4 F4", "A3 C4 F4", "A3 D4 E4"], lambda c: curva([(1, 22), (2, 14), (4, 9), (5, 16)], c))
-    for k, n in enumerate(("D2", "Bb1", "F2", "D2")): o.nota(o.en(k + 1), 5, n, o.C - 3, baja=14)
-    o.melodia(0, MOTIVO + [(2, 0, "D5", 1), (2, 1, "C5", 1), (2, 2, "A4", 2), (3, 0, "A4", 1), (3, 1, "A5", 1.5), (3, 2.5, "G5", .5), (3, 3, "F5", 1), (4, 0, "E5", 1), (4, 1, "D5", 2.5)], 0, eco=1)
-    o.viento(0, o.n, 12)
-    return o
-
-
-def intro_descenso():   # la nave baja al núcleo: el bajo cae por semitonos y todo crece hasta el último mensaje
-    o = Obra(8, 40); f = lambda c: curva([(1, 14), (5, 6), (8, 0), (9, 0)], c)
-    o.acordes(["A3 D4 F4", "A3 C#4 F4", "A3 C4 F4", "G#3 B3 F4"], f); o.acordes(["Bb3 D4 G4", "A3 D4 F4", "Bb3 Eb4 G4", "A3 C#4 G4"], f, desde=5, tiembla=4)
-    for k, n in enumerate(("D2", "C#2", "C2", "B1", "Bb1", "A1", "Eb2", "A1")): o.nota(o.en(k + 1), 5, n, o.C - 3, baja=9 - k)
-    o.instrumento(0, 1, GOLPE); o.latido(0, o.n, 80, lambda t: 10 - 10 * t / o.n)
-    o.instrumento(0, 0, METAL)
-    for c, n in ((1, "D3"), (3, "C3")): o.nota(o.en(c), 0, n, 3 * o.T, baja=4)
-    o.instrumento(o.en(5) - 3, 0, BRONCE)
-    o.melodia(0, [(5, 0, "D4", 1), (5, 1, "Bb4", 1.5), (5, 2.5, "A4", .5), (5, 3, "G4", 1), (6, 0, "F4", 2), (6, 2, "D4", 2), (7, 0, "G4", 1), (7, 1, "Eb5", 2), (7, 3, "D5", 1), (8, 0, "C#5", 4)], lambda c: 7 - (c - 5) * 2, vibra=True)
-    o.subida(o.en(6), o.en(8), 13, 7); o.ruido(o.en(8), 60, 4, .18, 20, 1)
-    return o
-
-
-# --- título y prólogo ---------------------------------------------------------------------------------------------------
-def titulo():
-    o = Obra(12, 60)
-    o.acordes(["A3 D4 F4", "Bb3 D4 F4", "A3 C4 F4", "G3 C4 E4", "A3 D4 F4", "Bb3 D4 G4", "G3 Bb3 E4", "A3 C#4 E4", "Bb3 D4 F4", "A3 C4 F4", "Bb3 D4 G4", "A3 D4 E4"], lambda c: curva([(1, 13), (4, 8), (5, 6), (8.9, 0), (10, 1), (13, 13)], c))
+def parte_titulo(o):
+    o.acordes(["A3 D4 F4", "Bb3 D4 F4", "A3 C4 F4", "G3 C4 E4", "A3 D4 F4", "Bb3 D4 G4", "G3 Bb3 E4", "A3 C#4 E4", "Bb3 D4 F4", "A3 C4 F4", "Bb3 D4 G4", "A3 D4 E4"], lambda c: curva([(1, 13), (4, 8), (5, 6), (8.9, 0), (10, 1), (12, 6), (13, 30)], c))
     for k, n in enumerate(("D2", "Bb1", "F2", "C2", "D2", "G1", "E2", "A1", "Bb1", "F2", "G1", "D2")): o.nota(o.en(k + 1), 5, n, o.C - 3, baja=9 if k < 4 else 4)
+    for q in range(0, o.C - 8, 6): o.volumen(o.en(12) + q, 5, 5 + 34 * (q / o.C) ** 1.5)         # el final se apaga solo
     o.melodia(0, MOTIVO + [(2, 0, "D5", 1), (2, 1, "C5", 1), (2, 2, "A4", 2), (3, 0, "A4", 1), (3, 1, "A5", 1.5), (3, 2.5, "G5", .5), (3, 3, "F5", 1), (4, 0, "E5", 1), (4, 1, "C5", 2)], 1, eco=1)
-    o.instrumento(o.en(5) - 3, 1, CANTO, "LR")
+    o.cambia(o.en(5) - 2, 1, CANTO)
     o.melodia(1, [(5, 0, "A4", 1), (5, 1, "F5", 1.5), (5, 2.5, "E5", .5), (5, 3, "D5", 1), (6, 0, "Bb5", 2.5), (6, 2.5, "A5", .5), (6, 3, "G5", 1), (7, 0, "Bb5", 1.5), (7, 1.5, "A5", .5), (7, 2, "G5", 2), (8, 0, "A5", 2), (8, 2, "C#6", 2),
                   (9, 0, "D6", 3), (9, 3, "C6", 1), (10, 0, "A5", 3), (10, 3, "F5", 1), (11, 0, "G5", 2), (11, 2, "F5", 2), (12, 0, "E5", 1), (12, 1, "D5", 2.5)], lambda c: curva([(5, 5), (9, 0), (11, 4), (13, 12)], c), vibra=True)
     for c in range(5, 12):
         for i, n in enumerate(("D3", "A3", "D4", "A3") if c not in (6, 7, 8, 11) else {6: ("G3", "Bb3", "D4", "Bb3"), 7: ("E3", "Bb3", "E4", "Bb3"), 8: ("E3", "A3", "C#4", "A3"), 11: ("G3", "Bb3", "D4", "Bb3")}[c]): o.nota(o.en(c, i), 0, n, o.T, baja=6 + i % 2 * 3)
     for c, v in ((3, "F5 A5 C6 A5"), (4, "E5 G5 C6 G5"), (9, "F5 Bb5 D6 Bb5"), (10, "F5 A5 C6 A5"), (11, "G5 Bb5 D6 Bb5")):
         for i in range(8): o.caja(o.en(c, i / 2), v.split()[i % 4], 8.5 + i % 2)
-    o.viento(0, o.en(5), 11); o.viento(o.en(12), o.n, 11)
-    return o
+    o.viento(o.en(2), o.en(5), 12); o.viento(o.en(12), o.en(13), 11)
 
 
-def pro_red():          # los dedos y las cámaras: máquina despierta, gotas eléctricas y un bajo que vigila
-    o = Obra(8, 32); f = lambda c: curva([(1, 24), (4, 10), (8, 3), (9, 6)], c)
-    o.acordes(["A3 D4 E4", "A3 D4 Eb4", "Bb3 D4 E4", "A3 D4 Eb4"], f, cada=2); o.instrumento(0, 1, GOLPE)
-    for c in range(1, 9):
-        r = ("D2", "D2", "D2", "Eb2")[(c - 1) % 4]
-        for i, d in enumerate((0, 1.5, 2, 3.5)): o.nota(o.en(c, d), 5, midi(r) + (0, 0, 12, 1)[i], .5 * o.T, baja=9 - c * .5 + i % 2 * 4)
-        if c > 2: o.golpe(o.en(c), 1, 6); o.golpe(o.en(c, 2.5), 1, 10)
-        for i, n in enumerate(("D6", "A6", "Eb6", "D7", "A6", "E6")):
-            if (c * 5 + i * 3) % 4 != 1: o.caja(o.en(c, i * .625), n, 9 + (i + c) % 3, 14, 3)
-    o.instrumento(0, 0, METAL)
-    for c in (1, 5): o.nota(o.en(c), 0, "D3", 3 * o.T, baja=6)
-    return o
+def titulo():           # el mismo final, suelto: para quien salta la intro
+    o = Obra(12, 60); parte_titulo(o); return o
 
 
-def pro_cuerpo():       # se mira las manos: el motivo, y al final decide pelear
-    o = Obra(6, 46); o.acordes(["A3 D4 F4", "Bb3 D4 F4", "G3 C4 E4", "A3 C4 F4", "Bb3 D4 G4", "A3 C#4 E4"], lambda c: curva([(1, 16), (4, 8), (7, 0)], c))
-    for k, n in enumerate(("D2", "Bb1", "C2", "F2", "G1", "A1")): o.nota(o.en(k + 1), 5, n, o.C - 3, baja=13 - 2 * k)
-    o.melodia(0, MOTIVO + [(2, 0, "D5", 2), (2, 2, "F5", 2), (3, 0, "G5", 1), (3, 1, "E5", 2), (3, 3, "C5", 1), (4, 0, "A4", 1), (4, 1, "A5", 1.5), (4, 2.5, "G5", .5), (4, 3, "F5", 1)], 1, eco=1)
-    o.instrumento(o.en(5, 1), 1, GOLPE, "LR"); o.latido(o.en(5, 1), o.n, 46, lambda t: 8 - 8 * (t - o.en(5)) / (o.n - o.en(5)))
-    o.melodia(0, [(5, 0, "Bb5", 2), (5, 2, "A5", 1), (5, 3, "G5", 1), (6, 0, "A5", 2), (6, 2, "C#6", 2)], 0); o.subida(o.en(5), o.n - 4, 14, 7)
+def intro():
+    """120 por minuto, 36 compases de escenas y 12 lentos (de 4 segundos) en el título. Las cuerdas no se callan nunca: son
+    el hilo que une las escenas. Lo demás entra y sale sobre ellas, siempre con unas notas de aviso antes de cada cita."""
+    o = Obra(60, TI)
+    ac = {"D": "A3 D4 F#4", "G": "B3 D4 G4", "A": "A3 C#4 E4", "Dm": "A3 D4 F4", "Bb": "Bb3 D4 F4", "Gm": "Bb3 D4 G4", "A7": "A3 C#4 G4", "F": "A3 C4 F4", "C": "G3 C4 E4", "Eb": "Bb3 Eb4 G4",
+          "De": "A3 D4 Eb4", "Db": "Bb3 D4 E4", "Do": "G#3 D4 F4", "D+": "A3 C#4 F4", "Bo": "G#3 B3 F4", "Dn": "A3 D4 E4"}
+    f = lambda c: curva([(1, 15), (3, 10), (5, 11), (7.5, 9), (9, 0), (10, 3), (12, 11), (14, 8), (15, 3), (18, 4), (19, 5), (22.9, 0), (24, 13), (27, 9), (28, 8), (32, 5), (36, 0), (37.1, 2)], c)
+    plan = "D G A Bb  Dm Dm De Db  Dm Bb Dm  De De Do  Dm Eb Dm A7  Dm Bb C A7  Dm Bb F C A7  Dm D+ F Bo  Gm Dm Eb A7 A7".split()
+    o.acordes([ac[k] for k in plan[:7]], f); o.acordes([ac["Db"]], f, desde=8, tiembla=2); o.acordes([ac[k] for k in plan[8:35]], f, desde=9); o.acordes([ac["A7"]], f, desde=36, tiembla=4)
+    # bajo: largo en las escenas quietas, pulso en la llegada y la huida
+    raiz = "D2 G1 A1 Bb1  D2 D2 C#2 C2  D2 Bb1 D2  D2 D2 G#1  D2 Eb2 D2 A1  D2 Bb1 C2 A1  D2 Bb1 F2 C2 A1  D2 C#2 C2 B1  Bb1 A1 Eb2 A1 A1".split()
+    fb = lambda c: curva([(1, 15), (5, 12), (8, 8), (9, 1), (11, 7), (13, 11), (15, 4), (22, 2), (23, 10), (27, 10), (31, 6), (36, 1)], c)
+    for c, n in enumerate(raiz, 1):
+        if 15 <= c < 19:
+            for d, m in ((0, 0), (1, 0), (1.5, 0), (2, 12), (3, 0), (3.5, 0)): o.nota(o.en(c, d), 5, midi(n) + m, .5 * TI if d not in (0, 2) else TI, baja=fb(c) + (0 if d in (0, 2) else 4))
+        elif 19 <= c < 23:
+            for i in range(8): o.nota(o.en(c, i / 2), 5, midi(n) + 12 * (i % 2), TI / 2, baja=fb(c) + 1 + 4 * (i % 2))
+        else: o.nota(o.en(c), 5, n, o.C - 2, baja=fb(c))
+    # la caja de música: feliz, luego la misma figura en menor, y se va apagando; vuelve corriendo en la huida
+    for c in range(1, 12):
+        v = [midi(n) + 12 for n in ac[plan[c - 1]].split()]
+        for i in range(8 if c < 9 else 4):
+            if c > 5 and (i * 3 + c) % 5 == 0: continue
+            o.caja(o.en(c, i / 2 if c < 9 else i), v[(0, 1, 2, 1)[i % 4]] + (12 if i == 6 else 0), (7.5 if c < 5 else 8 + (c - 5) * .5) + i % 2, 15 if c < 9 else 22)
+    for c in range(18, 23):
+        w = [midi(n) + 24 for n in ac[plan[c - 1]].split()]
+        for i in range(8 if c == 18 else 0, 16): t = o.en(c) + int(i * TI / 4); a = 11 - (i - 8) * .3 if c == 18 else 8.3 - (c - 19) * .3; o.psg(t, i % 2, w[(0, 1, 2, 1)[i % 4]] + (12 if i % 8 == 6 else 0), a); o.psg(t + 5, i % 2, None, 12)
+    # 1-4  el festejo: el motivo en mayor
+    o.melodia(0, [(1, 0, "A4", 1), (1, 1, "F#5", 1.5), (1, 2.5, "E5", .5), (1, 3, "D5", 1), (2, 0, "B4", 1), (2, 1, "G5", 1.5), (2, 2.5, "F#5", .5), (2, 3, "D5", 1), (3, 0, "E5", 2), (3, 2, "C#5", 2), (4, 0, "D5", 2), (4, 2, "F5", 1)], 4, eco=1)
+    # 5-8  el cable: el motivo se queda a medias; el latido se acerca
+    o.melodia(0, [(5, 0, "A4", 1), (5, 1, "F5", 2), (6, 0, "Eb5", 1), (6, 1, "D5", 2), (7, 1, "A4", 1), (7, 2, "Bb4", 2), (8, 0, "D5", 1), (8, 1, "E5", 1), (8, 2, "F5", 1), (8, 3, "G#5", 1)], lambda c: 6 - (c - 5), eco=None)
+    o.cambia(o.en(6, 2), 1, GOLPE); o.latido(o.en(6, 2), o.en(9) - 4, 60, lambda t: 12 - 9 * (t - o.en(6, 2)) / (2.5 * o.C)); o.subida(o.en(7, 2), o.en(9), 15, 7)
+    # 9-11  el rayo: todo a la vez; el canto lleva el motivo al cielo
+    o.golpe(o.en(9), 1, 0, 200, 36, 16); o.cambia(o.en(9), 0, CAMPANA); o.nota(o.en(9), 0, "D4", 1.8 * TI, baja=0); o.ruido(o.en(9), 100, 3, .12, 14, .6); o.cambia(o.en(9, 1), 1, CANTO)
+    o.melodia(1, [(9, 1, "A4", 1), (9, 2, "F5", 2.5), (10, .5, "E5", .5), (10, 1, "D5", 3), (11, 0, "A5", 2.5), (11, 2.5, "F5", .5), (11, 3, "E5", 1), (12, 0, "Eb5", 4), (13, 0, "D5", 2.5)], lambda c: curva([(9, 1), (11, 3), (12, 8), (13.6, 14)], c), vibra=True)
+    # 12-14  algo escuchó: campanas que no son de aquí, viento, y la marcha que ya viene
+    for c, t, n in ((10, 0, "A5"), (11, 0, "F5"), (12, 0, "A5"), (12, 2, "Eb5"), (13, 0, "G#5"), (13, 2, "D5"), (14, 0, "Eb5"), (14, 1, "D5")): o.nota(o.en(c, t), 0, n, 1.5 * TI if t < 1 or c != 14 else TI, baja=8) if not (c == 14 and t == 0) else o.nota(o.en(c, t), 0, n, TI, baja=8)
+    o.viento(o.en(12), o.en(14, 3), 11); o.cambia(o.en(13, 3), 1, GOLPE)
+    for i, t in enumerate((0, 1, 2, 2.75, 3.3)): o.golpe(o.en(14, t), 1, 13 - i * 2, 120, 44, dura=14)
+    # 15-18  llegan: marcha y bronce; la respuesta del invasor es el motivo al revés
+    o.cambia(o.en(14, 2.5), 0, BRONCE); o.nota(o.en(14, 2.5), 0, "A3", 1.5 * TI, baja=9)
+    for c in range(15, 19):
+        for t in (0, 1.5, 2): o.golpe(o.en(c, t), 1, 3 if t == 0 else 6, dura=14)
+        for t in (1, 3): o.ruido(o.en(c, t), 14, 6, .6, 15)
+    o.melodia(0, [(15, 0, "D4", 1), (15, 1, "E4", .5), (15, 1.5, "F4", 1.5), (15, 3, "A3", 1), (16, 0, "Eb4", 1), (16, 1, "F4", .5), (16, 1.5, "G4", 1.5), (16, 3, "Bb3", 1), (17, 0, "D4", 1), (17, 1, "F4", .5), (17, 1.5, "A4", 2.5), (18, 0, "G4", 2), (18, 2, "E4", 1), (18, 3, "C#5", 1)], lambda c: 4 - (c - 15), vibra=True)
+    # 19-22  la huida
+    for c in range(19, 23):
+        for t in range(4): o.golpe(o.en(c, t), 1, 6 if t % 2 == 0 else 8, dura=14); (o.ruido(o.en(c, t + .5), 8, 10, .6, 8) if c < 22 else None)
+    o.cambia(o.en(19), 0, CANTO)
+    o.melodia(0, [(19, 0, "A4", 1), (19, 1, "F5", 2), (19, 3, "E5", 1), (20, 0, "D5", 2), (20, 2, "F5", 1), (20, 3, "Bb5", 1), (21, 0, "G5", 2), (21, 2, "A5", 1), (21, 3, "Bb5", 1), (22, 0, "A5", 2), (22, 2, "C#6", 2)], 2, vibra=True)
+    o.subida(o.en(22), o.en(23), 13, 7)
+    # 23-27  despierta: queda el hilo, un corazón y el piano
+    o.golpe(o.en(23), 1, 3, 150, 36, 14); o.latido(o.en(23, 2), o.en(26) - 2, 2 * TI, lambda t: 12); o.cambia(o.en(23), 0, PIANO); o.cambia(o.en(26, .5), 1, PIANO, "L")
+    o.nota(o.en(23), 0, "D5", 1.9 * TI, baja=2)
+    o.melodia(0, [(23, 2, "A4", 1), (23, 3, "F5", 1), (24, 0, "F5", .5), (24, .5, "E5", .5), (24, 1, "D5", 2), (24, 3, "C5", 1), (25, 0, "A4", 1), (25, 1, "A5", 1.5), (25, 2.5, "G5", .5), (25, 3, "F5", 1)], 0)
+    o.melodia(0, [(26, .5, "E5", 1), (26, 1.5, "G5", .5), (26, 2, "C5", 1), (26, 3, "D5", 1), (27, 0, "E5", 2), (27, 2, "C#5", 1)], 1, eco=1)
+    # 28-31  la nave baja: el bajo cae por semitonos y el latido se vuelve máquina
+    o.cambia(o.en(28), 1, GOLPE); o.cambia(o.en(28), 0, METAL); o.nota(o.en(28), 0, "D3", 4 * TI, baja=7)
+    for i in range(16): o.golpe(o.en(28, i), 1, 11 - i * .3 + (i % 2) * 2, 110, 42)
+    o.cambia(o.en(29), 0, BRONCE)
+    o.melodia(0, [(29, 0, "C#4", 2), (29, 2, "F4", 2), (30, 0, "F4", 1), (30, 1, "C5", 2), (30, 3, "A4", 1), (31, 0, "B4", 2), (31, 2, "G#4", 2)], lambda c: 9 - (c - 29) * 1.2, vibra=True)
+    # 32-36  en el núcleo: todo sube hacia el título
+    o.melodia(0, [(32, 0, "D4", 1), (32, 1, "Bb4", 1.5), (32, 2.5, "A4", .5), (32, 3, "G4", 1), (33, 0, "F4", 1), (33, 1, "D5", 2), (33, 3, "A4", 1), (34, 0, "G4", 1), (34, 1, "Eb5", 2), (34, 3, "D5", 1), (35, 0, "C#5", 2), (35, 2, "E5", 2), (36, 0, "G5", 2), (36, 2, "A5", 1.8)], lambda c: 5 - (c - 32), vibra=True)
+    for c in range(32, 37):
+        for t in range(4): o.golpe(o.en(c, t), 1, max(1, 8 - (c - 32) * 1.6 + t % 2 * 2), 130, 42)
+    for c in range(34, 37):
+        w = [midi(n) + 12 for n in ac[plan[c - 1]].split()]
+        for i in range(8): t = o.en(c, i / 2); o.psg(t, i % 2, w[(0, 1, 2, 1)[i % 4]] + 12 * (c == 36), 11 - (c - 34) * 1.3); o.psg(t + 9, i % 2, None, 13)
+    o.psg(o.en(37), 0); o.psg(o.en(37), 1); o.subida(o.en(35), o.en(37), 14, 5)
+    # 37  el título
+    inicio = o.en(37); o.golpe(inicio, 1, 1, 180, 36, 16, 20); o.ruido(inicio, 120, 5, .085, 14, .5); o.cambia(inicio, 0, PIANO); o.cambia(inicio + 40, 1, PIANO, "L")
+    o.desde(inicio, 60); parte_titulo(o); o.desde(0, TI); return o
+
+
+# --- el prólogo ------------------------------------------------------------------------------------------------------------
+CITAS_PROLOGO = [("RED", 4), ("CUERPO", 8), ("FIN", 12)]
+
+
+def prologo():
+    """Desconcierto: guitarras eléctricas con acordes largos que no resuelven, notas que llegan estirándose y gotas que no van
+    con el pulso. SERA todavía no entiende dónde se metió. 78 por minuto, 11 compases; una sola canción para las tres tomas."""
+    T = 46; o = Obra(11, T)
+    o.instrumento(0, 0, SOLISTA); o.instrumento(0, 1, SOLISTA, "L")
+    for c, pan in ((2, "L"), (3, "LR"), (4, "R")): o.instrumento(0, c, GUITARRA, pan)
+    # (compás, tiempo, tiempos, notas, bajo): abiertos y raros; cada cuerda entra un poco después
+    ac = [(1, 0, 6, "D3 A3 E4", "D2"), (2, 2, 6, "D3 A3 G#4", "D2"),
+          (4, 0, 6, "D3 Bb3 E4", "Bb1"), (5, 2, 4, "Eb3 Bb3 D4", "Eb2"), (6, 2, 6, "C#3 G3 D4", "C#2"),
+          (8, 0, 6, "D3 A3 E4", "D2"), (9, 2, 5, "Bb2 F3 C4", "Bb1"), (10, 3, 5, "A2 E3 Bb3", "A1")]
+    for k, (c, t, d, notas, bajo) in enumerate(ac):
+        a = o.en(c, t); fin = a + d * T; b = (5, 5, 3, 2, 2, 6, 5, 4)[k]
+        for i, n in enumerate(notas.split()):
+            x = a + i * (9 if k in (0, 5) else 5); o.desliza(x, 2 + i, n, fin - x - 2, desde=-1 if i == 2 else -.3, en=22 if i == 2 else 8, baja=b + i, cents=(-7, 0, 8)[i])
+            # la cuerda no se queda quieta: el volumen respira y, en las cámaras, tiembla
+            for q in range(40, fin - x - 10, 4):
+                v = b + i + 2.2 * math.sin(q / 23 + i * 2) + q / (d * T) * 5 + (3 if 4 <= c < 8 and (q // 4) % 2 else 0); o.volumen(x + q, 2 + i, max(0, v))
+        for i in range(0, d, 2): o.nota(a + i * T, 5, bajo, min(2, d - i) * T, baja=9 + i)
+    # la solista: pedazos del motivo que se estiran, y otra guitarra que contesta medio tono mal
+    frases = [(2, 0, "A4", 1.5, -2), (3, 0, "F5", 2, -1), (3, 2.5, "E5", 1.5, 1),
+              (4, 1.5, "Bb4", 1.5, -1), (5, 0, "A5", 2.5, -2), (6, 0, "G#5", 2, 1), (6, 3, "D5", 1, -1), (7, 0, "Eb5", 3, -1),
+              (8, 1, "A4", 1, 0), (8, 2, "F5", 2.5, -1), (9, .5, "E5", .5, 0), (9, 1, "D5", 2.5, 0), (10, 0, "A4", 1, 0), (10, 1, "A5", 2.5, -2), (11, 0, "G5", 1, 0), (11, 1, "E5", 2.8, -1)]
+    for c, t, n, d, de in frases:
+        a = o.en(c, t); o.desliza(a, 0, n, d * T, desde=de, en=20, baja=6 if c < 4 else 4 if c < 8 else 3, vibra_en=30 if d > 1 else None)
+        if c in (3, 5, 6, 7) or (c, t) in ((9, 1),): o.desliza(a + int(.75 * T), 1, midi(n) + (1 if c in (5, 7) else 0), max(20, d * T - 6) if c != 3 else 60, desde=1, en=30, baja=13)
+    # gotas: cada cinco semicorcheas, así nunca caen donde se esperan
+    k = 0; x = 0
+    while x < o.en(11, 2): o.caja(x, ("D6", "A6", "Eb6", "G#6", "E6", "C#7")[k % 6], 9 + k % 3, 26, 3.4); k += 1; x += int(T / 4 * (5 if k % 4 else 7))
+    # aire y estática: crece con las cámaras; un golpe hondo al entrar a la red y al volver al cuerpo
+    for t in range(0, o.n - 40, 4):
+        c = o.compas(t); h = curva([(1, 13.5), (4, 12), (7, 10), (8, 13), (11, 13), (12, 15)], c); est = 4 <= c < 8 and (t * 7919 // 4) % 11 < 2
+        o.psg(t, 2, (6 if est else int(60 + 25 * math.sin(t / 97)),), 15); o.psg(t, 3, None, h - (3 if est else 0) + math.sin(t / 41))
+    o.psg(o.n - 40, 3)
+    for q in range(4, 84, 4):                    # se aleja mientras la imagen se va a negro: entra el juego
+        for c in (2, 3, 4, 5): o.volumen(o.n - 88 + q, c, 8 + 34 * q / 84)
     return o
 
 
@@ -363,8 +393,17 @@ def jefe():
     return o
 
 
-TEMAS = [intro_lab, intro_cable, intro_haz, intro_orbita, intro_tunel, intro_despertar, intro_descenso, titulo, pro_red, pro_cuerpo, lamento2, lamento3, jefe]
+TEMAS = [intro, titulo, prologo, lamento2, lamento3, jefe]
+CITAS = '''/* Generado por tools/musica/temas.py: el cuadro de la canción en que entra cada escena. No editar. */
+#pragma once
+'''
+
 
 if __name__ == "__main__":
     for nombre, t in [("lamento", lamento.tema)] + [(f.__name__, f) for f in TEMAS]:
         p = t(); print(f"{nombre:16s}{p.guardar(f'{sys.argv[1]}/{nombre}.vgm'):7d} bytes  {p.n / 60:5.1f} s")
+    texto = CITAS
+    for pre, n, l, o in (("CI", "INTRO", CITAS_INTRO, intro()), ("CP", "PROLOGO", CITAS_PROLOGO, prologo())):
+        texto += "enum { " + ", ".join(f"{pre}_{k}" for k, _ in l) + " };\n" + f"#define CITAS_{n} {{ " + ", ".join(str(o.en(c)) for _, c in l) + " }\n"
+    texto += f"#define CANCION_INTRO {intro().n}      /* cuadros que dura, con el título */\n#define CANCION_TITULO {titulo().n}\n"
+    open(sys.argv[2], "w").write(texto)
