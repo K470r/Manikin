@@ -750,3 +750,23 @@ CINE, 60x28 bloques (3x2 pantallas), en `tools/largo/cine.py`. Es la sala 18 del
 | Tiles libres | 63 | |
 
 Si SERA cae, al reaparecer se redibuja la pantalla entera y se pierden 2 cuadros, como en las demás salas largas.
+
+## 35. Ducto del cine en largo (30 dic 2026, por aprobar)
+
+DUCTO_CINE, 60x14 bloques (3x1 pantallas), en `tools/largo/ducto_cine.py`. Es la sala 19 del juego (`SALA_DUCTO_CINE_L`).
+
+- **Tramos bajos:** dos, de 128 px de largo y 32 de alto. Agachada, SERA mide 34 y no cabe; en la Barrida mide 26 y sigue
+  deslizándose hasta que puede pararse, así que no se queda atascada. A cada lado hay por lo menos 88 px para tomar carrera. La prueba
+  de núcleo cruza la sala entera de ida y de vuelta, y comprueba que sin la Barrida no se pasa de la primera cámara.
+- **Ventiladores:** los tres de 64x64 son los mismos tiles del kit (4 cuadros, 2.048 bytes por cambio); las aspas se repiten cada 72
+  grados y cada cuadro gira 18. Entre las aspas es transparente y se ve el plano B.
+- **Fondo:** la planta del aire acondicionado en cinco franjas, con ventiladores de 48x48 que giran al revés, a otro ritmo.
+- **Rejilla de la ciudad:** pintada en el plano A (`ciudad()`). Está cerrada: la zona 2 no existe todavía.
+- **Enemigos:** dos roedores; su ronda atraviesa los tramos bajos.
+
+| Medida (emulador, peleando) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 168 líneas | 262 |
+| DMA por cuadro, máximo | 5.464 bytes | 7.200 |
+| Tiles libres | 67 | |

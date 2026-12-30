@@ -816,7 +816,7 @@ const unsigned char n1_cine_col[2240] = {
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 };
-const Puerta n1_cine_puertas[3] = { {LADO_IZQ, CERR_LUZ, SALA_ESCALERA_L, 3, 1, 255, 15, 24, 0, 1}, {LADO_IZQ, CERR_LUZ, SALA_ESCALERA_L, 4, 1, 255, 43, 52, 0, 1}, {LADO_DER, CERR_BARRIDA, SALA_N1_DUCTO_CINE, 0, 1, 255, 43, 52, 38, 39} };
+const Puerta n1_cine_puertas[3] = { {LADO_IZQ, CERR_LUZ, SALA_ESCALERA_L, 3, 1, 255, 15, 24, 0, 1}, {LADO_IZQ, CERR_LUZ, SALA_ESCALERA_L, 4, 1, 255, 43, 52, 0, 1}, {LADO_DER, CERR_BARRIDA, SALA_DUCTO_CINE_L, 0, 1, 255, 43, 52, 38, 39} };
 const Cosa n1_cine_cosas[2] = { {COSA_MANIQUI, 0, 120, 360}, {COSA_RASTREADOR, 0, 200, 200} };
 
 const unsigned char n1_ducto_cine_col[1120] = {

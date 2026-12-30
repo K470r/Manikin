@@ -1513,6 +1513,36 @@ int main(void)
         CHECK(llegan >= 3, "al cine llegan %d puertas", llegan);
         partida = antes; aj.mejoras = mejoras;
     }
+    /* el ducto del cine en largo: sin la Barrida no se pasa de la primera cámara; con ella se llega a la rejilla de la ciudad y se
+     * vuelve al cine; al entrar, ningún roedor la golpea */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); partida.jefe1 = 1;
+        int alto, lejos = 0;
+        explorar(SALA_DUCTO_CINE_L, M_CHISPA, 0, 60, 200, &alto);
+        for (int f = 0; f < 28; f++) for (int c = 0; c < 120; c++) if (visto[f][c] && c > lejos) lejos = c;
+        CHECK(lejos < 24, "en el ducto del cine, sin la Barrida llega a x = %d", lejos * 8);
+        aj.mejoras = M_CHISPA | M_BARRIDA;
+        static const int baja[][2] = { { 192, 320 }, { 560, 688 }, { 0, 16 } };
+        for (int vuelve = 0; vuelve < 2; vuelve++) {
+            mundo_init(&w, SALA_DUCTO_CINE_L); w.sala.bloques = col_larga(SALA_DUCTO_CINE_L); w.n_obj = 0;
+            jugador_init(&w.j, vuelve ? 930 : 60, 200);
+            int n = 0, der = !vuelve;
+            for (; n < 1500 && !w.pasar && (vuelve || a_px(w.j.x) < 920); n++) {
+                int x = a_px(w.j.x), y = a_px(w.j.y); uint8_t b = (der ? BTN_DER : BTN_IZQ) | BTN_DISPARO;
+                for (int k = 0; k < 3; k++) { int falta = der ? baja[k][0] - x : x - baja[k][1]; if (falta > 8 && falta < 24 && (n & 1)) b |= BTN_ABAJO; }
+                if (y > 136 && (der ? x > 372 && x < 416 : x > 800 && x < 850)) b |= BTN_SALTO;
+                mundo_paso(&w, b);
+            }
+            CHECK(vuelve ? w.pasar == 1 : a_px(w.j.x) >= 920, "con la Barrida, el ducto del cine %s: se queda en %d,%d", vuelve ? "de vuelta" : "de ida", a_px(w.j.x), a_px(w.j.y));
+        }
+        mundo_init(&w, SALA_CINE_L); w.pasar = 3; cruzar(&w); w.sala.bloques = col_larga(SALA_DUCTO_CINE_L);
+        int e = w.j.energia;
+        for (int n = 0; n < 240; n++) mundo_paso(&w, 0);
+        CHECK(w.sala_id == SALA_DUCTO_CINE_L && !w.pasar && w.j.en_suelo && a_px(w.j.y) == 200 && w.j.energia == e, "del cine al ducto llega mal o la golpean (sala %d, energía %d)", w.sala_id, w.j.energia);
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
     {
         static Mundo w;
