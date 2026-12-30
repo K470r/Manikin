@@ -710,7 +710,7 @@ SALIDA, 60x14 bloques (3x1 pantallas), en `tools/largo/salida.py`. Es la sala 23
 | DMA por cuadro, máximo | 3.752 bytes | 7.200 |
 | Tiles libres | 91 | |
 
-## 33. Oficina de seguridad en largo (30 dic 2026, por aprobar)
+## 33. Oficina de seguridad en largo (30 dic 2026, aprobada)
 
 OFICINA, 20x14 bloques (1x1 pantalla), en `tools/largo/oficina.py`. Es la sala 13 del juego (`SALA_OFICINA_L`). Un respiro, sin enemigos.
 
