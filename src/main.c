@@ -15,6 +15,7 @@
 #include "core/mundo.h"
 #include "textos.h"
 #include "opciones.h"
+#include "musica.h"
 #include "core/partida.h"
 #include "nivel1_gen.h"
 #include "largo_gen.h"
@@ -210,7 +211,8 @@ static const char *const menu_nombres[MI_TOTAL] = {
 static u8 mapa_modo;            /* lo que muestra el mapa de la pausa (prueba): nada, directorio, medio, todo */
 /* lugares de cada sala para "IR A": nombre y pies (x, y) */
 typedef struct { const char *nombre; s16 x, y; } Lugar;
-static const Lugar lugares[SALAS_N][4] = {
+#define LUGARES 5
+static const Lugar lugares[SALAS_N][LUGARES] = {
     [SALA_RECARGA]  = { { "INICIO", 84, 200 }, { "TIENDA", 300, 176 }, { "PASILLO", 520, 200 }, { "FINAL", 700, 200 } },
     [SALA_PRUEBA]   = { { "INICIO", 64, 464 }, { "COLUMNAS", 424, 464 }, { "TUNELES", 520, 464 }, { "TOMA", 940, 464 } },
     [SALA_LIQUIDOS] = { { "INICIO", 64, 224 }, { "AGUA", 360, 432 }, { "ESCALERA", 560, 304 }, { "MAGMA", 680, 224 } },
@@ -275,7 +277,7 @@ static void menu_cambiar(u16 i, s16 d)
     case MI_DEFECTO: ajustes_defecto(&aj); paleta_modo = 0; m.con_rastreador = m.sala_id == SALA_PRUEBA; break;
     case MI_INICIO: {           /* lleva a SERA (y su punto de reinicio) a una parte de la sala */
         u16 e = m.j.energia;
-        lugar = (lugar + 4 + d) % 4;
+        do lugar = (lugar + LUGARES + d) % LUGARES; while (lugar > 3 && !lugares[m.sala_id][lugar].nombre);      /* el quinto casi nunca está */
         Lugar n1 = { "INICIO", m.sala.inicio_x, m.sala.inicio_y };   /* salas del nivel 1: solo su inicio */
         const Lugar *l = sala_es_n1(m.sala_id) ? &n1 : &lugares[m.sala_id][lugar];
         jugador_init(&m.j, l->x, l->y);
@@ -319,6 +321,7 @@ static void cargar_graficos(void);
 /* SERA llegó a la salida del estacionamiento: fin del nivel 1 (por ahora, del juego) */
 static void fin_nivel(void)
 {
+    musica_callar();
     PAL_fadeOutAll(30, FALSE);
     fondo_parar();
     ocultar_sprites();
@@ -1053,6 +1056,7 @@ static void camara_a_sera(void);
 
 static void entrar_sala(u8 sala)
 {
+    musica_sala(sala);
     /* las salas de prueba y las vitrinas son para probar: ahí SERA tiene las mejoras de prueba */
     if (!sala_es_juego(sala)) { Ajustes d; ajustes_defecto(&d); aj.mejoras = d.mejoras; }
     mundo_init(&m, sala);
@@ -1088,6 +1092,7 @@ static void pasar_sala(void)        /* o SERA cayó ante el jefe y la pelea vuel
     VDP_setEnable(FALSE);
     u32 t0 = vtimer;
     if (m.repetir) mundo_repetir(&m); else mundo_pasar(&m);
+    musica_sala(m.sala_id);
     abrir_sala();
     m.con_rastreador = 0;
     intro = 0;
