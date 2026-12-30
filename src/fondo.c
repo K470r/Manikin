@@ -185,10 +185,16 @@ void fondo_paso(s32 cam_x, s32 cam_y, u16 sala_h, u16 t)
         /* tiles animados del plano B */
         for (u16 k = 0; k < fz->n_anims; k++) {
             const FondoAnim *a = &fz->anims[k];
-            if (a->plano || !fz->anim || modu(t, a->cada)) continue;
+            if (a->plano || !fz->anim) continue;
+            /* los grandes suben en dos cuadros seguidos, media figura en cada uno: así no se juntan con los de los sprites */
+            u16 paso = modu(t, a->cada), desde = 0, n = a->n_tiles;
+            if (n > 32 && a->cada > 1) {
+                if (paso > 1) continue;
+                desde = paso ? (n + 1) >> 1 : 0; n = paso ? n >> 1 : (n + 1) >> 1;
+            } else if (paso) continue;
             u16 c = modu(divu(t, a->cada), a->n_cuadros);
-            const u8 *src = fz->anim + a->off + (u32)c * a->n_tiles * 32;
-            DMA_queueDma(DMA_VRAM, (void *)src, (base_b + a->base) * 32, a->n_tiles * 16, 2);
+            const u8 *src = fz->anim + a->off + ((u32)c * a->n_tiles + desde) * 32;
+            DMA_queueDma(DMA_VRAM, (void *)src, (base_b + a->base + desde) * 32, n * 16, 2);
         }
         /* ciclos de color del plano B */
         for (u16 k = 0; k < fz->n_ciclos; k++) {
