@@ -26,7 +26,7 @@ def acorde(c): return CAIDA if c in (10, 14, 22) else VUELTA[(c - 3) % 4]
 
 
 def desolacion():
-    o = Obra(28, T, 6); o.instrumento(0, 1, PULSO); o.instrumento(0, 0, PIANO); o.instrumento(0, 2, CUERDA, "LR")
+    o = Obra(28, T, 6); o.instrumento(0, 1, PULSO); o.instrumento(0, 0, PIANO); o.instrumento(0, 2, CUERDA, "LR"); o.instrumento(0, 3, CUERDA, "L")
     # la nota: una cuerda sostiene el la hasta el muro, y vuelve cuando se corta; respira
     def hilo(a, b, fuerza):
         a, b = o.en(a), o.en(b) - 3; o.nota(a, 2, "A3", b - a, baja=fuerza(o.compas(a))); antes = None
@@ -71,7 +71,6 @@ def desolacion():
     o.subida(o.en(13), o.en(15), 15, 4); corte = o.en(23); o.cambia(o.en(15), 0, SOLISTA); o.cambia(o.en(14, 5), 1, GOLPE)
     for i in range(4): o.golpe(o.en(14, 5 + i / 4), 1, 8 - i * 2, 300, 120, 5, 6)
     for c, pan in ((2, "L"), (3, "LR"), (4, "R")): o.cambia(o.en(15), c, GUITARRA, pan)
-    o.instrumento(0, 3, CUERDA, "L")
     for c in range(15, 23):
         r = midi(acorde(c)[0]); r += 12 if r < 38 else 0; quinta = 6 if c == 22 else 7
         for k, (n, b) in enumerate(((r, 0), (r + 12 + (3 if c % 2 else 4) if c != 22 else r + 15, 6), (r + quinta, 1))):    # raíz, tercera y quinta: abierto
