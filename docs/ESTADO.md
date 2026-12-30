@@ -311,3 +311,4 @@ Más detalle: `tools/editor/LEEME.md`.
   [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 37.
 - 30 dic 2026: las siete canciones, también como módulos de Furnace para que Edwin las retoque (`docs/musica/`, `tools/musica/furnace.py`).
 - 30 dic 2026: tema de prueba `tools/musica/desolacion.py`, con el carácter que pidió Edwin (triste, desolado, sin esperanza, que crece en los momentos culmen). Falta su aprobación; no está en el juego.
+- 30 dic 2026: Desolación, segunda versión: a Edwin le gusta el estilo salvo el instrumento agudo constante. La nota fija pasa del tono electrónico a una cuerda, y la voz que resbalaba, al piano y a una cuerda. Falta su aprobación.
