@@ -12,8 +12,7 @@ Uso: python3 desolacion.py salida.vgm"""
 import math
 import sys
 from chip import Voz, midi
-from lamento import BAJO, CANTO, CUERDA, PIANO
-from temas import GOLPE, GUITARRA, SIERRA, SOLISTA, Obra, curva
+from obra import BAJO, CANTO, CUERDA, GOLPE, GUITARRA, PIANO, SIERRA, SOLISTA, Obra, curva
 
 T = 27
 PULSO = Voz(4, 3, ((0, 1, 30, 31, 14, 9, 4, 7), (0, 1, 12, 31, 13, 9, 3, 7), (2, 4, 44, 31, 17, 12, 5, 7), (5, 2, 25, 31, 16, 11, 4, 7)))

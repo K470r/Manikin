@@ -773,15 +773,21 @@ DUCTO_CINE, 60x14 bloques (3x1 pantallas), en `tools/largo/ducto_cine.py`. Es la
 
 ## 36. Música (30 dic 2026, aprobada)
 
-Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 y del PSG en un .vgm, `lamento.py` y `temas.py` son las
-canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.
+Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 y del PSG en un .vgm; `obra.py` tiene los instrumentos y las
+piezas (la nota, el latido, el muro, el corte), `historia.py` la música de la historia y del centro comercial, y `temas.py` la del jefe.
+`python3 tools/musica/temas.py res/musica inc/citas_gen.h` escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.
 
+- **Carácter (segunda versión, falta aprobarla en el juego):** triste, desolado, y crece en los momentos culmen. Una nota, el la, que no se va
+  nunca; un latido siempre igual; pocos acordes que vuelven sin resolver, casi todos con el la dentro (`ACORDE` en `obra.py`); el motivo muy
+  despacio, sin resbalar de una nota a otra; y un muro de guitarras y batería que se corta de golpe. El modelo es `desolacion.py`, el tema de prueba
+  aprobado. El muro cae en el rayo y en el título, y en Lamento III dos veces; Lamento II sube hacia uno que no llega. Nada de tonos electrónicos
+  agudos y sostenidos: suenan raros.
 - **Motivo de SERA:** la, fa, mi, re (un salto de sexta que cae). Está en todos los temas; en el festejo de la intro, en mayor.
-- **Canales:** FM 0 melodía, 1 eco, canto o batería, 2 a 4 cuerdas o guitarras, 5 bajo (el 3 y el 5 van cambiados en el chip: sección 37); PSG 0 y 1 caja de música, 2 y 3 ruido.
+- **Canales:** FM 0 melodía, 1 latido o batería, 2 la nota, 3 y 4 cuerdas (en el muro, 2 a 4 guitarras), 5 bajo (el 3 y el 5 van cambiados en el chip: sección 37); PSG 0 y 1 caja de música, 2 y 3 ruido.
   `Obra.guardar` se detiene si dos notas de un canal se pisan.
-- **Intro y título:** una sola canción de 2 minutos (`intro`), sin cortes; las cuerdas no se callan nunca. Si termina en el título y nadie dio
+- **Intro y título:** una sola canción de 2 minutos (`intro`), sin cortes; la nota suena desde el festejo. Si termina en el título y nadie dio
   START, vuelve a empezar la intro. Quien salta la intro oye solo la parte del título (`titulo`).
-- **Prólogo:** una sola canción (`prologo`): guitarras eléctricas con acordes largos que no resuelven y notas que llegan estirándose.
+- **Prólogo:** una sola canción (`prologo`): la nota quieta y encima guitarras largas que no resuelven; en la red, el bajo se vuelve latido. Sin muro.
 - **Citas:** la canción no espera; las escenas la esperan a ella. `temas.py` escribe en `inc/citas_gen.h` el cuadro en que entra cada escena, y
   `sale()` y `entra()` (`src/intro.c`) se quedan en la imagen lo que falte. Así caen en su compás en los dos idiomas, aunque los textos
   duren distinto. `citas_llega` guarda cuándo llegó cada una: si pasa de su cita, hay que darle más compases o reservar más para la carga.
@@ -792,8 +798,8 @@ canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp
 - **Dónde va:** en la parte fija del cartucho, porque el Z80 no sabe qué página está puesta en la ventana.
 - **Lo que cuesta:** unas 3 líneas por cuadro de la CPU. La DMA de los dibujos animados grandes acababa tarde en el cine y en el ducto; ahora
   suben en dos cuadros seguidos (`src/fondo.c`).
-- **Para retocarla a mano:** `docs/musica/*.fur` son las siete canciones como módulos de Furnace (0.6.8.3), escritos por `tools/musica/furnace.py`.
-  Una fila es 1/8 de tiempo (1/4 en el jefe). Exportadas desde Furnace y comparadas con el juego: ninguna nota falta ni sobra, y coinciden el tono y
+- **Para retocarla a mano:** `docs/musica/*.fur` son las siete canciones, y `desolacion`, como módulos de Furnace (0.6.8.3), escritos por `tools/musica/furnace.py`.
+  Una fila es 1/8 de tiempo (1/4 en los Lamentos y el jefe). Exportadas desde Furnace y comparadas con el juego: ninguna nota falta ni sobra, y coinciden el tono y
   el volumen FM y los instrumentos. Lo aproximado: el viento cambia de tono por filas (hasta un cuarto de tono) y algún golpe de ruido se corre un cuadro.
   De vuelta: Furnace exporta .vgm y ese archivo reemplaza al de `res/musica`; desde ahí manda el .vgm, porque `temas.py` lo volvería a pisar.
 
