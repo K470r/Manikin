@@ -730,7 +730,7 @@ OFICINA, 20x14 bloques (1x1 pantalla), en `tools/largo/oficina.py`. Es la sala 1
 | DMA por cuadro, máximo | 3.664 bytes | 7.200 |
 | Tiles libres | 170 | |
 
-## 34. Cine en largo (30 dic 2026, por aprobar)
+## 34. Cine en largo (30 dic 2026, aprobado)
 
 CINE, 60x28 bloques (3x2 pantallas), en `tools/largo/cine.py`. Es la sala 18 del juego (`SALA_CINE_L`).
 
