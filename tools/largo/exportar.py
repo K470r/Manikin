@@ -2,7 +2,7 @@
 """Pasa las salas largas (tools/largo/salas.py) a lo que usa la ROM.
 
 Salidas:
-  res/largo/*.bin, res/largo_res.res     kit por trozos, bloques, mapas, colisión, hitos y fondo B
+  res/largo/*.bin, res/largo_res*.res    kit por trozos, bloques, mapas, colisión, hitos y fondo B
   inc/core/largo_ids.h               SALA_L1, SALA_L2
   src/core/largo_salas.inc           fichas de la lógica (tamaño, puertas, inicio)
   inc/largo_gen.h                    fichas gráficas y paletas (solo Genesis; la incluye src/main.c)
@@ -44,6 +44,7 @@ import pasillo       # noqa: E402
 import rampa         # noqa: E402
 import estacionamiento   # noqa: E402
 import salida        # noqa: E402
+import oficina       # noqa: E402
 import arte          # noqa: E402
 
 KIT_MAX = 600        # tiles del plano A por zona
@@ -51,7 +52,7 @@ HITO_MAX = 240       # el lugar de hito en la VRAM
 FONDO_MAX = 200
 TROZO = 128          # tiles por trozo comprimido (4 KB: lo que cabe en el búfer del motor)
 CARGA, SUELTA = 10, 14   # bloques fuera de la pantalla a los que un hito se carga y se suelta (igual en src/largo.c)
-PAGINA = 8           # página del cartucho de res/largo_res.res (tools/ld/md.ld)
+PAGINA, POR_PAGINA = 8, 10   # primera página del cartucho y salas en cada una: res/largo_res.res, largo_res9.res... (tools/ld/md.ld)
 FUERZA = 0.045       # trama
 RES = os.path.join(ROOT, "res", "largo")
 AVISO = "Generado por tools/largo/exportar.py: no editar a mano."
@@ -402,7 +403,7 @@ def convertir(par):
                     f"static const HumoSala {n}_humo = {{ {n}_humo_z, {n}_humo_b, {len(humo['bocas'])}, {humo['y0']}, {humo['y1']}, {humo.get('alta', 0)} }};", ""]
     claros = getattr(s, "claros", ())
     if claros: gen.append(f"static const s16 {n}_claros[][2] = {{{', '.join('{%d, %d}' % c for c in claros)}}};")
-    tabla.append(f"    {{ {PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
+    tabla.append(f"    {{ {PAGINA + i // POR_PAGINA}, {n}_kit, {len(kit.tiles)}, (const u16 *){n}_blq, {n}_mapa, {n}_col, {s.bw}, {s.bh}, "
                  f"{n}_hitos, {len(hs)}, &{n}_fondo, {f'&{n}_humo' if humo else 'NULL'}, {getattr(s, 'vfactor', 0)}, {f'{n}_claros, {len(claros)}' if claros else 'NULL, 0'} }},")
     dice.append(f"{s.nombre}: {s.bw}x{s.bh} bloques, kit {len(kit.tiles)} tiles (salían {antes}), {len(lista)} bloques, "
           f"fondo {len(fb.tiles)} (salían {antes_b})")
@@ -424,14 +425,16 @@ def convertir(par):
 
 def main():
     os.makedirs(RES, exist_ok=True)
-    res = [f"# Salas largas. {AVISO}"]
-    gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', '#include "largo_res.h"', ""]
+    gen = [f"/* {AVISO} Fichas gráficas de las salas largas (inc/largo.h). */", "#pragma once", '#include "largo.h"', ""]
     inc, filas, tabla = [f"/* {AVISO} La incluye src/core/salas.c. */"], [], []
-    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala(), estacionamiento.sala(), salida.sala()]
+    todas = S.todas() + [bodega.sala(), ventas.sala(), atrio_sala.sala(), electronica.sala(), patio.sala(), ferreteria.sala(), escalera.sala(), pasillo.sala(), juguetes.sala(), antesala.sala(), rampa.sala(), estacionamiento.sala(), salida.sala(), oficina.sala()]
     with mp.Pool(min(len(todas), max(1, (os.cpu_count() or 2) - 1))) as p:
         partes = p.map(una, [(i, s, len(todas)) for i, s in enumerate(todas)], chunksize=1)
-    for r, g, c, f, t, d in partes:
-        res += r; gen += g; inc += c; filas += f; tabla += t
+    paginas = [[f"# Salas largas, página {PAGINA + k} del cartucho. {AVISO}"] for k in range((len(todas) - 1) // POR_PAGINA + 1)]
+    nombre = lambda k: "largo_res" + (str(PAGINA + k) if k else "")
+    gen[-1:] = [f'#include "{nombre(k)}.h"' for k in range(len(paginas))] + [""]
+    for i, (r, g, c, f, t, d) in enumerate(partes):
+        paginas[i // POR_PAGINA] += r; gen += g; inc += c; filas += f; tabla += t
         print("\n".join(d))
     inc += filas
     gen += [f"static const SalaLarga salas_largas[{len(todas)}] = {{"] + tabla + ["};", "",
@@ -439,9 +442,9 @@ def main():
     gen += [f"    [SALA_L{i + 1}] = {{ " + ", ".join('{ "%s", %d, %d }' % l for l in s.lugares) + " }," +
             (" \\" if i + 1 < len(todas) else "") for i, s in enumerate(todas)]
     gen.append("static const char *const largo_nombres[] = { " + ", ".join(f'"{s.nombre}"' for s in todas) + " };")
-    for ruta, lineas in (("res/largo_res.res", res), ("inc/largo_gen.h", gen), ("src/core/largo_salas.inc", inc),
+    for ruta, lineas in [(f"res/{nombre(k)}.res", r) for k, r in enumerate(paginas)] + [("inc/largo_gen.h", gen), ("src/core/largo_salas.inc", inc),
                          ("inc/core/largo_ids.h", [f"/* {AVISO} */", "#pragma once",
-                                                   "#define LARGO_IDS " + ", ".join(f"SALA_L{i + 1}" for i in range(len(todas)))])):
+                                                   "#define LARGO_IDS " + ", ".join(f"SALA_L{i + 1}" for i in range(len(todas)))])]:
         with open(os.path.join(ROOT, ruta), "w") as f: f.write("\n".join(lineas) + "\n")
     t = sum(os.path.getsize(os.path.join(RES, f)) for f in os.listdir(RES))
     print(f"res/largo: {t} bytes sin comprimir")

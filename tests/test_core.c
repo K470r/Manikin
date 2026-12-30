@@ -1459,6 +1459,26 @@ int main(void)
         if (w.pasar) { cruzar(&w); CHECK(w.sala_id == SALA_ESTACIONA_L, "de la salida se vuelve a la sala %d", w.sala_id); }
         partida = antes; aj.mejoras = mejoras;
     }
+    /* la oficina en largo: se llega del patio con la luz, la terminal abre la persiana del sótano, el pedestal guarda, la puerta
+     * blindada sigue cerrada sin Guardia, y se vuelve al patio */
+    {
+        static Mundo w;
+        Partida antes = partida; uint16_t mejoras = aj.mejoras;
+        partida_nueva(&partida); partida.jefe1 = 1;
+        mundo_init(&w, SALA_OFICINA_L); w.sala.bloques = col_larga(SALA_OFICINA_L);
+        jugador_init(&w.j, 36, 200); w.j.energia = 10;
+        for (int n = 0; n < 60; n++) mundo_paso(&w, 0);
+        CHECK(!partida.terminal && !w.guardar, "la oficina, sin moverse, ya abrió o guardó");
+        for (int n = 0; n < 400; n++) mundo_paso(&w, a_px(w.j.x) < 66 || w.guardar ? BTN_DER : 0);
+        CHECK(w.guardar && partida.sala_guardado == SALA_OFICINA_L && w.j.energia == partida.energia_max, "el pedestal de la oficina no recargó o no guardó");
+        CHECK(partida.terminal && !w.pasar && w.sala_id == SALA_OFICINA_L, "oficina: terminal %d, puerta %d, x %d", partida.terminal, w.pasar, a_px(w.j.x));
+        for (int n = 0; n < 400 && !w.pasar; n++) mundo_paso(&w, BTN_IZQ);
+        CHECK(w.pasar == 1, "de la oficina no se vuelve (%d)", w.pasar);
+        if (w.pasar) { cruzar(&w); CHECK(w.sala_id == SALA_PATIO_L, "de la oficina se vuelve a la sala %d", w.sala_id); }
+        for (int s = SALA_N1_PRIMERA; s < SALAS_N; s++)
+            for (int i = 0; i < salas[s].n_puertas; i++) CHECK(s == SALA_N1_OFICINA || salas[s].puertas[i].destino != SALA_N1_OFICINA, "la sala %d todavía lleva a la oficina vieja", s);
+        partida = antes; aj.mejoras = mejoras;
+    }
     /* nadie dispara sin ver a SERA: delante y sin nada sólido en medio */
     {
         static Mundo w;

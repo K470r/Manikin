@@ -61,6 +61,7 @@ Todo esto está en la ROM y aprobado por Edwin, salvo donde se dice otra cosa.
 | Rampa del sótano en largo | 2x1 pantallas. Es la sala 21 del juego, detrás de la compuerta del atrio. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 30 |
 | Estacionamiento en largo, a oscuras | 8x1 pantallas. Es la sala 22 del juego. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 31 |
 | Salida a la ciudad en largo | 3x1 pantallas. Es la sala 23 del juego y termina el nivel. La anterior queda solo en el menú de prueba y en el editor | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 32 |
+| Oficina de seguridad en largo | 1x1 pantalla. Es la sala 13 del juego: pedestal y terminal, que abre la persiana del sótano. La anterior queda solo en el menú de prueba y en el editor. Por aprobar | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 33 |
 | Jefe del centro comercial | La pelea, en la sala 10: se arma, tres ataques con aviso, pierde los brazos y la cabeza, y queda el núcleo. Al vencerlo vuelve la luz y se abren las puertas que la piden | [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 29; [jefes/estrella.md](jefes/estrella.md) |
 | Enemigos del nivel 1 | Rastreador, Rastreador terrestre, Roedor de cables, Maniquí poseído (SERA oscura, IA torpe), Vaina centinela, Soldado de asalto. Aprobados como imagen fija y **animados** (poses aprobadas el 25 dic, `docs/img/enemigos_animaciones.png`) | [enemigos/nivel1.md](enemigos/nivel1.md) |
 | Editor de mundos | Hecho el 22 dic. Desde ese día las salas del nivel 1 se arman con él (ver sección 5) | `tools/editor/LEEME.md` |
@@ -278,3 +279,6 @@ Más detalle: `tools/editor/LEEME.md`.
   salía corrida hacia la izquierda al venir de una sala larga; ya queda centrada y hay una prueba que lo vigila. 179 líneas de CPU
   de 262, ningún cuadro perdido.
 - 30 dic 2026: Edwin aprobó la salida a la ciudad. Sigue la oficina (sala 13).
+- 30 dic 2026: oficina de seguridad en largo (sala 13), por aprobar. Con ella todo el camino principal del centro comercial está en
+  largo. La pantalla de la terminal muestra la transmisión militar con el punto de evacuación. Las salas largas ya no caben en una
+  página del cartucho: ahora van diez por página (8 y 9). La ROM pasa a 4,75 MB y su cabecera se ajustó. 131 líneas de CPU de 262.

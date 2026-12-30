@@ -15,7 +15,7 @@ import largo as L          # noqa: E402  (se queda con los argumentos)
 import escenas as E        # noqa: E402
 from PIL import Image      # noqa: E402
 
-JEFE = L.SALA_L1 + 15
+JEFE = L.SALA_L1 + 16
 ANTESALA = L.SALA_L1 + 11
 BOTON = {1: "left", 2: "right", 4: "b", 8: "a", 16: "up", 32: "down"}
 

@@ -709,3 +709,23 @@ SALIDA, 60x14 bloques (3x1 pantallas), en `tools/largo/salida.py`. Es la sala 23
 | Trabajo de la CPU, máximo | 179 líneas | 262 |
 | DMA por cuadro, máximo | 3.752 bytes | 7.200 |
 | Tiles libres | 91 | |
+
+## 33. Oficina de seguridad en largo (30 dic 2026, por aprobar)
+
+OFICINA, 20x14 bloques (1x1 pantalla), en `tools/largo/oficina.py`. Es la sala 13 del juego (`SALA_OFICINA_L`). Un respiro, sin enemigos.
+
+- **Recorrido:** se llega del patio de comidas cuando vuelve la luz. El pedestal recarga y guarda; al pasar frente a la consola, la
+  terminal abre la persiana del sótano. La puerta de la sala de cámaras pide Guardia.
+- **Consola:** la pantalla grande (64x40, 8 cuadros) y las tres cámaras (24x16, 4 cuadros) son tiles del kit que cambian (`anim_kit`).
+  Las dos primeras cámaras muestran el estacionamiento y el atrio, sacados de sus propias vistas.
+- **Ventana:** el plano B, con nubes en dos franjas que corren solas y una llama animada. El resto del plano va vacío.
+- **Páginas del cartucho:** las salas largas van de diez en diez (`POR_PAGINA` en `tools/largo/exportar.py`): `res/largo_res.res` en la
+  página 8 y `res/largo_res9.res` en la 9. Para la 10 hace falta otra sección en `tools/ld/md.ld`. El fundido a negro vacía la cola
+  de DMA antes de cambiar de página. `tests/cartucho.py` prueba el paso de una página a otra.
+
+| Medida (emulador) | Resultado | Límite |
+|---|---|---|
+| Cuadros perdidos | 0 | 0 |
+| Trabajo de la CPU, máximo | 131 líneas | 262 |
+| DMA por cuadro, máximo | 3.664 bytes | 7.200 |
+| Tiles libres | 170 | |

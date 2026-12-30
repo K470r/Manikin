@@ -9,7 +9,7 @@ static const Puerta l5_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_VENTAS_L, 3, 1
 static const Cosa l5_cosas[] = { { COSA_RASTREADOR, 0, 320, 840 }, { COSA_RASTREADOR, 0, 320, 590 }, { COSA_ROEDOR, 0, 320, 728 }, { COSA_ROEDOR, 0, 320, 496 } };
 static const Puerta l6_puertas[] = { { LADO_ABA, CERR_UNA_VIA, SALA_VENTAS_L, 2, 1, 1, 25, 27, 36, 43 }, { LADO_DER, CERR_LIBRE, SALA_ATRIO_L, 1, 1, 255, 15, 24, 118, 119 }, { LADO_ARR, CERR_UNA_VIA, SALA_JUGUETES_L, 2, 0, 255, 0, 2, 36, 43 } };
 static const Cosa l6_cosas[] = { { COSA_CHISPA, 0, 320, 98 }, { COSA_CABLE_PELADO, 472, 424, 200 }, { COSA_RASTREADOR, 1, 568, 104 } };
-static const Puerta l7_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 4, 1, 255, 15, 24, 0, 1 }, { LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 5, 1, 255, 43, 52, 0, 1 }, { LADO_DER, CERR_LIBRE, SALA_FERRETERIA_L, 0, 1, 255, 15, 24, 118, 119 }, { LADO_DER, CERR_LUZ, SALA_N1_OFICINA, 0, 1, 255, 43, 52, 118, 119 } };
+static const Puerta l7_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 4, 1, 255, 15, 24, 0, 1 }, { LADO_IZQ, CERR_LIBRE, SALA_ATRIO_L, 5, 1, 255, 43, 52, 0, 1 }, { LADO_DER, CERR_LIBRE, SALA_FERRETERIA_L, 0, 1, 255, 15, 24, 118, 119 }, { LADO_DER, CERR_LUZ, SALA_OFICINA_L, 0, 1, 255, 43, 52, 118, 119 } };
 static const Cosa l7_cosas[] = { { COSA_RASTREADOR, 2, 480, 290 }, { COSA_MANIQUI, 0, 160, 424 }, { COSA_MANIQUI, 0, 800, 424 }, { COSA_ROEDOR, 2, 100, 424 }, { COSA_ROEDOR, 2, 860, 424 }, { COSA_CABLE_PELADO, 288, 224, 424 } };
 static const Puerta l8_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_PATIO_L, 2, 1, 255, 15, 24, 0, 1 }, { LADO_DER, CERR_UNA_VIA, SALA_ESCALERA_L, 0, 1, 2, 15, 24, 198, 199 } };
 static const Cosa l8_cosas[] = { { COSA_BARRIDA, 0, 1224, 176 }, { COSA_ROEDOR, 0, 260, 200 }, { COSA_ROEDOR, 0, 600, 96 }, { COSA_ROEDOR, 0, 600, 200 }, { COSA_RASTREADOR, 0, 850, 84 }, { COSA_MANIQUI, 0, 1110, 200 }, { COSA_CABLE_PELADO, 960, 912, 200 } };
@@ -27,6 +27,8 @@ static const Puerta l14_puertas[] = { { LADO_IZQ, CERR_TERMINAL, SALA_RAMPA_L, 1
 static const Cosa l14_cosas[] = { { COSA_SOLDADO, 1, 900, 200 }, { COSA_SOLDADO, 0, 1250, 200 }, { COSA_SOLDADO, 0, 2050, 200 }, { COSA_RASTREADOR, 0, 1890, 76 } };
 static const Puerta l15_puertas[] = { { LADO_IZQ, CERR_LIBRE, SALA_ESTACIONA_L, 1, 1, 255, 15, 24, 0, 1 } };
 static const Cosa l15_cosas[] = { { COSA_SALIDA, 0, 918, 136 }, { COSA_SOLDADO, 0, 690, 136 }, { COSA_TERRESTRE, 0, 216, 200 } };
+static const Puerta l16_puertas[] = { { LADO_IZQ, CERR_LUZ, SALA_PATIO_L, 3, 1, 255, 15, 24, 0, 1 }, { LADO_DER, CERR_GUARDIA, SALA_N1_CAMARAS, 0, 1, 255, 15, 24, 38, 39 } };
+static const Cosa l16_cosas[] = { { COSA_PEDESTAL, 0, 68, 200 }, { COSA_TERMINAL, 0, 208, 200 } };
 #define LARGO_SALAS_TABLA \
     [SALA_L1] = { .w = 320, .h = 56, .toma_y = -1, .inicio_x = 56, .inicio_y = 400, .puertas = l1_puertas, .n_puertas = 1 }, \
     [SALA_L2] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 192, .puertas = l2_puertas, .n_puertas = 1 }, \
@@ -42,4 +44,5 @@ static const Cosa l15_cosas[] = { { COSA_SALIDA, 0, 918, 136 }, { COSA_SOLDADO, 
     [SALA_L12] = { .w = 40, .h = 28, .toma_y = -1, .inicio_x = 270, .inicio_y = 200, .puertas = l12_puertas, .n_puertas = 2, .cosas = l12_cosas, .n_cosas = 1 }, \
     [SALA_L13] = { .w = 80, .h = 28, .toma_y = -1, .inicio_x = 104, .inicio_y = 136, .ram_x0 = 144, .ram_y0 = 136, .ram_x1 = 464, .ram_y1 = 200, .puertas = l13_puertas, .n_puertas = 3, .cosas = l13_cosas, .n_cosas = 1 }, \
     [SALA_L14] = { .w = 320, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .puertas = l14_puertas, .n_puertas = 3, .cosas = l14_cosas, .n_cosas = 4 }, \
-    [SALA_L15] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .ram_x0 = 288, .ram_y0 = 200, .ram_x1 = 608, .ram_y1 = 136, .puertas = l15_puertas, .n_puertas = 1, .cosas = l15_cosas, .n_cosas = 3 },
+    [SALA_L15] = { .w = 120, .h = 28, .toma_y = -1, .inicio_x = 60, .inicio_y = 200, .ram_x0 = 288, .ram_y0 = 200, .ram_x1 = 608, .ram_y1 = 136, .puertas = l15_puertas, .n_puertas = 1, .cosas = l15_cosas, .n_cosas = 3 }, \
+    [SALA_L16] = { .w = 40, .h = 28, .toma_y = -1, .inicio_x = 36, .inicio_y = 200, .puertas = l16_puertas, .n_puertas = 2, .cosas = l16_cosas, .n_cosas = 2 },

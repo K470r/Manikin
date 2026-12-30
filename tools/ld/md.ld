@@ -39,7 +39,7 @@ SECTIONS
      LONG(0)
     __DTOR_END__ = .;
 
-    *(EXCLUDE_FILE(*largo_res.o) .rodata EXCLUDE_FILE(*largo_res.o) .rodata.*)
+    *(EXCLUDE_FILE(*largo_res.o *largo_res9.o) .rodata EXCLUDE_FILE(*largo_res.o *largo_res9.o) .rodata.*)
     *(.gcc_except_table .gcc_except_table.*)
 
     . = ALIGN(0x4);
@@ -54,8 +54,8 @@ SECTIONS
     _etext = .;
     *(.lit)
 
-    *(EXCLUDE_FILE(*largo_res.o) .rodata_bin)
-    *(EXCLUDE_FILE(*largo_res.o) .rodata_binf)
+    *(EXCLUDE_FILE(*largo_res.o *largo_res9.o) .rodata_bin)
+    *(EXCLUDE_FILE(*largo_res.o *largo_res9.o) .rodata_binf)
   } > rom
   _stext = SIZEOF (.text);
 
@@ -85,6 +85,13 @@ SECTIONS
     *largo_res.o(.rodata .rodata_bin .rodata_binf)
   } > pagina
   ASSERT (SIZEOF (.pagina_8) <= 0x80000, "la pagina 8 pasa de 512 KB")
+
+  .pagina_9 0x380000 : AT (9 * 0x80000)
+  {
+    SHORT (9)
+    *largo_res9.o(.rodata .rodata_bin .rodata_binf)
+  } > pagina
+  ASSERT (SIZEOF (.pagina_9) <= 0x80000, "la pagina 9 pasa de 512 KB")
   ASSERT (SIZEOF (.text) + SIZEOF (.data) <= 0x380000, "la parte fija pasa de 3,5 MB: pasar datos a una pagina")
 
   .stab 0 (NOLOAD) :
