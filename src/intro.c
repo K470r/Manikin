@@ -9,6 +9,7 @@
  * nivel de luz y el efecto de la toma: 128 bytes por DMA, cabe de sobra en el borrado vertical.
  *
  * START salta la intro: fundido corto a negro y vuelve. */
+#include "musica.h"
 #include "intro.h"
 #include "textos.h"
 #include "cine.h"
@@ -254,6 +255,7 @@ static const u16 *nucleo_rayo[INN_NUCLEO_CUADROS + 1];
 static bool escenas(void)
 {
     /* 1. El laboratorio: los científicos festejan alrededor de la máquina; el mensajero de la pizza en la puerta */
+    musica_poner(mus_intro_lab);
     lab_festejo[0] = NULL; lab_festejo[1] = inn_lab_cuadros[0];
     pro_toma(&ts_inn_lab, inn_lab_mapa, inn_lab_pal, EF_PULSO_CIAN);
     animar(lab_festejo, 2, 16, TRUE);
@@ -267,6 +269,7 @@ static bool escenas(void)
     borrar_texto();
 
     /* 2. El error humano: el mensajero conecta el cable al puerto rojo */
+    musica_poner(mus_intro_cable);
     toma(&img_in_puerto, EF_PULSO_ROJO);
     if (fundido(0, 16, 30)) return TRUE;
     if (escribir(T("UN CABLE CONECTADO POR ERROR\nABRIÓ UNA PUERTA INVISIBLE.",
@@ -280,6 +283,7 @@ static bool escenas(void)
     if (fundido(0, 16, 40)) return TRUE;
     if (escribir(T("Y EN ESE INSTANTE,\nLA MENTE DESPERTÓ.", "AND IN THAT INSTANT,\nTHE MIND AWOKE."), TRUE)) return TRUE;
     if (esperar(60)) return TRUE;
+    musica_poner(mus_intro_haz);
     if (destello(0, 16, 6)) return TRUE;
     borrar_texto();
     toma(&img_in_haz, EF_NADA);
@@ -305,6 +309,7 @@ static bool escenas(void)
     borrar_texto();
 
     /* 5. La nave llega a Tierra-276 y lanza sus hordas */
+    musica_poner(mus_intro_orbita);
     toma(&img_in_orbita, EF_NADA);
     if (fundido(0, 16, 40)) return TRUE;
     if (escribir(T("ELLOS NO BUSCAN RECURSOS.\nDESTRUYEN TODA INTELIGENCIA ANTES\nDE QUE PUEDA DESAFIARLOS.",
@@ -317,6 +322,7 @@ static bool escenas(void)
     borrar_texto();
 
     /* 6. La huida por el cable: el túnel de fibras con los colores que giran y el cometa de SERA */
+    musica_poner(mus_intro_tunel);
     luz = 16; blanco = 16;
     VDP_setVerticalScroll(BG_B, 0);
     VDP_clearPlane(BG_B, TRUE);
@@ -341,6 +347,7 @@ static bool escenas(void)
     VDP_clearPlane(BG_A, TRUE);
 
     /* 7. El maniquí despierta: SERA en su pedestal, la chispa en la nuca, el visor se enciende */
+    musica_poner(mus_intro_despertar);
     toma(&img_in_dormida, EF_CHISPA);
     luz = 16;
     if (destello(16, 0, 24)) return TRUE;
@@ -363,6 +370,7 @@ static bool escenas(void)
     borrar_texto();
 
     /* 8. El descenso al núcleo: el rayo baja por la corteza, las cuevas y el manto */
+    musica_poner(mus_intro_descenso);
     toma(&img_in_corte0, EF_NADA);
     if (fundido(0, 16, 30)) return TRUE;
     if (escribir(T("LA NAVE NODRIZA PERFORÓ HASTA\nEL CORAZÓN DEL PLANETA.",
@@ -510,6 +518,7 @@ static bool apagar(u16 k)
 static bool prologo(void)
 {
     /* 1. Despierta: la mano en el pedestal; los dedos se mueven uno por uno y al final cierra el puño */
+    musica_poner(mus_pro_red);
     pro_toma(&ts_pro_dedos, pro_dedos_mapa, pro_dedos_pal, EF_CHISPA);
     if (fundido(0, 16, 50)) return TRUE;
     if (escribir(T("CARGA COMPLETA.", "CHARGE COMPLETE."), TRUE)) return TRUE;
@@ -546,6 +555,7 @@ static bool prologo(void)
     VDP_clearPlane(BG_A, TRUE);
 
     /* 3. "Este cuerpo es frágil...": SERA se mira las manos, las abre y las cierra */
+    musica_poner(mus_pro_cuerpo);
     pro_toma(&ts_pro_manos, pro_manos_mapa, pro_manos_pal, EF_PULSO_CIAN);
     if (fundido(0, 16, 40)) return TRUE;
     pro_cuadro(pro_manos_cuadros[1]);                  /* abre los dedos */

@@ -770,3 +770,21 @@ DUCTO_CINE, 60x14 bloques (3x1 pantallas), en `tools/largo/ducto_cine.py`. Es la
 | Trabajo de la CPU, máximo | 168 líneas | 262 |
 | DMA por cuadro, máximo | 5.464 bytes | 7.200 |
 | Tiles libres | 67 | |
+
+## 36. Música (30 dic 2026, por aprobar)
+
+Se compone por código: `tools/musica/chip.py` escribe los registros del YM2612 y del PSG en un .vgm, `lamento.py` y `temas.py` son las
+canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp las convierte a XGM2 y el Z80 las toca solo.
+
+- **Motivo de SERA:** la, fa, mi, re (un salto de sexta que cae). Está en todos los temas; en el festejo de la intro, en mayor.
+- **Canales:** FM 0 melodía, 1 eco, canto o batería, 2 a 4 cuerdas o guitarras, 5 bajo; PSG 0 y 1 caja de música, 2 y 3 ruido.
+  `Obra.guardar` se detiene si dos notas de un canal se pisan.
+- **Intro y prólogo:** un tema por escena, que empieza con ella (`musica_poner` en `src/intro.c`) y dura algo más. Así los golpes caen a
+  tiempo en los dos idiomas, aunque los textos duren distinto.
+- **Centro comercial:** Lamento I, II y III según lo adentro que esté la sala (`musica_sala` en `src/musica.c`). De una sala a otra del
+  mismo tramo el tema sigue.
+- **Jefe:** silencio al entrar, el tema empieza cuando se arma y se apaga cuando cae (`musica_jefe`). Metal: dos guitarras en quintas, una
+  a cada lado, doble bombo y dos solistas a dúo.
+- **Dónde va:** en la parte fija del cartucho, porque el Z80 no sabe qué página está puesta en la ventana.
+- **Lo que cuesta:** unas 3 líneas por cuadro de la CPU. La DMA de los dibujos animados grandes acababa tarde en el cine y en el ducto; ahora
+  suben en dos cuadros seguidos (`src/fondo.c`).

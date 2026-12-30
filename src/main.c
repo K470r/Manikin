@@ -454,6 +454,7 @@ static void titulo(void)
     menu_cargar();
     u16 sel = T_EMPEZAR;
     titulo_textos(sel);
+    musica_poner(mus_titulo);
     u16 prev = 0xFFFF;
     while (TRUE) {
         u16 p = JOY_readJoypad(JOY_1), n = p & ~prev;
@@ -1192,7 +1193,7 @@ int main(bool hardReset)
         MARCA(1);
         camara();
 
-        if (en_arena()) ;                               /* todo su scroll lo pone jefe_dibujar */
+        if (en_arena()) musica_jefe(m.jefe.estado);                               /* todo su scroll lo pone jefe_dibujar */
         else if (mapa) MAP_scrollTo(mapa, cam_x, cam_y0());
         else { largo_scroll(cam_x, cam_y0()); VDP_setVerticalScrollVSync(BG_A, cam_y0()); }
         MARCA(2);

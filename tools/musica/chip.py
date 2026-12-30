@@ -30,6 +30,7 @@ class Pista:
         self.n = cuadros; self.ev = defaultdict(list); self.voz = {}; self.pan = {}
         self.fm(0, 0, 0x22, 0x08)               # vibrato lento, 3,98 Hz
         self.fm(0, 0, 0x27, 0); self.fm(0, 0, 0x2B, 0)
+        for k in (0, 1, 2, 4, 5, 6): self.fm(0, 0, 0x28, k, 0)      # suelta lo que dejó sonando el tema anterior
         for c in range(4): self.psg(0, c, None)
 
     # --- FM

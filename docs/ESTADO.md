@@ -299,3 +299,7 @@ Más detalle: `tools/editor/LEEME.md`.
 - 30 dic 2026: música. No hay generadores que entreguen canciones para el chip; Edwin eligió que se componga por código. `tools/musica/chip.py`
   escribe un .vgm para el YM2612 y el PSG, y `tools/musica/lamento.py` es el tema de prueba (re menor, 68 s, triste y lento), por
   aprobar. Todavía no está en el juego.
+- 30 dic 2026: a Edwin le gustó el estilo de Lamento y pidió música para intro, título, prólogo, niveles, jefes, escenas intermedias y
+  final; que se desespere con crescendos al entrar en el centro comercial, y metal en los jefes. Hechos 14 temas (`tools/musica/temas.py`) y
+  puestos en el juego: intro por escenas, título, prólogo, tres tramos del centro comercial y su jefe. Por aprobar de oído. Faltan los de
+  las otras zonas, sus jefes, las escenas intermedias y el final, que se harán cuando existan.
