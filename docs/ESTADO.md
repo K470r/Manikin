@@ -307,6 +307,6 @@ Más detalle: `tools/editor/LEEME.md`.
   intro, y otra para el prólogo, desconcertante y con guitarras de acordes largos. Hechas las dos (son 7 temas en total); las escenas
   esperan a la canción y el título entra y sale con fundido. Aprobada por Edwin y en `main`.
 - 30 dic 2026: efectos de sonido, 49, hechos por síntesis: pasos, saltos, barrida, overclock, Chispa, impactos, enemigos, puertas, mejoras, menús y toda
-  la pelea del jefe. El bajo de la música salió del canal que tapan las muestras. Falta que Edwin los apruebe. Técnica en
+  la pelea del jefe. El bajo de la música salió del canal que tapan las muestras. Aprobados por Edwin. Técnica en
   [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 37.
 - 30 dic 2026: las siete canciones, también como módulos de Furnace para que Edwin las retoque (`docs/musica/`, `tools/musica/furnace.py`).

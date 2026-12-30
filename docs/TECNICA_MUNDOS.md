@@ -797,7 +797,7 @@ canciones. `python3 tools/musica/temas.py res/musica` las escribe todas; rescomp
   el volumen FM y los instrumentos. Lo aproximado: el viento cambia de tono por filas (hasta un cuarto de tono) y algún golpe de ruido se corre un cuadro.
   De vuelta: Furnace exporta .vgm y ese archivo reemplaza al de `res/musica`; desde ahí manda el .vgm, porque `temas.py` lo volvería a pisar.
 
-## 37. Efectos de sonido (30 dic 2026)
+## 37. Efectos de sonido (30 dic 2026, aprobados)
 
 Los 49 se hacen por síntesis en `tools/sonidos/sonidos.py`, desde cero (13.300 Hz, 8 bits, 284 KB en la parte fija del cartucho). El mismo programa
 escribe los .wav, `res/sonidos_res.res` y la tabla de canales y prioridades (`inc/sonidos_gen.h`).
