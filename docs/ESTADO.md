@@ -296,3 +296,6 @@ Más detalle: `tools/editor/LEEME.md`.
   rejilla cerrada desde donde se ve la ciudad (la salida a la zona 2 no existe todavía). La ROM pasa a 4,875 MB y su cabecera se
   ajustó. 168 líneas de CPU de 262, ningún cuadro perdido.
 - 30 dic 2026: Edwin aprobó el ducto del cine en largo; pasa a `main`. Sigue la entrada principal (20).
+- 30 dic 2026: música. No hay generadores que entreguen canciones para el chip; Edwin eligió que se componga por código. `tools/musica/chip.py`
+  escribe un .vgm para el YM2612 y el PSG, y `tools/musica/lamento.py` es el tema de prueba (re menor, 68 s, triste y lento), por
+  aprobar. Todavía no está en el juego.
