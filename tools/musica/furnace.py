@@ -15,11 +15,12 @@ import sys
 import zlib
 from bisect import bisect_right
 
+import desolacion
 import lamento
 import temas
 from chip import FISICO, OPS, RELOJ_FM, RELOJ_PSG, SALIDAS, Voz
 
-VOCES = {n: v for m in (lamento, temas) for n, v in vars(m).items() if isinstance(v, Voz)}
+VOCES = {n: v for m in (lamento, temas, desolacion) for n, v in vars(m).items() if isinstance(v, Voz)}
 OFF, FM0, PSG0 = 180, 48, 24                    # FM0, PSG0: lo que se suma a la nota MIDI para tener la de Furnace
 CANALES = ["Melodia", "Eco, canto, bateria", "Cuerda o guitarra izq", "Bajo", "Cuerda o guitarra der", "Cuerda centro (la tapan los efectos)", "Caja de musica", "Caja de musica, eco", "(tono del ruido)", "Ruido: viento, golpes"]
 CORTOS = ["MEL", "ECO", "CIZ", "BAJ", "CDE", "CCE", "CA1", "CA2", "---", "RUI"]
@@ -255,6 +256,7 @@ def modulos():
     yield Modulo("lamento2", temas.lamento2(), 8, [(0, 54)], 128)
     yield Modulo("lamento3", temas.lamento3(), 8, [(0, 44)], 128)
     yield Modulo("jefe", temas.jefe(), 4, [(0, 22)], 64)
+    yield Modulo("desolacion", desolacion.desolacion(), 4, [(0, desolacion.T)], 96)
 
 
 def comparar(m, vgm):

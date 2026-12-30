@@ -310,3 +310,4 @@ Más detalle: `tools/editor/LEEME.md`.
   la pelea del jefe. El bajo de la música salió del canal que tapan las muestras. Aprobados por Edwin. Técnica en
   [TECNICA_MUNDOS.md](TECNICA_MUNDOS.md), sección 37.
 - 30 dic 2026: las siete canciones, también como módulos de Furnace para que Edwin las retoque (`docs/musica/`, `tools/musica/furnace.py`).
+- 30 dic 2026: tema de prueba `tools/musica/desolacion.py`, con el carácter que pidió Edwin (triste, desolado, sin esperanza, que crece en los momentos culmen). Falta su aprobación; no está en el juego.
